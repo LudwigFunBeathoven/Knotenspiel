@@ -12,7 +12,8 @@ function hash(a: number, b: number): number {
 
 /**
  * Draws a fleet as a swarm of dots with its ship count.
- * `alpha` (0..1) interpolates between the last and the next simulation tick for smooth motion.
+ * `alpha` (0..1) interpolates between the last and the next simulation tick for smooth motion;
+ * `spread` scales the swarm (bursts out after launch, see FxSystem.fleetSpread).
  */
 export function drawFleet(
   ctx: CanvasRenderingContext2D,
@@ -20,6 +21,7 @@ export function drawFleet(
   config: GameConfig,
   fleet: Fleet,
   alpha: number,
+  spread: number,
 ): void {
   const from = findPlanet(state, fleet.fromId);
   const to = findPlanet(state, fleet.toId);
@@ -39,11 +41,11 @@ export function drawFleet(
   const cy = from.y + uy * along;
 
   const dots = Math.min(fleet.ships, theme.maxFleetDots);
-  const spread = 4 + Math.sqrt(dots) * 3;
+  const radius0 = (4 + Math.sqrt(dots) * 3) * spread;
   ctx.fillStyle = theme.owner[fleet.owner];
   for (let i = 0; i < dots; i++) {
     const angle = hash(fleet.id, i) * Math.PI * 2;
-    const radius = Math.sqrt(hash(i, fleet.id)) * spread;
+    const radius = Math.sqrt(hash(i, fleet.id)) * radius0;
     ctx.beginPath();
     ctx.arc(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -53,5 +55,5 @@ export function drawFleet(
   ctx.font = `bold 13px ${theme.font}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(fleet.ships), cx, cy - spread - 10);
+  ctx.fillText(String(fleet.ships), cx, cy - radius0 - 10);
 }

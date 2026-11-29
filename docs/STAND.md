@@ -1,30 +1,36 @@
 # Stand Knotenspiel
 
-Branch `proto-0.1` · letztes Inkrement: **N1.2** · Teststufe T2: grün (39 Tests, Build erfolgreich)
+Branch `proto-0.2` · letztes Inkrement: **N2.1** · Teststufe T2: grün (58 Tests, Build erfolgreich) · **Halt nach N2.1 zur Prüfung der Bedienung durch den PO**
 
-## Inkremente
+Anforderungen: `docs/anforderungen-n2.md`, Fassung 2. Teil 1 ist abgeschlossen (`docs/ergebnis-n1.md`, Branch `proto-0.1`).
+
+## Inkremente Teil 2
 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
-| N1.1 | fertig | Gerüst (Vite, TypeScript, Vitest), `CLAUDE.md`, Ordnerstruktur, CI-Workflow (Tests und Build, ohne Deployment), Kartenlader mit Prüfung, statische Darstellung der Karte |
-| N1.2 | fertig | Produktion mit Obergrenze, Senden per Ziehen, Flug, Kampf, Eroberung, passiver Gegner, Sieg und Neustart |
+| N2.1 | fertig | Senden durch Laden, Vergleichsmodus `fixed`, Rückmeldeeffekte, gemeinsame Befehlsschnittstelle `send()`, Ereignisse der Simulation |
+| N2.2 | offen | Zufallsgenerator mit Seed, Kartengenerator, Startbildschirm |
+| N2.3 | offen | Gegner-KI, Niederlage, Endbildschirm, Debug-Ansicht |
+| N2.4 | offen | Bot-Runner, KI-Leiter, Abstimmung (T3) |
+| N2.5 | offen | Mehrfachauswahl, Pause, Kräfteanzeige |
+| N2.6 | offen (Kann) | Mehrere KI-Gegner, Spielgeschwindigkeit |
 
-## Anforderungen
+## Anforderungen Teil 2
 
 | REQ | Stand | Bot-Tests |
 | --- | --- | --- |
-| N1.01 Karte | umgesetzt | `tests/map.test.ts` |
-| N1.02 Produktion mit Obergrenze | umgesetzt; Raten halbiert (0,25 / 0,5 / 0,75 je Sekunde) | `tests/production.test.ts` |
-| N1.03 Senden per Maus | umgesetzt; Ziehen mit gestrichelter Linie und Zielmarkierung, Loslassen auf leerer Fläche bricht ab | `tests/fleet.test.ts` (Anzahl), `tests/hit-test.test.ts` |
-| N1.04 Flug, Kampf, Eroberung | umgesetzt; längste Strecke 6,0 s | `tests/fleet.test.ts` |
-| N1.05 Passiver Gegner | umgesetzt; Schalter `enemyProduces` | `tests/step.test.ts` |
-| N1.06 Sieg und Neustart | umgesetzt; Siegbildschirm mit Spieldauer, Neustart jederzeit | `tests/step.test.ts` |
-| N1.07 Darstellung | umgesetzt; Ring um eigene und gegnerische Planeten zeigt Füllstand, geschlossen = voll | – |
+| N2.01 Senden durch Laden | umgesetzt auf der Übungskarte | `gesture.test.ts`, `fleet.test.ts`, `hit-test.test.ts`, `params.test.ts` |
+| N2.02 Rückmeldung | umgesetzt | `fx.test.ts` |
+| N2.03 – N2.12 | offen | – |
 
-[Mensch]-Kriterien sind nicht geprüft; sie warten auf den Spieltest des PO.
+## Umsetzungsdetails N2.1
+
+- Ladekurve: 10 % beim Drücken, linear bis 100 % nach 1,0 s; Marke 25 % nach 167 ms.
+- Anzeige: weißer Ladering außerhalb des Füllstandsrings, Stufenpulse bei 25/50/75 %, Leuchten bei 100 %. Die Zahl der zu sendenden Schiffe steht über dem Ladering, solange der Zeiger auf der Quelle ist, danach am Zeiger bzw. am Zielring.
+- Trefferfläche: gezeichneter Radius plus 8 Welteinheiten, mindestens 20 Bildschirmpixel.
+- Effekte: Rückstoß 220 ms, Ausstoß des Schwarms 300 ms, Aufblitzen 260 ms, Zahlensprung 220 ms, Eroberungswelle 300 ms, Stufenpuls 200 ms. Mit `?fx=0` entfallen auch Stufenpulse, Leuchten und das Pulsieren der Quelle; Ladering und Zahl bleiben, weil REQ-N2.01 sie verlangt.
+- Abweichung: Maßgeblich ist der Bestand beim Anwenden des Befehls im nächsten Tick, höchstens 50 ms nach dem Loslassen. Dazwischen kann höchstens ein Schiff hinzukommen.
 
 ## Hinweise
 
 - Kein Deployment; der Workflow testet und baut nur.
-- Partiedauer liegt nach Messung unter dem Ziel von 2–4 Minuten; siehe `docs/bericht-n1.md`.
-- Ergebnis für das Projekt samt Spieltest-Feedback und Entwurf REQ-N1.08 (Senden durch Laden): `docs/ergebnis-n1.md`.

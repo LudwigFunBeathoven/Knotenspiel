@@ -1,37 +1,9 @@
 import type { GameConfig } from '../config';
 import { findPlanet } from './state';
-import type { Fleet, GameState, Owner, Planet } from './types';
+import type { Fleet, GameState, Planet, SimEvent } from './types';
 
 // Guards against float drift when summing per-tick progress such as 1/120.
 const EPSILON = 1e-9;
-
-/** Ships sent from a stock: share rounded down, at least 1, never more than available. */
-export function sendCount(ships: number, ratio: number): number {
-  if (ships <= 0) return 0;
-  return Math.min(ships, Math.max(1, Math.floor(ships * ratio)));
-}
-
-/**
- * Launches a fleet from `fromId` to `toId` on behalf of `owner`.
- * Returns null if the order is invalid (unknown planet, same planet, foreign source, no ships).
- */
-export function launchFleet(
-  state: GameState,
-  config: GameConfig,
-  owner: Owner,
-  fromId: string,
-  toId: string,
-): Fleet | null {
-  const from = findPlanet(state, fromId);
-  const to = findPlanet(state, toId);
-  if (!from || !to || from === to || from.owner !== owner) return null;
-  const ships = sendCount(from.ships, config.sendRatio);
-  if (ships === 0) return null;
-  from.ships -= ships;
-  const fleet: Fleet = { id: state.nextFleetId++, owner, ships, fromId, toId, progress: 0 };
-  state.fleets.push(fleet);
-  return fleet;
-}
 
 /** Progress a fleet makes per tick on its route. */
 export function progressPerTick(state: GameState, config: GameConfig, fleet: Fleet): number {
@@ -43,19 +15,26 @@ export function progressPerTick(state: GameState, config: GameConfig, fleet: Fle
 }
 
 /** Applies an arriving fleet to its target: reinforcement, or 1:1 combat and possible capture. */
-export function resolveArrival(planet: Planet, fleet: Fleet): void {
+export function resolveArrival(planet: Planet, fleet: Fleet): SimEvent {
+  const event = (outcome: 'reinforce' | 'defended' | 'captured'): SimEvent => ({
+    type: 'arrival',
+    planetId: planet.id,
+    attacker: fleet.owner,
+    outcome,
+  });
   if (planet.owner === fleet.owner) {
     planet.ships += fleet.ships;
-    return;
+    return event('reinforce');
   }
   if (fleet.ships > planet.ships) {
     planet.owner = fleet.owner;
     planet.ships = fleet.ships - planet.ships;
     planet.productionProgress = 0;
-  } else {
-    // Tie or defeat: the defender keeps the planet, possibly with zero ships.
-    planet.ships -= fleet.ships;
+    return event('captured');
   }
+  // Tie or defeat: the defender keeps the planet, possibly with zero ships.
+  planet.ships -= fleet.ships;
+  return event('defended');
 }
 
 /** Moves all fleets by one tick and resolves arrivals in fleet order. Mutates the state. */
@@ -68,7 +47,7 @@ export function moveFleets(state: GameState, config: GameConfig): void {
       continue;
     }
     const target = findPlanet(state, fleet.toId);
-    if (target) resolveArrival(target, fleet);
+    if (target) state.events.push(resolveArrival(target, fleet));
   }
   state.fleets = remaining;
 }

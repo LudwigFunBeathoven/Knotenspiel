@@ -10,11 +10,15 @@ export const theme = {
   text: '#ffffff',
   label: '#9aa3b5',
   capTrack: 'rgba(255, 255, 255, 0.08)',
+  chargeTrack: 'rgba(255, 255, 255, 0.10)',
+  charge: '#e8eefc',
   dragLine: 'rgba(255, 255, 255, 0.55)',
   dragTarget: '#ffffff',
   font: 'system-ui, sans-serif',
   /** Gap between planet edge and the capacity ring, in world units. */
   ringGap: 7,
+  /** Gap between planet edge and the charge ring, in world units. */
+  chargeGap: 17,
   /** Maximum number of dots drawn per fleet. */
   maxFleetDots: 14,
 };

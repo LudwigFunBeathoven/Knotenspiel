@@ -17,6 +17,12 @@ describe('planetAt', () => {
     expect(planetAt(planets, cfg, 250, 450, 16)?.id).toBe('home');
   });
 
+  it('honours a minimum hit radius for small drawn planets', () => {
+    // neutral-a has radius 28 at (480, 260)
+    expect(planetAt(planets, cfg, 480 + 45, 260, 0)).toBeNull();
+    expect(planetAt(planets, cfg, 480 + 45, 260, 0, 50)?.id).toBe('neutral-a');
+  });
+
   it('returns null on empty space', () => {
     expect(planetAt(planets, cfg, 800, 100, 16)).toBeNull();
   });

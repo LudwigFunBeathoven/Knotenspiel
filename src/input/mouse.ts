@@ -1,27 +1,26 @@
 import type { GameConfig } from '../config';
 import { screenToWorld, type View } from '../render/view';
-import type { Command, GameState } from '../sim/types';
+import type { Command, GameState, Planet } from '../sim/types';
+import { SendGesture, type GestureView } from './gesture';
 import { planetAt } from './hit-test';
 
-/** Extra hit radius in world units, to avoid near-misses on drag start and release. */
-const HIT_TOLERANCE = 16;
-
-export interface DragState {
-  fromId: string;
+export interface DragState extends GestureView {
   /** Pointer position in world units. */
   x: number;
   y: number;
-  /** Planet currently under the pointer (other than the source), or null. */
+  /** Planet under the pointer other than the source, or null. */
   targetId: string | null;
 }
 
 /**
- * Drag from an own planet to another planet with the left mouse button to send ships.
- * Releasing over empty space cancels.
+ * DOM adapter for the send gesture: left button on an own planet charges,
+ * dragging to another planet and releasing sends. Right click cancels.
  */
 export class MouseInput {
-  private drag: DragState | null = null;
+  private readonly gesture: SendGesture;
   private pointerId: number | null = null;
+  private pointer = { x: 0, y: 0 };
+  private targetId: string | null = null;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -30,56 +29,92 @@ export class MouseInput {
     private readonly getView: () => View,
     private readonly onCommand: (command: Command) => void,
   ) {
+    this.gesture = new SendGesture({
+      mode: config.send.mode,
+      fixedShare: config.send.fixedShare,
+      chargeMin: config.charge.min,
+      chargeTimeMs: config.charge.time * 1000,
+    });
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     canvas.addEventListener('pointermove', (e) => this.onMove(e));
     canvas.addEventListener('pointerup', (e) => this.onUp(e));
     canvas.addEventListener('pointercancel', () => this.cancel());
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // A right click during a drag arrives as a chorded pointermove and as contextmenu; both cancel.
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.cancel();
+    });
   }
 
-  getDrag(): DragState | null {
-    return this.drag;
+  getDrag(nowMs: number): DragState | null {
+    const view = this.gesture.view(nowMs);
+    if (!view) return null;
+    return { ...view, x: this.pointer.x, y: this.pointer.y, targetId: this.targetId };
   }
 
   cancel(): void {
     if (this.pointerId !== null && this.canvas.hasPointerCapture(this.pointerId)) {
       this.canvas.releasePointerCapture(this.pointerId);
     }
-    this.drag = null;
+    this.gesture.cancel();
     this.pointerId = null;
+    this.targetId = null;
   }
 
-  private toWorld(e: PointerEvent): { x: number; y: number } {
+  private planetUnder(e: PointerEvent): Planet | null {
     const rect = this.canvas.getBoundingClientRect();
-    return screenToWorld(this.getView(), e.clientX - rect.left, e.clientY - rect.top);
+    const view = this.getView();
+    this.pointer = screenToWorld(view, e.clientX - rect.left, e.clientY - rect.top);
+    const { minHitRadiusPx, hitTolerance } = this.config.input;
+    return planetAt(
+      this.getState().planets,
+      this.config,
+      this.pointer.x,
+      this.pointer.y,
+      hitTolerance,
+      minHitRadiusPx / view.scale,
+    );
   }
 
   private onDown(e: PointerEvent): void {
-    if (e.button !== 0 || this.drag) return;
-    const state = this.getState();
-    if (state.status !== 'playing') return;
-    const { x, y } = this.toWorld(e);
-    const planet = planetAt(state.planets, this.config, x, y, HIT_TOLERANCE);
-    if (!planet || planet.owner !== 'player') return;
-    this.drag = { fromId: planet.id, x, y, targetId: null };
+    if (e.button === 2) {
+      this.cancel();
+      return;
+    }
+    if (e.button !== 0 || this.gesture.isActive()) return;
+    if (this.getState().status !== 'playing') return;
+    const planet = this.planetUnder(e);
+    if (!this.gesture.press(planet?.id ?? null, planet?.owner === 'player', performance.now())) return;
     this.pointerId = e.pointerId;
+    this.targetId = null;
     this.canvas.setPointerCapture(e.pointerId);
   }
 
   private onMove(e: PointerEvent): void {
-    if (!this.drag || e.pointerId !== this.pointerId) return;
-    const { x, y } = this.toWorld(e);
-    const target = planetAt(this.getState().planets, this.config, x, y, HIT_TOLERANCE);
-    this.drag.x = x;
-    this.drag.y = y;
-    this.drag.targetId = target && target.id !== this.drag.fromId ? target.id : null;
+    if (!this.gesture.isActive() || e.pointerId !== this.pointerId) return;
+    if (e.button === 2) {
+      this.cancel();
+      return;
+    }
+    const planet = this.planetUnder(e);
+    this.gesture.move(planet?.id ?? null, performance.now());
+    const source = this.gesture.view(performance.now())?.sourceId;
+    this.targetId = planet && planet.id !== source ? planet.id : null;
   }
 
   private onUp(e: PointerEvent): void {
-    if (!this.drag || e.pointerId !== this.pointerId) return;
-    this.onMove(e);
-    const { fromId, targetId } = this.drag;
+    if (e.button !== 0 || !this.gesture.isActive() || e.pointerId !== this.pointerId) return;
+    const planet = this.planetUnder(e);
+    const result = this.gesture.release(planet?.id ?? null, performance.now());
     this.cancel();
-    if (targetId) this.onCommand({ type: 'send', from: fromId, to: targetId });
+    if (result?.kind === 'send') {
+      this.onCommand({
+        type: 'send',
+        owner: 'player',
+        sources: [result.sourceId],
+        target: result.targetId,
+        share: result.share,
+      });
+    }
   }
 }

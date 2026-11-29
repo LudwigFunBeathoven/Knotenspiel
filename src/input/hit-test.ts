@@ -3,8 +3,8 @@ import type { Planet } from '../sim/types';
 
 /**
  * Returns the planet under a world position, or null.
- * `tolerance` extends each radius in world units so slightly missed clicks still count;
- * if several planets qualify, the nearest centre wins.
+ * Each planet's hit radius is its drawn radius plus `tolerance`, but at least `minRadius`
+ * (all in world units). If several planets qualify, the nearest centre wins.
  */
 export function planetAt(
   planets: readonly Planet[],
@@ -12,12 +12,14 @@ export function planetAt(
   x: number,
   y: number,
   tolerance: number,
+  minRadius = 0,
 ): Planet | null {
   let best: Planet | null = null;
   let bestDist = Infinity;
   for (const p of planets) {
     const d = Math.hypot(p.x - x, p.y - y);
-    if (d <= config.radiusBySize[p.size] + tolerance && d < bestDist) {
+    const r = Math.max(config.radiusBySize[p.size] + tolerance, minRadius);
+    if (d <= r && d < bestDist) {
       best = p;
       bestDist = d;
     }

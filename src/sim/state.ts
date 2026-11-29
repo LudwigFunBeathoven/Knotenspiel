@@ -9,6 +9,7 @@ export function createGame(map: MapDef): GameState {
     nextFleetId: 1,
     status: 'playing',
     endTick: null,
+    events: [],
   };
 }
 

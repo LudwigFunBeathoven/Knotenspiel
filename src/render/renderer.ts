@@ -1,10 +1,20 @@
 import type { GameConfig } from '../config';
 import type { DragState } from '../input/mouse';
-import { findPlanet } from '../sim/state';
 import type { GameState, Planet } from '../sim/types';
+import { drawDrag } from './drag';
 import { drawFleet } from './fleets';
+import type { FxSystem } from './fx';
 import { theme } from './theme';
 import { computeView, type View } from './view';
+
+export interface FrameInput {
+  state: GameState;
+  drag: DragState | null;
+  /** Fraction of the current tick already elapsed, for interpolation. */
+  alpha: number;
+  fx: FxSystem;
+  nowMs: number;
+}
 
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
@@ -35,23 +45,31 @@ export class Renderer {
     this.view = computeView(w, h, this.config.world.width, this.config.world.height);
   }
 
-  /** `alpha` is the fraction of the current tick already elapsed, for interpolation. */
-  draw(state: GameState, drag: DragState | null, alpha: number): void {
+  draw(frame: FrameInput): void {
     const { ctx, view } = this;
+    const { state, drag, alpha, fx, nowMs } = frame;
     ctx.save();
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.translate(view.offsetX, view.offsetY);
     ctx.scale(view.scale, view.scale);
-    if (drag) this.drawDrag(state, drag);
-    for (const planet of state.planets) this.drawPlanet(planet);
-    for (const fleet of state.fleets) drawFleet(ctx, state, this.config, fleet, alpha);
+    for (const planet of state.planets) {
+      // Selected source pulses gently while the gesture lasts (a steady state, not a timed effect).
+      const select = fx.enabled && drag?.sourceId === planet.id ? 1 + 0.05 * Math.sin(nowMs / 110) : 1;
+      this.drawPlanet(planet, fx.planetScale(planet.id, nowMs) * select, fx.numberScale(planet.id, nowMs));
+    }
+    fx.draw(ctx, state, this.config, nowMs);
+    for (const fleet of state.fleets) {
+      drawFleet(ctx, state, this.config, fleet, alpha, fx.fleetSpread(fleet.id, nowMs));
+    }
+    if (drag) drawDrag(ctx, state, this.config, drag, fx.enabled, nowMs);
     ctx.restore();
   }
 
-  private drawPlanet(p: Planet): void {
+  private drawPlanet(p: Planet, scale: number, numberScale: number): void {
     const { ctx } = this;
-    const r = this.config.radiusBySize[p.size];
+    const r0 = this.config.radiusBySize[p.size];
+    const r = r0 * scale;
     const color = theme.owner[p.owner];
 
     ctx.beginPath();
@@ -66,20 +84,20 @@ export class Renderer {
     ctx.strokeStyle = color;
     ctx.stroke();
 
-    if (p.owner !== 'neutral') this.drawCapRing(p, r, color);
+    if (p.owner !== 'neutral') this.drawCapRing(p, r0, color);
 
     ctx.fillStyle = theme.text;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `bold ${Math.round(r * 0.6)}px ${theme.font}`;
+    ctx.font = `bold ${Math.round(r0 * 0.6 * numberScale)}px ${theme.font}`;
     ctx.fillText(String(p.ships), p.x, p.y);
 
     ctx.fillStyle = theme.label;
     ctx.font = `14px ${theme.font}`;
-    ctx.fillText(p.name, p.x, p.y + r + 24);
+    ctx.fillText(p.name, p.x, p.y + r0 + theme.chargeGap + 16);
   }
 
-  /** Outer ring filled in proportion to stock / cap; a closed ring means the planet is full. */
+  /** Thin ring filled in proportion to stock / cap; a closed ring means the planet is full. */
   private drawCapRing(p: Planet, r: number, color: string): void {
     const { ctx } = this;
     const ringR = r + theme.ringGap;
@@ -95,31 +113,5 @@ export class Renderer {
     ctx.arc(p.x, p.y, ringR, start, start + fill * Math.PI * 2);
     ctx.strokeStyle = color;
     ctx.stroke();
-  }
-
-  private drawDrag(state: GameState, drag: DragState): void {
-    const { ctx } = this;
-    const from = findPlanet(state, drag.fromId);
-    if (!from) return;
-    const target = drag.targetId ? findPlanet(state, drag.targetId) : undefined;
-    const endX = target ? target.x : drag.x;
-    const endY = target ? target.y : drag.y;
-
-    ctx.setLineDash([10, 8]);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = theme.dragLine;
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(endX, endY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (target) {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = theme.dragTarget;
-      ctx.beginPath();
-      ctx.arc(target.x, target.y, this.config.radiusBySize[target.size] + theme.ringGap + 6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
   }
 }

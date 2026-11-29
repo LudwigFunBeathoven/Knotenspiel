@@ -36,6 +36,11 @@ export interface Fleet {
 
 export type GameStatus = 'playing' | 'won';
 
+/** What happened during the last tick; consumed by the renderer for effects. */
+export type SimEvent =
+  | { type: 'launch'; fleetId: number; owner: Owner; sourceId: string; targetId: string; ships: number }
+  | { type: 'arrival'; planetId: string; attacker: Owner; outcome: 'reinforce' | 'defended' | 'captured' };
+
 export interface GameState {
   tick: number;
   planets: Planet[];
@@ -44,13 +49,17 @@ export interface GameState {
   status: GameStatus;
   /** Tick at which the game ended, or null while playing. */
   endTick: number | null;
+  /** Events of the most recent tick. Cleared at the start of each tick. */
+  events: SimEvent[];
 }
 
-/** Player input, applied at the start of the next tick. */
+/** Order to send `share` of the stock from each source to the target. Applied at the start of the next tick. */
 export interface SendCommand {
   type: 'send';
-  from: string;
-  to: string;
+  owner: Owner;
+  sources: string[];
+  target: string;
+  share: number;
 }
 
 export type Command = SendCommand;

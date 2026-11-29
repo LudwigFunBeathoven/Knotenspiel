@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { step } from '../src/sim/step';
 import type { GameState } from '../src/sim/types';
-import { config, newGame, planet, seconds } from './helpers';
+import { config, newGame, planet, seconds, sendCmd } from './helpers';
 
 const cfg = config();
 
@@ -12,7 +12,7 @@ function runTicks(state: GameState, ticks: number): void {
 describe('step', () => {
   it('applies send commands and advances the tick', () => {
     const state = newGame();
-    step(state, cfg, [{ type: 'send', from: 'home', to: 'neutral-a' }]);
+    step(state, cfg, [sendCmd('home', 'neutral-a')]);
     expect(state.tick).toBe(1);
     expect(state.fleets).toHaveLength(1);
     expect(planet(state, 'home').ships).toBe(5);
@@ -20,8 +20,25 @@ describe('step', () => {
 
   it('ignores commands for planets the player does not own', () => {
     const state = newGame();
-    step(state, cfg, [{ type: 'send', from: 'enemy', to: 'home' }]);
+    step(state, cfg, [sendCmd('enemy', 'home')]);
     expect(state.fleets).toHaveLength(0);
+  });
+
+  it('reports launches and arrivals as events of the tick', () => {
+    const state = newGame();
+    planet(state, 'home').ships = 20;
+    step(state, cfg, [sendCmd('home', 'neutral-a')]);
+    expect(state.events).toEqual([
+      { type: 'launch', fleetId: 1, owner: 'player', sourceId: 'home', targetId: 'neutral-a', ships: 10 },
+    ]);
+    let arrival = state.events.find((e) => e.type === 'arrival');
+    for (let i = 0; i < 100 && !arrival; i++) {
+      step(state, cfg);
+      arrival = state.events.find((e) => e.type === 'arrival');
+    }
+    expect(arrival).toEqual({ type: 'arrival', planetId: 'neutral-a', attacker: 'player', outcome: 'captured' });
+    step(state, cfg);
+    expect(state.events).toEqual([]);
   });
 });
 
@@ -30,7 +47,7 @@ describe('passive enemy', () => {
     const state = newGame();
     for (let i = 0; i < seconds(300); i++) {
       // Keep the player active so fleets of both kinds could interleave.
-      const commands = i % 100 === 0 ? [{ type: 'send' as const, from: 'home', to: 'enemy' }] : [];
+      const commands = i % 100 === 0 ? [sendCmd('home', 'enemy')] : [];
       step(state, cfg, commands);
       expect(state.fleets.every((f) => f.owner === 'player')).toBe(true);
     }
@@ -49,7 +66,7 @@ describe('victory', () => {
     const state = newGame();
     for (const p of state.planets) if (p.owner === 'neutral') p.owner = 'player';
     planet(state, 'home').ships = 60;
-    step(state, cfg, [{ type: 'send', from: 'home', to: 'enemy' }]);
+    step(state, cfg, [sendCmd('home', 'enemy')]);
     let ticks = 1;
     while (planet(state, 'enemy').owner === 'enemy' && ticks < 1000) {
       expect(state.status).toBe('playing');
@@ -66,7 +83,7 @@ describe('victory', () => {
     for (const p of state.planets) p.owner = 'player';
     step(state, cfg);
     const tick = state.tick;
-    step(state, cfg, [{ type: 'send', from: 'home', to: 'enemy' }]);
+    step(state, cfg, [sendCmd('home', 'enemy')]);
     expect(state.tick).toBe(tick);
     expect(state.fleets).toHaveLength(0);
   });
