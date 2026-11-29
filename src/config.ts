@@ -1,6 +1,17 @@
 import type { PlanetSize } from './sim/types';
 
 export type SendMode = 'charge' | 'fixed';
+export type MapSize = 's' | 'm' | 'l';
+export type AiLevel = 'easy' | 'normal' | 'hard';
+
+export interface MapSizeSpec {
+  /** Allowed total planet counts (inclusive range); parity follows from symmetry and centre. */
+  planets: [number, number];
+  /** Target duration of the longest flight in seconds; sets the world size. */
+  longestFlight: number;
+  /** Large neutral planet in the middle. */
+  center: boolean;
+}
 
 /** All gameplay values live here. Simulation code receives a config object and never hard-codes values. */
 export interface GameConfig {
@@ -48,6 +59,29 @@ export interface GameConfig {
     /** Visual feedback effects (render only). */
     enabled: boolean;
   };
+  /** Start planets of generated maps. */
+  start: { size: PlanetSize; garrison: number };
+  mapGen: {
+    sizes: Record<MapSize, MapSizeSpec>;
+    /** World width / height. */
+    aspect: number;
+    /** The longest route is assumed to span this share of the world diagonal. */
+    routeShareOfDiagonal: number;
+    neutralSizeWeights: Record<PlanetSize, number>;
+    /** Neutral garrison = base by size × uniform factor in [min, max]. */
+    garrisonBase: Record<PlanetSize, number>;
+    garrisonFactor: [number, number];
+    centerPlanet: { size: PlanetSize; garrison: number };
+    /** Minimum edge-to-edge gap between planets, and between planets and the world edge (world units). */
+    minGap: number;
+    edgeMargin: number;
+    /** Minimum distance between start planets as a share of the world diagonal. */
+    startMinDistance: number;
+    /** Each faction needs `count` neutrals with distance(own start) ≤ ratio × distance(enemy start). */
+    expansion: { count: number; ratio: number };
+    /** Attempts with derived seeds before generation fails. */
+    maxAttempts: number;
+  };
 }
 
 export const defaultConfig: GameConfig = {
@@ -66,4 +100,23 @@ export const defaultConfig: GameConfig = {
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8 },
   fx: { enabled: true },
+  start: { size: 2, garrison: 15 },
+  mapGen: {
+    sizes: {
+      s: { planets: [8, 10], longestFlight: 6, center: false },
+      m: { planets: [16, 20], longestFlight: 9, center: true },
+      l: { planets: [30, 36], longestFlight: 12, center: true },
+    },
+    aspect: 16 / 9,
+    routeShareOfDiagonal: 0.85,
+    neutralSizeWeights: { 1: 0.4, 2: 0.4, 3: 0.2 },
+    garrisonBase: { 1: 6, 2: 12, 3: 20 },
+    garrisonFactor: [0.5, 1.5],
+    centerPlanet: { size: 3, garrison: 40 },
+    minGap: 36,
+    edgeMargin: 24,
+    startMinDistance: 0.7,
+    expansion: { count: 2, ratio: 0.6 },
+    maxAttempts: 50,
+  },
 };

@@ -31,12 +31,31 @@ function parsePlanet(raw: unknown, index: number): PlanetDef {
   return { id, name, x, y, size: size as PlanetSize, owner: owner as Owner, ships };
 }
 
-/** Parses and validates raw map data. Throws MapError on any violation. */
+/**
+ * Parses and validates raw map data. Throws MapError on any violation.
+ * Maps without a `world` entry use `config.world` (the practice map).
+ */
 export function parseMap(raw: unknown, config: GameConfig): MapDef {
   if (!isRecord(raw)) throw new MapError('map: not an object');
   if (!Array.isArray(raw.planets)) throw new MapError('map: planets must be an array');
   const name = typeof raw.name === 'string' ? raw.name : '';
   const planets = raw.planets.map(parsePlanet);
+  let world = { ...config.world };
+  if (raw.world !== undefined) {
+    const w = raw.world;
+    if (!isRecord(w) || typeof w.width !== 'number' || typeof w.height !== 'number' || w.width <= 0 || w.height <= 0) {
+      throw new MapError('map: invalid world');
+    }
+    world = { width: w.width, height: w.height };
+  }
+  const map = { name, world, planets };
+  validateMap(map, config);
+  return map;
+}
+
+/** Structural checks shared by the loader and the generator. Throws MapError. */
+export function validateMap(map: MapDef, config: GameConfig): void {
+  const { planets } = map;
 
   const ids = new Set<string>();
   for (const p of planets) {
@@ -48,7 +67,7 @@ export function parseMap(raw: unknown, config: GameConfig): MapDef {
   if (count('player') !== 1) throw new MapError('map needs exactly one player planet');
   if (count('enemy') !== 1) throw new MapError('map needs exactly one enemy planet');
 
-  const { width, height } = config.world;
+  const { width, height } = map.world;
   for (const p of planets) {
     const r = config.radiusBySize[p.size];
     if (p.x - r < 0 || p.y - r < 0 || p.x + r > width || p.y + r > height) {
@@ -66,6 +85,4 @@ export function parseMap(raw: unknown, config: GameConfig): MapDef {
       }
     }
   }
-
-  return { name, planets };
 }

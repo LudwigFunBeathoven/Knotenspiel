@@ -1,68 +1,114 @@
 import type { GameConfig } from '../config';
 import type { GameState } from '../sim/types';
+import { button, copyText, injectStyle } from './style';
 
-function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   const total = Math.floor(seconds);
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-const STYLE = `
-.hud-restart { position: fixed; top: 16px; right: 16px; }
-.hud-button { font: 600 15px system-ui, sans-serif; color: #fff; background: #1e2638;
-  border: 1px solid #3a4560; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-.hud-button:hover { background: #2a3550; }
-.hud-overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
-  background: rgba(5, 8, 14, 0.7); }
-.hud-overlay.visible { display: flex; }
-.hud-panel { text-align: center; color: #fff; font-family: system-ui, sans-serif;
-  background: #121826; border: 1px solid #3a4560; border-radius: 10px; padding: 28px 40px; }
-.hud-panel h1 { margin: 0 0 8px; font-size: 32px; color: #3b82f6; }
-.hud-panel p { margin: 0 0 20px; color: #9aa3b5; font-size: 16px; }
-`;
+export interface GameInfo {
+  sizeLabel: string;
+  aiLabel: string | null;
+  /** Null on the practice map. */
+  seed: number | null;
+}
 
-/** DOM overlay: restart button during the game and victory screen at the end. */
+export interface HudActions {
+  /** Same map, same difficulty. */
+  onRestart: () => void;
+  /** Same size and difficulty, new random seed. */
+  onNewMap: () => void;
+  onMenu: () => void;
+}
+
+/** In-game controls (restart, menu, seed) and the end screen. */
 export class Hud {
+  private readonly controls: HTMLDivElement;
+  private readonly seedChip: HTMLButtonElement;
   private readonly overlay: HTMLDivElement;
-  private readonly duration: HTMLParagraphElement;
+  private readonly title: HTMLHeadingElement;
+  private readonly details: HTMLParagraphElement;
+  private info: GameInfo = { sizeLabel: '', aiLabel: null, seed: null };
 
   constructor(
     root: HTMLElement,
     private readonly config: GameConfig,
-    onRestart: () => void,
+    actions: HudActions,
   ) {
-    const style = document.createElement('style');
-    style.textContent = STYLE;
-    document.head.append(style);
+    injectStyle();
+    this.controls = document.createElement('div');
+    this.controls.className = 'kn-corner kn-top-right';
+    this.controls.append(button('Neu starten', actions.onRestart), button('Menü', actions.onMenu));
 
-    const restart = document.createElement('button');
-    restart.className = 'hud-button hud-restart';
-    restart.textContent = 'Neu starten';
-    restart.addEventListener('click', onRestart);
+    this.seedChip = document.createElement('button');
+    this.seedChip.type = 'button';
+    this.seedChip.className = 'kn-chip kn-corner kn-bottom-left';
+    this.seedChip.title = 'Seed kopieren';
+    this.seedChip.addEventListener('click', () => this.copySeed(this.seedChip));
 
     this.overlay = document.createElement('div');
-    this.overlay.className = 'hud-overlay';
+    this.overlay.className = 'kn-overlay';
+    this.overlay.hidden = true;
     const panel = document.createElement('div');
-    panel.className = 'hud-panel';
-    const title = document.createElement('h1');
-    title.textContent = 'Sieg';
-    this.duration = document.createElement('p');
-    const again = document.createElement('button');
-    again.className = 'hud-button';
-    again.textContent = 'Neue Partie';
-    again.addEventListener('click', onRestart);
-    panel.append(title, this.duration, again);
+    panel.className = 'kn-panel';
+    this.title = document.createElement('h1');
+    this.details = document.createElement('p');
+    this.details.className = 'sub';
+    const row = document.createElement('div');
+    row.className = 'kn-actions';
+    row.append(
+      button('Gleiche Karte', actions.onRestart, 'kn-button primary'),
+      button('Neue Karte', actions.onNewMap),
+      button('Startbildschirm', actions.onMenu),
+    );
+    panel.append(this.title, this.details, row);
     this.overlay.append(panel);
 
-    root.append(restart, this.overlay);
+    root.append(this.controls, this.seedChip, this.overlay);
+    this.setVisible(false);
+  }
+
+  setGame(info: GameInfo): void {
+    this.info = info;
+    this.seedChip.hidden = info.seed === null;
+    this.seedChip.textContent = `Seed ${info.seed ?? ''}`;
+    this.overlay.hidden = true;
+  }
+
+  /** Shows or hides the in-game controls (hidden while the start screen is open). */
+  setVisible(visible: boolean): void {
+    this.controls.hidden = !visible;
+    this.seedChip.hidden = !visible || this.info.seed === null;
+    if (!visible) this.overlay.hidden = true;
   }
 
   update(state: GameState): void {
-    const won = state.status === 'won' && state.endTick !== null;
-    this.overlay.classList.toggle('visible', won);
-    if (won) {
-      this.duration.textContent = `Spieldauer: ${formatDuration(state.endTick! / this.config.tickRate)}`;
+    const ended = state.status !== 'playing' && state.endTick !== null;
+    if (!ended) {
+      this.overlay.hidden = true;
+      return;
     }
+    if (!this.overlay.hidden) return;
+    this.title.textContent = 'Sieg';
+    const parts = [
+      `Dauer ${formatDuration(state.endTick! / this.config.tickRate)}`,
+      this.info.sizeLabel,
+      ...(this.info.aiLabel ? [this.info.aiLabel] : []),
+      ...(this.info.seed !== null ? [`Seed ${this.info.seed}`] : []),
+    ];
+    this.details.textContent = parts.join(' · ');
+    this.overlay.hidden = false;
+  }
+
+  private async copySeed(target: HTMLElement): Promise<void> {
+    if (this.info.seed === null) return;
+    const ok = await copyText(String(this.info.seed));
+    target.textContent = ok ? 'Seed kopiert' : `Seed ${this.info.seed}`;
+    window.setTimeout(() => {
+      target.textContent = `Seed ${this.info.seed}`;
+    }, 1200);
   }
 }

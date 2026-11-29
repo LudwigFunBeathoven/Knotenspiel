@@ -12,8 +12,14 @@ export interface PlanetDef {
   ships: number;
 }
 
+export interface World {
+  width: number;
+  height: number;
+}
+
 export interface MapDef {
   name: string;
+  world: World;
   planets: PlanetDef[];
 }
 
@@ -62,6 +68,7 @@ export type SimEvent =
   | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner };
 
 export interface GameState {
+  world: World;
   tick: number;
   planets: Planet[];
   fleets: Fleet[];

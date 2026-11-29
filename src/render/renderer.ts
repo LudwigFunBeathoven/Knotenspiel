@@ -1,11 +1,16 @@
 import type { GameConfig } from '../config';
 import type { DragState } from '../input/mouse';
-import type { GameState, Planet } from '../sim/types';
+import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
 import { drawBattle, drawFleet } from './fleets';
 import type { FxSystem } from './fx';
 import { theme } from './theme';
 import { computeView, type View } from './view';
+
+/** Keeps the top row (restart, menu) and the bottom row (seed) clear of planets. */
+const VIEW_INSETS = { top: 64, right: 16, bottom: 48, left: 16 };
+/** Planet names are drawn at a constant screen size. */
+const LABEL_PX = 12;
 
 export interface FrameInput {
   state: GameState;
@@ -19,6 +24,7 @@ export interface FrameInput {
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private view: View = { scale: 1, offsetX: 0, offsetY: 0 };
+  private world: World;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -27,6 +33,13 @@ export class Renderer {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D not available');
     this.ctx = ctx;
+    this.world = { ...config.world };
+  }
+
+  /** Sets the world of the current map and refits the view. */
+  setWorld(world: World): void {
+    this.world = { ...world };
+    this.resize();
   }
 
   /** Current view in CSS pixels, for input mapping. */
@@ -42,7 +55,7 @@ export class Renderer {
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.view = computeView(w, h, this.config.world.width, this.config.world.height);
+    this.view = computeView(w, h, this.world.width, this.world.height, VIEW_INSETS);
   }
 
   draw(frame: FrameInput): void {
@@ -93,9 +106,10 @@ export class Renderer {
     ctx.font = `bold ${Math.round(r0 * 0.6 * numberScale)}px ${theme.font}`;
     ctx.fillText(String(p.ships), p.x, p.y);
 
+    const labelSize = LABEL_PX / this.view.scale;
     ctx.fillStyle = theme.label;
-    ctx.font = `14px ${theme.font}`;
-    ctx.fillText(p.name, p.x, p.y + r0 + theme.chargeGap + 16);
+    ctx.font = `${labelSize}px ${theme.font}`;
+    ctx.fillText(p.name, p.x, p.y + r0 + theme.ringGap + 4 + labelSize * 0.6);
   }
 
   /** Thin ring filled in proportion to stock / cap; a closed ring means the planet is full. */

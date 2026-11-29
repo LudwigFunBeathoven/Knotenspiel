@@ -10,6 +10,13 @@ function withPlanets(planets: unknown[]): unknown {
   return { name: 'test', planets };
 }
 
+it('uses the config world unless the map names its own', () => {
+  expect(parseMap(mapData, defaultConfig).world).toEqual(defaultConfig.world);
+  const own = parseMap({ ...mapData, world: { width: 2000, height: 1000 } }, defaultConfig);
+  expect(own.world).toEqual({ width: 2000, height: 1000 });
+  expect(() => parseMap({ ...mapData, world: { width: -1, height: 5 } }, defaultConfig)).toThrow(MapError);
+});
+
 const base: RawPlanet[] = mapData.planets;
 
 describe('parseMap', () => {

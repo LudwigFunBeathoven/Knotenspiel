@@ -15,3 +15,14 @@ describe('computeView', () => {
     expect(v.offsetY).toBe(175);
   });
 });
+
+describe('computeView with insets', () => {
+  it('keeps the insets free and centres the world in the rest', () => {
+    const v = computeView(1000, 600, 1000, 500, { top: 60, right: 0, bottom: 40, left: 0 });
+    expect(v.scale).toBe(1);
+    expect(v.offsetY).toBe(60 + (500 - 500) / 2);
+    const w = computeView(1000, 600, 2000, 500, { top: 60, right: 0, bottom: 40, left: 0 });
+    expect(w.scale).toBe(0.5);
+    expect(w.offsetY).toBeCloseTo(60 + (500 - 250) / 2);
+  });
+});
