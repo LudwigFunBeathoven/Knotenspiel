@@ -1,10 +1,31 @@
 import type { GameConfig } from '../config';
-import type { Planet } from '../sim/types';
+import { fleetRemainingSeconds, planFrom, type Plan } from '../sim/routes';
+import type { Fleet, GameState, Owner, Planet } from '../sim/types';
+
+/** Plans per (tick, owner, source); a decision asks many targets from few sources. */
+let cache: { state: GameState; tick: number; plans: Map<string, Map<string, Plan>> } | null = null;
+
+function plansFrom(state: GameState, config: GameConfig, owner: Owner, sourceId: string): Map<string, Plan> {
+  if (!cache || cache.state !== state || cache.tick !== state.tick) cache = { state, tick: state.tick, plans: new Map() };
+  const key = `${owner}:${sourceId}`;
+  let plans = cache.plans.get(key);
+  if (!plans) {
+    plans = planFrom(state, config, owner, sourceId);
+    cache.plans.set(key, plans);
+  }
+  return plans;
+}
 
 /**
- * Travel time between two planets in seconds. Part 2 flies in straight lines; part 3 replaces this
- * with route lengths. All AI code asks this module, never computes distances itself.
+ * Flight time in seconds for a fleet of `owner` from one planet to another, along the fastest way
+ * (routes through own planets, or open space). All AI code asks this module for travel times.
  */
-export function travelSeconds(from: Planet, to: Planet, config: GameConfig): number {
-  return Math.hypot(to.x - from.x, to.y - from.y) / config.fleetSpeed;
+export function travelSeconds(state: GameState, config: GameConfig, owner: Owner, from: Planet, to: Planet): number {
+  if (from === to) return 0;
+  return plansFrom(state, config, owner, from.id).get(to.id)?.seconds ?? Infinity;
+}
+
+/** Seconds until a fleet reaches its final target. */
+export function fleetEta(state: GameState, config: GameConfig, fleet: Fleet): number {
+  return fleetRemainingSeconds(state, config, fleet);
 }

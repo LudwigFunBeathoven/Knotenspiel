@@ -17,10 +17,14 @@ export interface World {
   height: number;
 }
 
+/** Undirected space route between two planets (ids). */
+export type Route = [string, string];
+
 export interface MapDef {
   name: string;
   world: World;
   planets: PlanetDef[];
+  routes: Route[];
 }
 
 /** Runtime planet. */
@@ -34,10 +38,18 @@ export interface Fleet {
   id: number;
   owner: Owner;
   ships: number;
+  /** Current leg: from this planet… */
   fromId: string;
+  /** …to this planet. */
   toId: string;
-  /** Share of the route covered (0..1). */
+  /** Share of the current leg covered (0..1). */
   progress: number;
+  /** Final destination of the order. */
+  targetId: string;
+  /** Planets still to visit after `toId` (empty on the last leg). */
+  route: string[];
+  /** True when flying through open space instead of along routes (slow). */
+  space: boolean;
 }
 
 /** One attacking faction at a planet under siege. */
@@ -68,10 +80,12 @@ export type SimEvent =
   | { type: 'launch'; fleetId: number; owner: Owner; sourceId: string; targetId: string; ships: number }
   | { type: 'arrival'; planetId: string; owner: Owner; outcome: 'reinforce' | 'engage' }
   | { type: 'battle-loss'; planetId: string; losses: number }
-  | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner };
+  | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner }
+  | { type: 'clash'; x: number; y: number; owners: [Owner, Owner]; losses: number };
 
 export interface GameState {
   world: World;
+  routes: Route[];
   tick: number;
   planets: Planet[];
   fleets: Fleet[];

@@ -1,5 +1,7 @@
 # Stand Knotenspiel
 
+> Branch `versuch-routen`: Versuch Weltraumrouten auf Basis von `proto-0.2`. Bericht: `docs/versuch-routen.md`. Kein Inkrement von Teil 2.
+
 Branch `proto-0.2` · letztes Inkrement: **N2.5** · 107 Tests und Build grün; T2-Bot-Lauf grün; KI-Leiter `docs/sim/2026-11-29-leiter.md`: alle Siegquoten erfüllt, Partiedauer verfehlt
 
 Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (`docs/ergebnis-n1.md`, Branch `proto-0.1`).

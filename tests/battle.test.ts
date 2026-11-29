@@ -7,7 +7,7 @@ import { config, newGame, planet } from './helpers';
 const cfg = config();
 
 function fleet(owner: Fleet['owner'], ships: number): Fleet {
-  return { id: 99, owner, ships, fromId: 'home', toId: 'x', progress: 1 };
+  return { id: 99, owner, ships, fromId: 'home', toId: 'x', progress: 1, targetId: 'x', route: [], space: false };
 }
 
 function ticksUntilOver(state: GameState): number {

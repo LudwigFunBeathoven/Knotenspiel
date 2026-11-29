@@ -3,6 +3,7 @@ import type { GameConfig } from '../config';
 import { drawAiMarkers } from './debug';
 import type { DragState } from '../input/mouse';
 import type { Box } from '../input/selection';
+import { findPlanet } from '../sim/state';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
 import { drawBattle, drawFleet } from './fleets';
@@ -74,6 +75,7 @@ export class Renderer {
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.translate(view.offsetX, view.offsetY);
     ctx.scale(view.scale, view.scale);
+    this.drawRoutes(state);
     for (const planet of state.planets) {
       // Sources and selected planets pulse gently (a steady state, not a timed effect).
       const marked = selected.includes(planet.id) || drag?.sources.includes(planet.id);
@@ -122,6 +124,25 @@ export class Renderer {
     ctx.fillStyle = theme.label;
     ctx.font = `${labelSize}px ${theme.font}`;
     ctx.fillText(p.name, p.x, p.y + r0 + theme.ringGap + 4 + labelSize * 0.6);
+  }
+
+  /** Routes: thin grey lines; routes inside one faction's network in its colour. */
+  private drawRoutes(state: GameState): void {
+    const { ctx } = this;
+    ctx.lineWidth = 2 / this.view.scale;
+    for (const [a, b] of state.routes) {
+      const p = findPlanet(state, a);
+      const q = findPlanet(state, b);
+      if (!p || !q) continue;
+      const own = p.owner === q.owner && p.owner !== 'neutral';
+      ctx.strokeStyle = own ? theme.owner[p.owner] : theme.route;
+      ctx.globalAlpha = own ? 0.45 : 1;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(q.x, q.y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawSelectionMark(p: Planet): void {

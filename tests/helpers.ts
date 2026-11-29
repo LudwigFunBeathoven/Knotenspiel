@@ -18,6 +18,8 @@ export function config(overrides: Partial<GameConfig> = {}): GameConfig {
     productionPerSecondBySize: { 1: 0.25, 2: 0.5, 3: 0.75 },
     capBySize: { 1: 20, 2: 40, 3: 60 },
     fleetSpeed: 200,
+    // Neutral route factors: rule tests see straight flights; tests/routes.test.ts covers routes.
+    routes: { ownFactor: 1, normalFactor: 1, spaceFactor: 1 },
     charge: { min: 0.1, time: 1, marks: [0.25, 0.5, 0.75], detent: 0 },
     battle: { baseRate: 2, perShip: 0.1 },
     enemyProduces: true,

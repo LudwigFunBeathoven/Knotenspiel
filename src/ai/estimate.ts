@@ -1,15 +1,8 @@
 import type { AiLevelSpec, GameConfig } from '../config';
-import { findBattle, findPlanet } from '../sim/state';
+import { findBattle } from '../sim/state';
 import type { Faction, GameState, Planet } from '../sim/types';
-import { travelSeconds } from './paths';
+import { fleetEta, travelSeconds } from './paths';
 
-/** Seconds until a fleet reaches its target. */
-export function fleetEta(state: GameState, config: GameConfig, fleet: GameState['fleets'][number]): number {
-  const from = findPlanet(state, fleet.fromId);
-  const to = findPlanet(state, fleet.toId);
-  if (!from || !to) return 0;
-  return travelSeconds(from, to, config) * (1 - fleet.progress);
-}
 
 /** Ships a planet produces within `seconds`, respecting its cap and a running siege. */
 export function productionWithin(state: GameState, config: GameConfig, planet: Planet, seconds: number): number {
@@ -22,7 +15,7 @@ export function productionWithin(state: GameState, config: GameConfig, planet: P
 
 /** Ships of `me` already committed to a planet: fleets on the way and attackers in a battle there. */
 export function committed(state: GameState, me: Faction, planetId: string): number {
-  const fleets = state.fleets.filter((f) => f.owner === me && f.toId === planetId).reduce((s, f) => s + f.ships, 0);
+  const fleets = state.fleets.filter((f) => f.owner === me && f.targetId === planetId).reduce((s, f) => s + f.ships, 0);
   const battle = findBattle(state, planetId);
   const fighting = battle?.attackers.filter((a) => a.owner === me).reduce((s, a) => s + a.ships, 0) ?? 0;
   return fleets + fighting;
@@ -45,7 +38,7 @@ export function expectedGarrison(
   garrison += productionWithin(state, config, target, seconds);
   if (spec.estimate === 'production') return garrison;
   for (const f of state.fleets) {
-    if (f.toId !== target.id || f.owner === me) continue;
+    if (f.targetId !== target.id || f.owner === me) continue;
     if (fleetEta(state, config, f) > seconds) continue;
     garrison += f.owner === target.owner ? f.ships : -f.ships;
   }
@@ -69,7 +62,7 @@ export function threats(state: GameState, config: GameConfig, me: Faction): Thre
   const result: Threat[] = [];
   for (const planet of state.planets) {
     if (planet.owner !== me) continue;
-    const incoming = state.fleets.filter((f) => f.toId === planet.id && f.owner !== me);
+    const incoming = state.fleets.filter((f) => f.targetId === planet.id && f.owner !== me);
     const battle = findBattle(state, planet.id);
     const fighting = battle?.attackers.reduce((s, a) => s + a.ships, 0) ?? 0;
     const hostile = incoming.reduce((s, f) => s + f.ships, 0) + fighting;
@@ -91,8 +84,8 @@ export function strikePotential(state: GameState, config: GameConfig, me: Factio
   let strongest = 0;
   for (const q of state.planets) {
     if (q.owner === me || q.owner === 'neutral' || q === planet) continue;
-    strongest = Math.max(strongest, q.ships * config.ai.threatShare - rate * travelSeconds(q, planet, config));
+    strongest = Math.max(strongest, q.ships * config.ai.threatShare - rate * travelSeconds(state, config, q.owner, q, planet));
   }
-  const incoming = state.fleets.filter((f) => f.toId === planet.id && f.owner !== me).reduce((s, f) => s + f.ships, 0);
+  const incoming = state.fleets.filter((f) => f.targetId === planet.id && f.owner !== me).reduce((s, f) => s + f.ships, 0);
   return Math.ceil(strongest + incoming);
 }

@@ -1,6 +1,7 @@
 import type { GameConfig, MapSize } from '../config';
 import { MapError, validateMap } from '../sim/map';
 import { createRng, deriveSeed, shuffled, type Rng } from '../sim/rng';
+import { buildRoutes } from '../sim/routes';
 import type { MapDef, Owner, PlanetDef, World } from '../sim/types';
 import { STAR_NAMES } from './names';
 import { PlacementError, placeSector, type SectorPlanet } from './place';
@@ -59,7 +60,7 @@ function assignValues(planets: RotatedPlanet[], sector: SectorPlanet[], rng: Rng
   }));
 }
 
-/** One pass of the pipeline: placement → rotation → values → checks. Throws on any violation. */
+/** One pass of the pipeline: placement → rotation → values → routes → checks. Throws on any violation. */
 function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const rng = createRng(seed);
   const world = worldFor(size, config);
@@ -67,7 +68,8 @@ function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const sector = placeSector(rng, spec, world, FACTIONS, config);
   const rotated = rotateSector(sector, world, FACTIONS);
   const planets = assignValues(rotated, sector, rng, config);
-  const map: MapDef = { name: `${size}-${seed}`, world, planets };
+  // Stage 4: route network (part 3 experiment).
+  const map: MapDef = { name: `${size}-${seed}`, world, planets, routes: buildRoutes(planets) };
   validateMap(map, config);
   const violations = checkRules(map, spec, config);
   if (violations.length > 0) throw new MapError(violations.join('; '));

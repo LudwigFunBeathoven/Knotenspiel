@@ -155,7 +155,7 @@ export class AiController {
   private defend(state: GameState, t: Threat, own: Planet[], threatened: Map<string, Threat>, reserved: Map<string, number>): Command[] {
     const helpers = own
       .filter((p) => p !== t.planet && !threatened.has(p.id))
-      .map((p) => ({ p, time: travelSeconds(p, t.planet, this.config) }))
+      .map((p) => ({ p, time: travelSeconds(state, this.config, this.faction, p, t.planet) }))
       .filter((h) => h.time < t.eta)
       .sort((a, b) => a.time - b.time);
     const commands: Command[] = [];
@@ -173,7 +173,7 @@ export class AiController {
       // Cannot be held: move the garrison to the nearest safe own planet before the attack lands.
       const refuge = own
         .filter((p) => p !== t.planet && !threatened.has(p.id))
-        .sort((a, b) => travelSeconds(t.planet, a, this.config) - travelSeconds(t.planet, b, this.config))[0];
+        .sort((a, b) => travelSeconds(state, this.config, this.faction, t.planet, a) - travelSeconds(state, this.config, this.faction, t.planet, b))[0];
       const cmd = refuge ? this.command(t.planet, refuge.id, t.planet.ships) : null;
       return cmd ? [cmd] : commands;
     }
@@ -191,7 +191,7 @@ export class AiController {
     for (const planet of state.planets) {
       if (planet.owner === this.faction) continue;
       if (planet.owner !== 'neutral' && !mayAttackHostile) continue;
-      const nearest = Math.min(...sources.map((s) => travelSeconds(s, planet, this.config)));
+      const nearest = Math.min(...sources.map((s) => travelSeconds(state, this.config, this.faction, s, planet)));
       const expected = expectedGarrison(state, this.config, this.spec, this.faction, planet, nearest);
       // Threat-aware levels bring enough to hold the planet against a counter-strike.
       const hold = this.spec.holdFactor > 0 ? Math.ceil(strikePotential(state, this.config, this.faction, planet) * this.spec.holdFactor) : 0;
@@ -218,7 +218,7 @@ export class AiController {
 
   private attackWith(state: GameState, option: TargetOption, need: number, own: Planet[], threatened: Map<string, Threat>, reserved: Map<string, number>): Command[] {
     const sources = own
-      .map((p) => ({ p, give: this.available(state, p, threatened, reserved), time: travelSeconds(p, option.planet, this.config) }))
+      .map((p) => ({ p, give: this.available(state, p, threatened, reserved), time: travelSeconds(state, this.config, this.faction, p, option.planet) }))
       .filter((s) => s.give > 0)
       .sort((a, b) => a.time - b.time);
     const { minWaveShare, waveFullShare } = this.config.ai;

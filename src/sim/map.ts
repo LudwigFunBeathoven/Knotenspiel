@@ -1,5 +1,6 @@
 import type { GameConfig } from '../config';
-import type { MapDef, Owner, PlanetDef, PlanetSize } from './types';
+import { buildRoutes } from './routes';
+import type { MapDef, Owner, PlanetDef, PlanetSize, Route } from './types';
 
 export class MapError extends Error {
   constructor(message: string) {
@@ -48,9 +49,20 @@ export function parseMap(raw: unknown, config: GameConfig): MapDef {
     }
     world = { width: w.width, height: w.height };
   }
-  const map = { name, world, planets };
+  const routes = raw.routes === undefined ? buildRoutes(planets) : parseRoutes(raw.routes);
+  const map = { name, world, planets, routes };
   validateMap(map, config);
   return map;
+}
+
+function parseRoutes(raw: unknown): Route[] {
+  if (!Array.isArray(raw)) throw new MapError('map: routes must be an array');
+  return raw.map((r, i) => {
+    if (!Array.isArray(r) || r.length !== 2 || typeof r[0] !== 'string' || typeof r[1] !== 'string') {
+      throw new MapError(`route ${i}: must be a pair of planet ids`);
+    }
+    return [r[0], r[1]] as Route;
+  });
 }
 
 /** Structural checks shared by the loader and the generator. Throws MapError. */
@@ -61,6 +73,10 @@ export function validateMap(map: MapDef, config: GameConfig): void {
   for (const p of planets) {
     if (ids.has(p.id)) throw new MapError(`duplicate planet id ${p.id}`);
     ids.add(p.id);
+  }
+
+  for (const [a, b] of map.routes) {
+    if (!ids.has(a) || !ids.has(b) || a === b) throw new MapError(`route ${a}–${b} is invalid`);
   }
 
   const count = (owner: Owner) => planets.filter((p) => p.owner === owner).length;

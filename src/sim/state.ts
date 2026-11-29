@@ -5,6 +5,7 @@ export function createGame(map: MapDef): GameState {
   const factions = (['player', 'enemy'] as const).filter((f) => map.planets.some((p) => p.owner === f));
   return {
     world: { ...map.world },
+    routes: map.routes.map(([a, b]) => [a, b] as [string, string]),
     tick: 0,
     planets: map.planets.map((p) => ({ ...p, productionProgress: 0 })),
     fleets: [],

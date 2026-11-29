@@ -1,5 +1,6 @@
 import type { GameConfig } from '../config';
 import type { DragState } from '../input/mouse';
+import { plan } from '../sim/routes';
 import { sendCount } from '../sim/send';
 import { findPlanet } from '../sim/state';
 import type { GameState } from '../sim/types';
@@ -46,16 +47,22 @@ export function drawDrag(
   const target = drag.targetId ? findPlanet(state, drag.targetId) : undefined;
 
   if (drag.frozen) {
-    const endX = target ? target.x : drag.x;
-    const endY = target ? target.y : drag.y;
-    ctx.setLineDash([10, 8]);
+    // With a target: the planned way (along routes, or a dotted line through open space).
+    const way = target ? plan(state, config, from.owner, from.id, target.id) : undefined;
+    const points = way ? [from, ...way.waypoints.map((id) => findPlanet(state, id)!)] : [from, { x: drag.x, y: drag.y }];
+    ctx.setLineDash(way?.space ? [3, 7] : [10, 8]);
     ctx.lineWidth = 2;
     ctx.strokeStyle = theme.dragLine;
     ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(endX, endY);
+    points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
     ctx.stroke();
     ctx.setLineDash([]);
+    if (way) {
+      ctx.font = `bold 13px ${theme.font}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = theme.label;
+      ctx.fillText(`${way.seconds.toFixed(1).replace('.', ',')} s`, (from.x + target!.x) / 2, (from.y + target!.y) / 2 - 10);
+    }
   }
 
   if (target) {

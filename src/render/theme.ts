@@ -9,6 +9,7 @@ export const theme = {
   } satisfies Record<Owner, string>,
   text: '#ffffff',
   label: '#9aa3b5',
+  route: 'rgba(154, 163, 181, 0.22)',
   capTrack: 'rgba(255, 255, 255, 0.08)',
   chargeTrack: 'rgba(255, 255, 255, 0.10)',
   charge: '#e8eefc',

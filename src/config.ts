@@ -81,6 +81,14 @@ export interface GameConfig {
   };
   /** Fleet speed in world units per second. */
   fleetSpeed: number;
+  routes: {
+    /** Speed factor on routes whose both ends belong to the fleet's owner. */
+    ownFactor: number;
+    /** Speed factor on other routes. */
+    normalFactor: number;
+    /** Speed factor through open space, off the routes. */
+    spaceFactor: number;
+  };
   /** Whether the passive enemy's planets produce ships. */
   enemyProduces: boolean;
   input: {
@@ -152,6 +160,8 @@ export const defaultConfig: GameConfig = {
   battle: { baseRate: 2, perShip: 0.1 },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.
   fleetSpeed: 140,
+  // Experiment (branch versuch-routen): fast in the own network, slow through open space.
+  routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.4 },
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8 },
   fx: { enabled: true },

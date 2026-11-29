@@ -1,4 +1,5 @@
 import type { GameConfig } from '../config';
+import { plan } from './routes';
 import { findPlanet } from './state';
 import type { Fleet, GameState, Owner } from './types';
 
@@ -43,9 +44,21 @@ export function send(
   for (const from of planets) {
     if (!from) continue;
     const ships = sendCount(from.ships, share);
-    if (ships === 0) continue;
+    const way = plan(state, config, owner, from.id, target);
+    if (ships === 0 || !way) continue;
     from.ships -= ships;
-    const fleet: Fleet = { id: state.nextFleetId++, owner, ships, fromId: from.id, toId: target, progress: 0 };
+    const [first, ...rest] = way.waypoints;
+    const fleet: Fleet = {
+      id: state.nextFleetId++,
+      owner,
+      ships,
+      fromId: from.id,
+      toId: first,
+      progress: 0,
+      targetId: target,
+      route: rest,
+      space: way.space,
+    };
     state.fleets.push(fleet);
     state.events.push({ type: 'launch', fleetId: fleet.id, owner, sourceId: from.id, targetId: target, ships });
     fleets.push(fleet);

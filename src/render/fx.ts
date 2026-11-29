@@ -11,7 +11,15 @@ export const FX_DURATION = {
   jump: 220,
   wave: 300,
   pulse: 200,
+  clash: 260,
 } as const;
+
+interface PointEffect {
+  x: number;
+  y: number;
+  owners: [Owner, Owner];
+  startMs: number;
+}
 
 interface PlanetEffect {
   kind: 'recoil' | 'flash' | 'jump' | 'wave';
@@ -29,6 +37,7 @@ const ease = (t: number) => 1 - (1 - t) * (1 - t);
 export class FxSystem {
   private effects: PlanetEffect[] = [];
   private launches = new Map<number, number>();
+  private clashes: PointEffect[] = [];
 
   constructor(readonly enabled: boolean) {}
 
@@ -53,6 +62,9 @@ export class FxSystem {
             add('jump', e.planetId, findPlanet(state, e.planetId)?.owner ?? 'neutral');
           }
           break;
+        case 'clash':
+          this.clashes.push({ x: e.x, y: e.y, owners: e.owners, startMs: nowMs });
+          break;
         case 'battle-end':
           add('flash', e.planetId, e.owner);
           if (e.outcome === 'captured') add('wave', e.planetId, e.owner);
@@ -64,6 +76,7 @@ export class FxSystem {
   /** Drops finished effects. */
   prune(nowMs: number): void {
     this.effects = this.effects.filter((e) => nowMs - e.startMs < FX_DURATION[e.kind]);
+    this.clashes = this.clashes.filter((c) => nowMs - c.startMs < FX_DURATION.clash);
     for (const [id, start] of this.launches) {
       if (nowMs - start >= FX_DURATION.eject) this.launches.delete(id);
     }
@@ -71,6 +84,7 @@ export class FxSystem {
 
   reset(): void {
     this.effects = [];
+    this.clashes = [];
     this.launches.clear();
   }
 
@@ -127,6 +141,19 @@ export class FxSystem {
         ctx.arc(p.x, p.y, r * (1 + 1.6 * ease(t)), 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+    // Encounters on a route: a burst in both colours where the fleets met.
+    for (const c of this.clashes) {
+      const t = (nowMs - c.startMs) / FX_DURATION.clash;
+      if (t < 0 || t >= 1) continue;
+      c.owners.forEach((owner, i) => {
+        ctx.globalAlpha = 0.8 * (1 - t);
+        ctx.strokeStyle = theme.owner[owner];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 6 + (14 + i * 6) * ease(t), 0, Math.PI * 2);
+        ctx.stroke();
+      });
     }
     ctx.globalAlpha = 1;
   }
