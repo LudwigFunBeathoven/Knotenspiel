@@ -66,10 +66,9 @@ describe('passive enemy', () => {
   });
 });
 
-describe('victory', () => {
-  it('is detected in the tick the last planet falls', () => {
+describe('outcome (REQ-N2.06)', () => {
+  it('victory is detected in the tick the last enemy planet falls', () => {
     const state = newGame();
-    for (const p of state.planets) if (p.owner === 'neutral') p.owner = 'player';
     planet(state, 'home').ships = 60;
     step(state, cfg, [sendCmd('home', 'enemy')]);
     let ticks = 1;
@@ -78,18 +77,58 @@ describe('victory', () => {
       step(state, cfg);
       ticks++;
     }
-    expect(planet(state, 'enemy').owner).toBe('player');
-    expect(state.status).toBe('won');
+    expect(state.status).toBe('over');
+    expect(state.winner).toBe('player');
     expect(state.endTick).toBe(state.tick);
   });
 
-  it('freezes the game after victory', () => {
+  it('ends with victory although neutral planets remain', () => {
     const state = newGame();
-    for (const p of state.planets) p.owner = 'player';
+    planet(state, 'enemy').owner = 'neutral';
+    step(state, cfg);
+    expect(state.status).toBe('over');
+    expect(state.winner).toBe('player');
+    expect(state.planets.some((p) => p.owner === 'neutral')).toBe(true);
+  });
+
+  it('defeat: the player is out', () => {
+    const state = newGame();
+    planet(state, 'home').owner = 'neutral';
+    step(state, cfg);
+    expect(state.winner).toBe('enemy');
+  });
+
+  it('a faction without planets stays in while its fleet flies and is out once it lands without capture', () => {
+    const state = newGame();
+    planet(state, 'enemy').ships = 50;
+    step(state, cfg, [sendCmd('home', 'enemy', 1)]); // all 10 ships leave home
+    planet(state, 'home').owner = 'neutral'; // home lost meanwhile
+    planet(state, 'home').ships = 0;
+    step(state, cfg);
+    expect(state.status).toBe('playing');
+    let guard = 0;
+    while (state.status === 'playing' && guard++ < 2000) step(state, cfg);
+    expect(state.winner).toBe('enemy');
+    expect(planet(state, 'enemy').owner).toBe('enemy');
+  });
+
+  it('freezes the game once it is over', () => {
+    const state = newGame();
+    planet(state, 'enemy').owner = 'player';
     step(state, cfg);
     const tick = state.tick;
     step(state, cfg, [sendCmd('home', 'enemy')]);
     expect(state.tick).toBe(tick);
     expect(state.fleets).toHaveLength(0);
+  });
+
+  it('counts produced and lost ships per faction', () => {
+    const state = newGame();
+    for (let i = 0; i < seconds(10); i++) step(state, cfg);
+    expect(state.produced.player).toBe(5);
+    step(state, cfg, [sendCmd('home', 'enemy', 1)]);
+    while (state.fleets.length > 0 || state.battles.length > 0) step(state, cfg);
+    expect(state.lost.player).toBe(15);
+    expect(state.lost.enemy).toBe(15);
   });
 });

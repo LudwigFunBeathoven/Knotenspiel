@@ -2,6 +2,7 @@ import type { Battle, GameState, MapDef, Planet } from './types';
 
 /** Creates a fresh game state from a validated map. The map is not mutated. */
 export function createGame(map: MapDef): GameState {
+  const factions = (['player', 'enemy'] as const).filter((f) => map.planets.some((p) => p.owner === f));
   return {
     world: { ...map.world },
     tick: 0,
@@ -9,8 +10,12 @@ export function createGame(map: MapDef): GameState {
     fleets: [],
     battles: [],
     nextFleetId: 1,
+    factions: [...factions],
     status: 'playing',
+    winner: null,
     endTick: null,
+    produced: { player: 0, enemy: 0 },
+    lost: { player: 0, enemy: 0 },
     events: [],
   };
 }

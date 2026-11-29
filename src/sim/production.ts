@@ -24,6 +24,7 @@ export function produce(state: GameState, config: GameConfig): void {
     planet.productionProgress += config.productionPerSecondBySize[planet.size] / config.tickRate;
     while (planet.productionProgress >= 1 - EPSILON && planet.ships < cap) {
       planet.ships += 1;
+      if (planet.owner !== 'neutral') state.produced[planet.owner] += 1;
       planet.productionProgress = Math.max(0, planet.productionProgress - 1);
     }
   }

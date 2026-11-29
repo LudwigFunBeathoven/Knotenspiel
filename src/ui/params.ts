@@ -14,3 +14,8 @@ export function applyUrlParams(config: GameConfig, search: string): GameConfig {
   if (fx === '1') result.fx.enabled = true;
   return result;
 }
+
+/** `?debug=1` shows the debug view (REQ-N2.07). */
+export function debugEnabled(search: string): boolean {
+  return new URLSearchParams(search).get('debug') === '1';
+}

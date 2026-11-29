@@ -4,31 +4,29 @@ import { moveFleets } from './fleet';
 import { produce } from './production';
 import { send } from './send';
 import type { Command, GameState } from './types';
-import { isVictory } from './victory';
+import { updateOutcome } from './victory';
 
-function applyCommand(state: GameState, config: GameConfig, command: Command): void {
+/** Applies a command; returns false if it was rejected as invalid. */
+function applyCommand(state: GameState, config: GameConfig, command: Command): boolean {
   switch (command.type) {
     case 'send':
-      send(state, config, command.owner, command.sources, command.target, command.share);
-      break;
+      return send(state, config, command.owner, command.sources, command.target, command.share).ok;
   }
 }
 
 /**
  * Advances the game by exactly one tick (1 / config.tickRate seconds). Mutates the state.
- * Order: commands, fleet movement and arrivals, battles, production, victory check.
- * `state.events` holds what happened in this tick.
+ * Order: commands, fleet movement and arrivals, battles, production, outcome check.
+ * `state.events` holds what happened in this tick. Returns the commands rejected as invalid.
  */
-export function step(state: GameState, config: GameConfig, commands: readonly Command[] = []): void {
+export function step(state: GameState, config: GameConfig, commands: readonly Command[] = []): Command[] {
   state.events = [];
-  if (state.status !== 'playing') return;
-  for (const command of commands) applyCommand(state, config, command);
+  if (state.status !== 'playing') return [];
+  const rejected = commands.filter((command) => !applyCommand(state, config, command));
   moveFleets(state, config);
   resolveBattles(state, config);
   produce(state, config);
   state.tick += 1;
-  if (isVictory(state)) {
-    state.status = 'won';
-    state.endTick = state.tick;
-  }
+  updateOutcome(state);
+  return rejected;
 }

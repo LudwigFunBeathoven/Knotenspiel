@@ -30,6 +30,16 @@ const CSS = `
 .kn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .kn-input { font: 15px system-ui, sans-serif; color: #fff; background: #0b0e17; border: 1px solid #3a4560;
   border-radius: 6px; padding: 7px 10px; width: 12em; font-variant-numeric: tabular-nums; }
+.kn-stats { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; margin: 4px 0 12px; }
+.kn-stats th, .kn-stats td { padding: 4px 8px; text-align: right; border-bottom: 1px solid #222b3d; }
+.kn-stats th:first-child, .kn-stats td:first-child { text-align: left; color: #9aa3b5; }
+.kn-stats .f-player { color: #3b82f6; }
+.kn-stats .f-enemy { color: #ef4444; }
+.kn-chart { display: block; width: 100%; height: 140px; }
+.kn-panel h1[data-result="win"] { color: #3b82f6; }
+.kn-panel h1[data-result="loss"] { color: #ef4444; }
+.kn-debug { position: fixed; top: 72px; left: 16px; font: 12px ui-monospace, monospace; color: #cfd6e6;
+  background: rgba(11, 14, 23, 0.85); border: 1px solid #3a4560; border-radius: 6px; padding: 8px 10px; white-space: pre; pointer-events: none; }
 .kn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
 `;
 

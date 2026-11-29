@@ -1,4 +1,6 @@
+import type { AiController } from '../ai/controller';
 import type { GameConfig } from '../config';
+import { drawAiMarkers } from './debug';
 import type { DragState } from '../input/mouse';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
@@ -14,6 +16,8 @@ const LABEL_PX = 12;
 
 export interface FrameInput {
   state: GameState;
+  /** AI controllers whose intent is drawn (debug view), or empty. */
+  debugAis: readonly AiController[];
   drag: DragState | null;
   /** Fraction of the current tick already elapsed, for interpolation. */
   alpha: number;
@@ -60,7 +64,7 @@ export class Renderer {
 
   draw(frame: FrameInput): void {
     const { ctx, view } = this;
-    const { state, drag, alpha, fx, nowMs } = frame;
+    const { state, drag, alpha, fx, nowMs, debugAis } = frame;
     ctx.save();
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
@@ -77,6 +81,7 @@ export class Renderer {
       drawFleet(ctx, state, this.config, fleet, alpha, fx.fleetSpread(fleet.id, nowMs));
     }
     if (drag) drawDrag(ctx, state, this.config, drag, fx.enabled, nowMs);
+    if (debugAis.length > 0) drawAiMarkers(ctx, state, this.config, debugAis, view.scale);
     ctx.restore();
   }
 

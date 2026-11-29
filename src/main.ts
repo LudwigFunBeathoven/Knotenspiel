@@ -5,11 +5,11 @@ import { MouseInput } from './input/mouse';
 import { FxSystem } from './render/fx';
 import { Renderer } from './render/renderer';
 import { parseMap } from './sim/map';
-import { createGame } from './sim/state';
-import { step } from './sim/step';
-import type { Command, GameState, MapDef } from './sim/types';
+import { createMatch, stepMatch, type Match } from './game/match';
+import type { Command, MapDef } from './sim/types';
+import { DebugPanel } from './ui/debug';
 import { Hud } from './ui/hud';
-import { applyUrlParams } from './ui/params';
+import { applyUrlParams, debugEnabled } from './ui/params';
 import {
   AI_LABELS,
   loadSettings,
@@ -39,7 +39,7 @@ function storage(): Storage | null {
 
 let settings: Settings = loadSettings(storage());
 let seed: number | null = null;
-let state: GameState = createGame(practiceMap);
+let match: Match = createMatch(practiceMap, config, {}, 0);
 let running = false;
 let pending: Command[] = [];
 
@@ -48,7 +48,7 @@ const renderer = new Renderer(canvas, config);
 const input = new MouseInput(
   canvas,
   config,
-  () => state,
+  () => match.state,
   () => renderer.getView(),
   (command) => {
     if (running) pending.push(command);
@@ -59,6 +59,7 @@ const hud = new Hud(document.body, config, {
   onNewMap: () => startGame(settings, randomSeed()),
   onMenu: showMenu,
 });
+const debug = debugEnabled(search) ? new DebugPanel(document.body) : null;
 const startScreen = new StartScreen(document.body, settings, (chosen) => {
   settings = chosen;
   saveSettings(storage(), settings);
@@ -72,11 +73,12 @@ function buildMap(choice: Settings, mapSeed: number | null): MapDef {
 function startGame(choice: Settings, mapSeed: number | null): void {
   const practice = choice.size === 'uebung';
   seed = practice ? null : mapSeed;
-  state = createGame(buildMap(choice, seed));
+  // The practice map keeps its passive enemy; generated maps get the chosen AI level.
+  match = createMatch(buildMap(choice, seed), config, practice ? {} : { enemy: choice.ai }, seed ?? 0);
   pending = [];
   input.cancel();
   fx.reset();
-  renderer.setWorld(state.world);
+  renderer.setWorld(match.state.world);
   hud.setGame({ sizeLabel: SIZE_LABELS[choice.size], aiLabel: practice ? null : AI_LABELS[choice.ai], seed });
   hud.setVisible(true);
   startScreen.hide();
@@ -99,15 +101,24 @@ function frame(now: number): void {
   if (running) {
     accumulator += elapsed;
     while (accumulator >= tickMs) {
-      step(state, config, pending);
+      stepMatch(match, pending);
       pending = [];
-      fx.consume(state.events, now, state);
+      fx.consume(match.state.events, now, match.state);
+      debug?.countTick();
       accumulator -= tickMs;
     }
   }
   fx.prune(now);
-  renderer.draw({ state, drag: input.getDrag(now), alpha: accumulator / tickMs, fx, nowMs: now });
-  if (running) hud.update(state);
+  renderer.draw({
+    state: match.state,
+    drag: input.getDrag(now),
+    alpha: accumulator / tickMs,
+    fx,
+    nowMs: now,
+    debugAis: debug ? match.controllers : [],
+  });
+  debug?.update(match, seed, now);
+  if (running) hud.update(match);
   requestAnimationFrame(frame);
 }
 

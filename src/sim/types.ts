@@ -58,7 +58,10 @@ export interface Battle {
   round: number;
 }
 
-export type GameStatus = 'playing' | 'won';
+export type GameStatus = 'playing' | 'over';
+
+/** Factions that can win; neutral never does. */
+export type Faction = Exclude<Owner, 'neutral'>;
 
 /** What happened during the last tick; consumed by the renderer for effects. */
 export type SimEvent =
@@ -74,9 +77,16 @@ export interface GameState {
   fleets: Fleet[];
   battles: Battle[];
   nextFleetId: number;
+  /** Factions present at the start of the game. */
+  factions: Faction[];
   status: GameStatus;
+  /** Last faction standing once the game is over. */
+  winner: Faction | null;
   /** Tick at which the game ended, or null while playing. */
   endTick: number | null;
+  /** Ships produced and lost per faction since the start. */
+  produced: Record<Faction, number>;
+  lost: Record<Faction, number>;
   /** Events of the most recent tick. Cleared at the start of each tick. */
   events: SimEvent[];
 }

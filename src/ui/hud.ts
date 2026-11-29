@@ -1,6 +1,10 @@
 import type { GameConfig } from '../config';
-import type { GameState } from '../sim/types';
+import type { Match } from '../game/match';
+import type { Faction } from '../sim/types';
+import { drawHistory } from './end-chart';
 import { button, copyText, injectStyle } from './style';
+
+const FACTION_LABELS: Record<Faction, string> = { player: 'Du', enemy: 'Gegner' };
 
 export function formatDuration(seconds: number): string {
   const total = Math.floor(seconds);
@@ -31,6 +35,8 @@ export class Hud {
   private readonly overlay: HTMLDivElement;
   private readonly title: HTMLHeadingElement;
   private readonly details: HTMLParagraphElement;
+  private readonly stats: HTMLTableElement;
+  private readonly chart: HTMLCanvasElement;
   private info: GameInfo = { sizeLabel: '', aiLabel: null, seed: null };
 
   constructor(
@@ -64,7 +70,12 @@ export class Hud {
       button('Neue Karte', actions.onNewMap),
       button('Startbildschirm', actions.onMenu),
     );
-    panel.append(this.title, this.details, row);
+    this.stats = document.createElement('table');
+    this.stats.className = 'kn-stats';
+    this.chart = document.createElement('canvas');
+    this.chart.className = 'kn-chart';
+    this.chart.setAttribute('aria-label', 'Verlauf der Gesamtschiffe je Fraktion');
+    panel.append(this.title, this.details, this.stats, this.chart, row);
     this.overlay.append(panel);
 
     root.append(this.controls, this.seedChip, this.overlay);
@@ -85,14 +96,16 @@ export class Hud {
     if (!visible) this.overlay.hidden = true;
   }
 
-  update(state: GameState): void {
+  update(match: Match): void {
+    const { state } = match;
     const ended = state.status !== 'playing' && state.endTick !== null;
     if (!ended) {
       this.overlay.hidden = true;
       return;
     }
     if (!this.overlay.hidden) return;
-    this.title.textContent = 'Sieg';
+    this.title.textContent = state.winner === 'player' ? 'Sieg' : state.winner === null ? 'Unentschieden' : 'Niederlage';
+    this.title.dataset.result = state.winner === 'player' ? 'win' : 'loss';
     const parts = [
       `Dauer ${formatDuration(state.endTick! / this.config.tickRate)}`,
       this.info.sizeLabel,
@@ -100,7 +113,21 @@ export class Hud {
       ...(this.info.seed !== null ? [`Seed ${this.info.seed}`] : []),
     ];
     this.details.textContent = parts.join(' · ');
+    this.renderStats(match);
     this.overlay.hidden = false;
+    drawHistory(this.chart, match.history, state.factions);
+  }
+
+  private renderStats(match: Match): void {
+    const { state } = match;
+    const rows: [string, (f: Faction) => number][] = [
+      ['Produziert', (f) => state.produced[f]],
+      ['Verloren', (f) => state.lost[f]],
+      ['Höchste Planetenzahl', (f) => match.maxPlanets[f]],
+    ];
+    const head = `<tr><th></th>${state.factions.map((f) => `<th class="f-${f}">${FACTION_LABELS[f]}</th>`).join('')}</tr>`;
+    const body = rows.map(([label, value]) => `<tr><td>${label}</td>${state.factions.map((f) => `<td>${value(f)}</td>`).join('')}</tr>`);
+    this.stats.innerHTML = head + body.join('');
   }
 
   private async copySeed(target: HTMLElement): Promise<void> {

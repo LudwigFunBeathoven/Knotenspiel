@@ -50,6 +50,8 @@ function advanceBattle(state: GameState, config: GameConfig, battle: Battle): bo
     side.ships -= 1;
     planet.ships -= 1;
     losses += 1;
+    if (side.owner !== 'neutral') state.lost[side.owner] += 1;
+    if (planet.owner !== 'neutral') state.lost[planet.owner] += 1;
     battle.attackers = battle.attackers.filter((a) => a.ships > 0);
   }
   if (losses > 0) state.events.push({ type: 'battle-loss', planetId: planet.id, losses });

@@ -13,6 +13,35 @@ export interface MapSizeSpec {
   center: boolean;
 }
 
+export interface AiLevelSpec {
+  /** Seconds before the first decision. */
+  startDelay: number;
+  /** Seconds between decisions; varied by ±`jitter` (share) via the seed. */
+  interval: number;
+  jitter: number;
+  /** Orders (target decisions) per decision and per minute. */
+  ordersPerDecision: number;
+  ordersPerMinute: number;
+  /** Share of a source's ships kept back. */
+  reserve: number;
+  /** Share of the hostile strike potential (see ai.threatHorizon) a source keeps back. */
+  threatKeep: number;
+  /** Share of the strike potential at a target added to an attack, so the capture can be held. */
+  holdFactor: number;
+  /** Required superiority over the expected garrison, e.g. 0.25 = +25 %. */
+  margin: number;
+  /** current: stock now; production: + production during the flight; inflight: + all fleets already heading there. */
+  estimate: 'current' | 'production' | 'inflight';
+  /** none; reinforce threatened planets; reinforce and evacuate planets that cannot be held. */
+  defense: 'none' | 'reinforce' | 'evacuate';
+  /** Attack planets weakened by a foreign capture. */
+  opportunism: boolean;
+  /** single source per target; several sources without timing; several sources arriving together. */
+  coordination: 'single' | 'multi' | 'timed';
+  /** Probability of picking the second-best target. */
+  errorRate: number;
+}
+
 /** All gameplay values live here. Simulation code receives a config object and never hard-codes values. */
 export interface GameConfig {
   /** Fixed simulation rate in ticks per second. */
@@ -59,6 +88,27 @@ export interface GameConfig {
     /** Visual feedback effects (render only). */
     enabled: boolean;
   };
+  ai: {
+    levels: Record<AiLevel, AiLevelSpec>;
+    /** Seconds within which coordinated fleets (timed) should arrive together. */
+    arrivalWindow: number;
+    /** Seconds a planet counts as weakened after a foreign capture (opportunism). */
+    opportunityTime: number;
+    /** Hard evacuates a planet that cannot be held when the attack is this many seconds away. */
+    evacuateLead: number;
+    /** Share of a hostile garrison assumed to strike (see strikePotential). */
+    threatShare: number;
+    /** Smallest attack fleet; avoids trickling single ships into battles. */
+    minSend: number;
+    /** A source never keeps more than this share of its cap, so full planets keep spending. */
+    maxKeepOfCap: number;
+    /**
+     * If no plan covers the whole need, sources that are (nearly) full attack in waves when a wave
+     * brings at least `minWaveShare` of the need. Full means at least `waveFullShare` of the cap.
+     */
+    minWaveShare: number;
+    waveFullShare: number;
+  };
   /** Start planets of generated maps. */
   start: { size: PlanetSize; garrison: number };
   mapGen: {
@@ -100,6 +150,30 @@ export const defaultConfig: GameConfig = {
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8 },
   fx: { enabled: true },
+  ai: {
+    levels: {
+      easy: {
+        startDelay: 8, interval: 3, jitter: 0.2, ordersPerDecision: 1, ordersPerMinute: 15, reserve: 0.4, threatKeep: 0, holdFactor: 0,
+        margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2,
+      },
+      normal: {
+        startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.25, threatKeep: 0.6, holdFactor: 0,
+        margin: 0.25, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05,
+      },
+      hard: {
+        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.1, threatKeep: 1, holdFactor: 0.25,
+        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'timed', errorRate: 0,
+      },
+    },
+    arrivalWindow: 1.5,
+    opportunityTime: 10,
+    evacuateLead: 2,
+    threatShare: 0.8,
+    minSend: 3,
+    maxKeepOfCap: 0.75,
+    minWaveShare: 0.35,
+    waveFullShare: 0.9,
+  },
   start: { size: 2, garrison: 15 },
   mapGen: {
     sizes: {
