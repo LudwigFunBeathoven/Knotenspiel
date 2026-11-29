@@ -84,6 +84,10 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
 - Pause: Schaltfläche oben rechts; Simulation und Eingabe ruhen, nur „Fortsetzen“ ist möglich.
 - Kräfteleiste oben mittig: Anteil der Gesamtschiffe als Balken, darunter Schiffe und Planeten je Fraktion.
 
+## Abschluss Teil 2
+
+Ergebnisdokument: `docs/ergebnis-n2.md` (umgesetzt, Startwerte, Stufenwerte, Leiter, Abweichungen, offene Fragen).
+
 ## Hinweise
 
 - Kein Deployment; der Workflow testet und baut nur.
