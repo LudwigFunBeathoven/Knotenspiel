@@ -3,25 +3,32 @@ import type { DragState } from '../input/mouse';
 import { sendCount } from '../sim/send';
 import { findPlanet } from '../sim/state';
 import type { GameState } from '../sim/types';
+import { chargeCurve, markTimes } from '../input/gesture';
 import { FX_DURATION } from './fx';
 import { theme } from './theme';
 
-/** Charging time in ms at which the share crosses `level`. */
-function crossingMs(level: number, config: GameConfig): number {
-  const { min, time } = config.charge;
-  return ((level - min) / (1 - min)) * time * 1000;
-}
-
-/** Strength 0..1 of the stage pulse currently playing, if any. */
+/** Strength 0..1 of the stage pulse currently playing, if any. It coincides with the detent. */
 function stagePulse(drag: DragState, config: GameConfig, nowMs: number): number {
   let strength = 0;
-  for (const level of config.charge.pulses) {
-    const at = crossingMs(level, config);
+  for (const at of markTimes(chargeCurve(config))) {
     if (at > drag.chargedMs) continue;
     const t = (nowMs - (drag.startMs + at)) / FX_DURATION.pulse;
-    if (t >= 0 && t < 1) strength = Math.max(strength, 1 - t);
+    if (t >= 0 && t < 1) strength = Math.max(strength, Math.sin(Math.PI * t));
   }
   return strength;
+}
+
+/** Small ticks on the charge track at the marks, so the detents can be aimed at. */
+function drawMarkTicks(ctx: CanvasRenderingContext2D, x: number, y: number, ringR: number, marks: readonly number[]): void {
+  ctx.strokeStyle = theme.chargeTick;
+  ctx.lineWidth = 2;
+  for (const m of marks) {
+    const a = -Math.PI / 2 + m * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * (ringR - 6), y + Math.sin(a) * (ringR - 6));
+    ctx.lineTo(x + Math.cos(a) * (ringR + 6), y + Math.sin(a) * (ringR + 6));
+    ctx.stroke();
+  }
 }
 
 /** Line to the pointer, target ring, charge ring around the source and the ship count at the pointer. */
@@ -61,12 +68,14 @@ export function drawDrag(
 
   if (config.send.mode === 'charge') {
     const pulse = fxEnabled ? stagePulse(drag, config, nowMs) : 0;
-    const ringR = r + theme.chargeGap + pulse * 4;
-    ctx.lineWidth = 5 + pulse * 3;
+    const ringR = r + theme.chargeGap + pulse * 6;
+    ctx.lineWidth = 5 + pulse * 5;
     ctx.strokeStyle = theme.chargeTrack;
     ctx.beginPath();
     ctx.arc(from.x, from.y, ringR, 0, Math.PI * 2);
     ctx.stroke();
+    drawMarkTicks(ctx, from.x, from.y, r + theme.chargeGap, config.charge.marks);
+    ctx.lineWidth = 5 + pulse * 5;
     const full = drag.share >= 1;
     if (fxEnabled && full) {
       ctx.shadowColor = theme.owner[from.owner];

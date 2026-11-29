@@ -1,7 +1,7 @@
 import type { GameConfig } from '../config';
 import { screenToWorld, type View } from '../render/view';
 import type { Command, GameState, Planet } from '../sim/types';
-import { SendGesture, type GestureView } from './gesture';
+import { chargeCurve, SendGesture, type GestureView } from './gesture';
 import { planetAt } from './hit-test';
 
 export interface DragState extends GestureView {
@@ -32,8 +32,7 @@ export class MouseInput {
     this.gesture = new SendGesture({
       mode: config.send.mode,
       fixedShare: config.send.fixedShare,
-      chargeMin: config.charge.min,
-      chargeTimeMs: config.charge.time * 1000,
+      ...chargeCurve(config),
     });
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     canvas.addEventListener('pointermove', (e) => this.onMove(e));

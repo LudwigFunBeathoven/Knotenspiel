@@ -2,7 +2,7 @@ import type { GameConfig } from '../config';
 import type { DragState } from '../input/mouse';
 import type { GameState, Planet } from '../sim/types';
 import { drawDrag } from './drag';
-import { drawFleet } from './fleets';
+import { drawBattle, drawFleet } from './fleets';
 import type { FxSystem } from './fx';
 import { theme } from './theme';
 import { computeView, type View } from './view';
@@ -59,6 +59,7 @@ export class Renderer {
       this.drawPlanet(planet, fx.planetScale(planet.id, nowMs) * select, fx.numberScale(planet.id, nowMs));
     }
     fx.draw(ctx, state, this.config, nowMs);
+    for (const battle of state.battles) drawBattle(ctx, state, this.config, battle, nowMs);
     for (const fleet of state.fleets) {
       drawFleet(ctx, state, this.config, fleet, alpha, fx.fleetSpread(fleet.id, nowMs));
     }

@@ -32,20 +32,31 @@ export class FxSystem {
 
   constructor(readonly enabled: boolean) {}
 
-  consume(events: readonly SimEvent[], nowMs: number): void {
+  consume(events: readonly SimEvent[], nowMs: number, state: GameState): void {
     if (!this.enabled) return;
+    const add = (kind: PlanetEffect['kind'], planetId: string, owner: Owner) =>
+      this.effects.push({ kind, planetId, owner, startMs: nowMs });
     for (const e of events) {
-      if (e.type === 'launch') {
-        this.launches.set(e.fleetId, nowMs);
-        this.effects.push({ kind: 'recoil', planetId: e.sourceId, owner: e.owner, startMs: nowMs });
-      } else if (e.outcome === 'reinforce') {
-        this.effects.push({ kind: 'jump', planetId: e.planetId, owner: e.attacker, startMs: nowMs });
-      } else {
-        this.effects.push({ kind: 'flash', planetId: e.planetId, owner: e.attacker, startMs: nowMs });
-        this.effects.push({ kind: 'jump', planetId: e.planetId, owner: e.attacker, startMs: nowMs });
-        if (e.outcome === 'captured') {
-          this.effects.push({ kind: 'wave', planetId: e.planetId, owner: e.attacker, startMs: nowMs });
-        }
+      switch (e.type) {
+        case 'launch':
+          this.launches.set(e.fleetId, nowMs);
+          add('recoil', e.sourceId, e.owner);
+          break;
+        case 'arrival':
+          // Impact: flash in the attacker's colour; reinforcements only bump the number.
+          if (e.outcome === 'engage') add('flash', e.planetId, e.owner);
+          add('jump', e.planetId, e.owner);
+          break;
+        case 'battle-loss':
+          // Throttled: at most one number bump per planet while one is still playing.
+          if (this.progress('jump', e.planetId, nowMs) === null) {
+            add('jump', e.planetId, findPlanet(state, e.planetId)?.owner ?? 'neutral');
+          }
+          break;
+        case 'battle-end':
+          add('flash', e.planetId, e.owner);
+          if (e.outcome === 'captured') add('wave', e.planetId, e.owner);
+          break;
       }
     }
   }
@@ -63,7 +74,7 @@ export class FxSystem {
     this.launches.clear();
   }
 
-  private progress(kind: PlanetEffect['kind'], planetId: string, nowMs: number): number | null {
+  progress(kind: PlanetEffect['kind'], planetId: string, nowMs: number): number | null {
     let best: number | null = null;
     for (const e of this.effects) {
       if (e.kind !== kind || e.planetId !== planetId) continue;

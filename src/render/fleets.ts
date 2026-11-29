@@ -1,7 +1,7 @@
 import type { GameConfig } from '../config';
 import { progressPerTick } from '../sim/fleet';
 import { findPlanet } from '../sim/state';
-import type { Fleet, GameState } from '../sim/types';
+import type { Battle, Fleet, GameState } from '../sim/types';
 import { theme } from './theme';
 
 /** Deterministic pseudo-random value in [0, 1) so swarm dots keep their place between frames. */
@@ -56,4 +56,43 @@ export function drawFleet(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(fleet.ships), cx, cy - radius0 - 10);
+}
+
+/**
+ * Draws the attackers of a running battle as swarms hugging the planet on the side they came from,
+ * with their remaining count. Dots jitter slightly so the fight reads as ongoing.
+ */
+export function drawBattle(
+  ctx: CanvasRenderingContext2D,
+  state: GameState,
+  config: GameConfig,
+  battle: Battle,
+  nowMs: number,
+): void {
+  const planet = findPlanet(state, battle.planetId);
+  if (!planet) return;
+  const r = config.radiusBySize[planet.size];
+  for (const side of battle.attackers) {
+    const dots = Math.min(side.ships, theme.maxFleetDots);
+    const cx = planet.x + Math.cos(side.angle) * (r + 22);
+    const cy = planet.y + Math.sin(side.angle) * (r + 22);
+    ctx.fillStyle = theme.owner[side.owner];
+    for (let i = 0; i < dots; i++) {
+      const spreadAngle = side.angle + (hash(i, 7) - 0.5) * 1.6;
+      const dist = r + 12 + hash(7, i) * 18 + Math.sin(nowMs / 90 + i) * 2;
+      ctx.beginPath();
+      ctx.arc(planet.x + Math.cos(spreadAngle) * dist, planet.y + Math.sin(spreadAngle) * dist, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.font = `bold 14px ${theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = theme.background;
+    const lx = cx + Math.cos(side.angle) * 22;
+    const ly = cy + Math.sin(side.angle) * 22;
+    ctx.strokeText(String(side.ships), lx, ly);
+    ctx.fillStyle = theme.owner[side.owner];
+    ctx.fillText(String(side.ships), lx, ly);
+  }
 }

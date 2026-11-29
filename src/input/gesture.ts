@@ -1,18 +1,59 @@
-import type { SendMode } from '../config';
+import type { GameConfig, SendMode } from '../config';
 
-export interface GestureConfig {
-  mode: SendMode;
-  fixedShare: number;
-  chargeMin: number;
-  /** Milliseconds from `chargeMin` to 100 %. */
-  chargeTimeMs: number;
+export interface ChargeCurve {
+  /** Share when charging starts. */
+  min: number;
+  /** Milliseconds from `min` to 100 %, detents included. */
+  timeMs: number;
+  /** Shares at which charging rests (ascending, between min and 1). */
+  marks: readonly number[];
+  /** Milliseconds of rest at each mark. */
+  detentMs: number;
 }
 
-/** Share after holding for `heldMs`: linear from `min` to 1 over `timeMs`, then 1. */
-export function chargeShare(heldMs: number, min: number, timeMs: number): number {
-  if (timeMs <= 0) return 1;
-  const t = Math.min(1, Math.max(0, heldMs / timeMs));
-  return min + (1 - min) * t;
+export interface GestureConfig extends ChargeCurve {
+  mode: SendMode;
+  fixedShare: number;
+}
+
+export function chargeCurve(config: GameConfig): ChargeCurve {
+  return {
+    min: config.charge.min,
+    timeMs: config.charge.time * 1000,
+    marks: config.charge.marks,
+    detentMs: config.charge.detent * 1000,
+  };
+}
+
+function rampMs(curve: ChargeCurve): number {
+  return Math.max(0, curve.timeMs - curve.marks.length * curve.detentMs);
+}
+
+/** Charging time at which each mark is reached (the start of its detent). */
+export function markTimes(curve: ChargeCurve): number[] {
+  const perShare = rampMs(curve) / (1 - curve.min);
+  return curve.marks.map((m, i) => (m - curve.min) * perShare + i * curve.detentMs);
+}
+
+/**
+ * Share after charging for `heldMs`: rises linearly from `min`, rests for `detentMs` at each mark,
+ * and reaches 1 after `timeMs`.
+ */
+export function chargeShare(heldMs: number, curve: ChargeCurve): number {
+  const ramp = rampMs(curve);
+  if (ramp <= 0 || heldMs >= curve.timeMs) return 1;
+  const perShare = ramp / (1 - curve.min);
+  let t = Math.max(0, heldMs);
+  let share = curve.min;
+  for (const mark of curve.marks) {
+    const toMark = (mark - share) * perShare;
+    if (t < toMark) return share + t / perShare;
+    t -= toMark;
+    share = mark;
+    if (t < curve.detentMs) return share;
+    t -= curve.detentMs;
+  }
+  return Math.min(1, share + t / perShare);
 }
 
 export interface GestureView {
@@ -87,6 +128,6 @@ export class SendGesture {
 
   private shareFor(chargedMs: number): number {
     if (this.config.mode === 'fixed') return this.config.fixedShare;
-    return chargeShare(chargedMs, this.config.chargeMin, this.config.chargeTimeMs);
+    return chargeShare(chargedMs, this.config);
   }
 }

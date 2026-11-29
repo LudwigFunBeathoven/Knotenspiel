@@ -1,6 +1,7 @@
 import type { GameConfig } from '../config';
+import { joinBattle } from './battle';
 import { findPlanet } from './state';
-import type { Fleet, GameState, Planet, SimEvent } from './types';
+import type { Fleet, GameState } from './types';
 
 // Guards against float drift when summing per-tick progress such as 1/120.
 const EPSILON = 1e-9;
@@ -14,30 +15,10 @@ export function progressPerTick(state: GameState, config: GameConfig, fleet: Fle
   return distance > 0 ? config.fleetSpeed / config.tickRate / distance : 1;
 }
 
-/** Applies an arriving fleet to its target: reinforcement, or 1:1 combat and possible capture. */
-export function resolveArrival(planet: Planet, fleet: Fleet): SimEvent {
-  const event = (outcome: 'reinforce' | 'defended' | 'captured'): SimEvent => ({
-    type: 'arrival',
-    planetId: planet.id,
-    attacker: fleet.owner,
-    outcome,
-  });
-  if (planet.owner === fleet.owner) {
-    planet.ships += fleet.ships;
-    return event('reinforce');
-  }
-  if (fleet.ships > planet.ships) {
-    planet.owner = fleet.owner;
-    planet.ships = fleet.ships - planet.ships;
-    planet.productionProgress = 0;
-    return event('captured');
-  }
-  // Tie or defeat: the defender keeps the planet, possibly with zero ships.
-  planet.ships -= fleet.ships;
-  return event('defended');
-}
-
-/** Moves all fleets by one tick and resolves arrivals in fleet order. Mutates the state. */
+/**
+ * Moves all fleets by one tick. Arrivals at own planets reinforce the garrison (also above the cap);
+ * arrivals at foreign planets join or open a battle there. Mutates the state.
+ */
 export function moveFleets(state: GameState, config: GameConfig): void {
   const remaining: Fleet[] = [];
   for (const fleet of state.fleets) {
@@ -47,7 +28,16 @@ export function moveFleets(state: GameState, config: GameConfig): void {
       continue;
     }
     const target = findPlanet(state, fleet.toId);
-    if (target) state.events.push(resolveArrival(target, fleet));
+    const source = findPlanet(state, fleet.fromId);
+    if (!target) continue;
+    if (target.owner === fleet.owner) {
+      target.ships += fleet.ships;
+      state.events.push({ type: 'arrival', planetId: target.id, owner: fleet.owner, outcome: 'reinforce' });
+    } else {
+      const angle = source ? Math.atan2(source.y - target.y, source.x - target.x) : 0;
+      joinBattle(state, target, fleet, angle);
+      state.events.push({ type: 'arrival', planetId: target.id, owner: fleet.owner, outcome: 'engage' });
+    }
   }
   state.fleets = remaining;
 }

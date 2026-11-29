@@ -47,7 +47,7 @@ function frame(now: number): void {
   while (accumulator >= tickMs) {
     step(state, config, pending);
     pending = [];
-    fx.consume(state.events, now);
+    fx.consume(state.events, now, state);
     accumulator -= tickMs;
   }
   fx.prune(now);

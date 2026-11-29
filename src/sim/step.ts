@@ -1,4 +1,5 @@
 import type { GameConfig } from '../config';
+import { resolveBattles } from './battle';
 import { moveFleets } from './fleet';
 import { produce } from './production';
 import { send } from './send';
@@ -15,7 +16,7 @@ function applyCommand(state: GameState, config: GameConfig, command: Command): v
 
 /**
  * Advances the game by exactly one tick (1 / config.tickRate seconds). Mutates the state.
- * Order: commands, fleet movement and arrivals, production, victory check.
+ * Order: commands, fleet movement and arrivals, battles, production, victory check.
  * `state.events` holds what happened in this tick.
  */
 export function step(state: GameState, config: GameConfig, commands: readonly Command[] = []): void {
@@ -23,6 +24,7 @@ export function step(state: GameState, config: GameConfig, commands: readonly Co
   if (state.status !== 'playing') return;
   for (const command of commands) applyCommand(state, config, command);
   moveFleets(state, config);
+  resolveBattles(state, config);
   produce(state, config);
   state.tick += 1;
   if (isVictory(state)) {

@@ -34,17 +34,38 @@ export interface Fleet {
   progress: number;
 }
 
+/** One attacking faction at a planet under siege. */
+export interface AttackerSide {
+  owner: Owner;
+  ships: number;
+  /** Direction from the planet towards where the first fleet of this side came from (radians). */
+  angle: number;
+}
+
+/** A battle running over time at a planet: attackers against the planet's garrison, 1:1 losses. */
+export interface Battle {
+  planetId: string;
+  attackers: AttackerSide[];
+  /** Accumulated exchanges not yet applied (fraction of one ship). */
+  progress: number;
+  /** Counter for round-robin exchanges among several attackers. */
+  round: number;
+}
+
 export type GameStatus = 'playing' | 'won';
 
 /** What happened during the last tick; consumed by the renderer for effects. */
 export type SimEvent =
   | { type: 'launch'; fleetId: number; owner: Owner; sourceId: string; targetId: string; ships: number }
-  | { type: 'arrival'; planetId: string; attacker: Owner; outcome: 'reinforce' | 'defended' | 'captured' };
+  | { type: 'arrival'; planetId: string; owner: Owner; outcome: 'reinforce' | 'engage' }
+  | { type: 'battle-loss'; planetId: string; losses: number }
+  | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner };
 
 export interface GameState {
   tick: number;
   planets: Planet[];
   fleets: Fleet[];
+  battles: Battle[];
   nextFleetId: number;
   status: GameStatus;
   /** Tick at which the game ended, or null while playing. */

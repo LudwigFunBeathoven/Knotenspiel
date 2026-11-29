@@ -12,6 +12,7 @@ export const theme = {
   capTrack: 'rgba(255, 255, 255, 0.08)',
   chargeTrack: 'rgba(255, 255, 255, 0.10)',
   charge: '#e8eefc',
+  chargeTick: 'rgba(255, 255, 255, 0.35)',
   dragLine: 'rgba(255, 255, 255, 0.55)',
   dragTarget: '#ffffff',
   font: 'system-ui, sans-serif',

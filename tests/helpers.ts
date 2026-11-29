@@ -8,8 +8,21 @@ export function newGame(): GameState {
   return createGame(parseMap(mapData, defaultConfig));
 }
 
+/**
+ * Test config: the default config with gameplay values pinned, so tests check rules rather than
+ * the current tuning. Overrides apply on top.
+ */
 export function config(overrides: Partial<GameConfig> = {}): GameConfig {
-  return { ...defaultConfig, ...overrides };
+  return {
+    ...defaultConfig,
+    productionPerSecondBySize: { 1: 0.25, 2: 0.5, 3: 0.75 },
+    capBySize: { 1: 20, 2: 40, 3: 60 },
+    fleetSpeed: 200,
+    charge: { min: 0.1, time: 1, marks: [0.25, 0.5, 0.75], detent: 0 },
+    battle: { baseRate: 2, perShip: 0.1 },
+    enemyProduces: true,
+    ...overrides,
+  };
 }
 
 export function planet(state: GameState, id: string): Planet {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveBattles } from '../src/sim/battle';
 import { moveFleets } from '../src/sim/fleet';
 import { send, sendCount } from '../src/sim/send';
 import type { GameState } from '../src/sim/types';
@@ -10,10 +11,12 @@ function launch(state: GameState, from: string, to: string, share = 0.5) {
   return send(state, cfg, 'player', [from], to, share);
 }
 
-function fly(state: GameState, maxTicks = 1000): number {
+/** Runs movement and battles (no production) until nothing is in flight or fighting. */
+function settle(state: GameState, maxTicks = 2000): number {
   let ticks = 0;
-  while (state.fleets.length > 0 && ticks < maxTicks) {
+  while ((state.fleets.length > 0 || state.battles.length > 0) && ticks < maxTicks) {
     moveFleets(state, cfg);
+    resolveBattles(state, cfg);
     ticks++;
   }
   return ticks;
@@ -31,7 +34,6 @@ describe('sendCount', () => {
   });
 
   it('is robust against float noise at exact multiples', () => {
-    // 0.1 + 0.9 * (2/9) is 0.3 in theory but 0.30000000000000004 or 0.29999999999999993 in practice
     expect(sendCount(10, 0.1 + 0.9 * (2 / 9))).toBe(3);
     expect(sendCount(20, 0.7)).toBe(14);
   });
@@ -77,11 +79,16 @@ describe('send', () => {
   });
 });
 
-describe('flight and combat', () => {
-  it('the longest route takes about 6 seconds', () => {
+describe('flight', () => {
+  it('the longest route takes distance / speed', () => {
     const state = newGame();
     launch(state, 'home', 'enemy');
-    expect(fly(state)).toBe(seconds(6));
+    let ticks = 0;
+    while (state.fleets.length > 0) {
+      moveFleets(state, cfg);
+      ticks++;
+    }
+    expect(ticks).toBe(seconds(1200 / cfg.fleetSpeed));
   });
 
   it('reinforces own planets, also above the cap', () => {
@@ -90,16 +97,18 @@ describe('flight and combat', () => {
     planet(state, 'neutral-a').ships = 19;
     planet(state, 'home').ships = 40;
     launch(state, 'home', 'neutral-a');
-    fly(state);
+    settle(state);
     expect(planet(state, 'neutral-a').ships).toBe(39);
     expect(planet(state, 'neutral-a').owner).toBe('player');
   });
+});
 
+describe('battle outcome (1:1, as in part 1)', () => {
   it('captures a planet with the remainder', () => {
     const state = newGame();
     planet(state, 'home').ships = 16;
     launch(state, 'home', 'neutral-a');
-    fly(state);
+    settle(state);
     expect(planet(state, 'neutral-a').owner).toBe('player');
     expect(planet(state, 'neutral-a').ships).toBe(3);
   });
@@ -107,7 +116,7 @@ describe('flight and combat', () => {
   it('a tie leaves the defender in place with zero ships', () => {
     const state = newGame();
     launch(state, 'home', 'neutral-a');
-    fly(state);
+    settle(state);
     expect(planet(state, 'neutral-a').owner).toBe('neutral');
     expect(planet(state, 'neutral-a').ships).toBe(0);
   });
@@ -115,7 +124,7 @@ describe('flight and combat', () => {
   it('a weaker attack only reduces the defender', () => {
     const state = newGame();
     launch(state, 'home', 'enemy');
-    fly(state);
+    settle(state);
     expect(planet(state, 'enemy').owner).toBe('enemy');
     expect(planet(state, 'enemy').ships).toBe(15);
   });
@@ -124,17 +133,17 @@ describe('flight and combat', () => {
     const state = newGame();
     planet(state, 'home').ships = 50;
     launch(state, 'home', 'enemy');
-    fly(state);
+    settle(state);
     expect(planet(state, 'enemy').owner).toBe('player');
     expect(planet(state, 'enemy').ships).toBe(5);
   });
 
-  it('resolves fleets arriving in the same tick in launch order', () => {
+  it('merges a second wave of the same attacker into the running battle', () => {
     const state = newGame();
     planet(state, 'home').ships = 12;
-    launch(state, 'home', 'neutral-a'); // 6 ships: captures with 1
-    launch(state, 'home', 'neutral-a'); // 3 ships: reinforcement
-    fly(state);
+    launch(state, 'home', 'neutral-a'); // 6 ships
+    launch(state, 'home', 'neutral-a'); // 3 ships, same tick
+    settle(state);
     expect(planet(state, 'neutral-a').owner).toBe('player');
     expect(planet(state, 'neutral-a').ships).toBe(4);
   });

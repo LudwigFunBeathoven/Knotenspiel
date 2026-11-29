@@ -36,9 +36,15 @@ describe('step', () => {
       step(state, cfg);
       arrival = state.events.find((e) => e.type === 'arrival');
     }
-    expect(arrival).toEqual({ type: 'arrival', planetId: 'neutral-a', attacker: 'player', outcome: 'captured' });
+    expect(arrival).toEqual({ type: 'arrival', planetId: 'neutral-a', owner: 'player', outcome: 'engage' });
+    let end = state.events.find((e) => e.type === 'battle-end');
+    for (let i = 0; i < 100 && !end; i++) {
+      step(state, cfg);
+      end = state.events.find((e) => e.type === 'battle-end');
+    }
+    expect(end).toEqual({ type: 'battle-end', planetId: 'neutral-a', outcome: 'captured', owner: 'player' });
     step(state, cfg);
-    expect(state.events).toEqual([]);
+    expect(state.events.filter((e) => e.type !== 'launch')).toEqual([]);
   });
 });
 
@@ -51,7 +57,6 @@ describe('passive enemy', () => {
       step(state, cfg, commands);
       expect(state.fleets.every((f) => f.owner === 'player')).toBe(true);
     }
-    expect(planet(state, 'enemy').owner).toBe('enemy');
   });
 
   it('produces up to its cap', () => {

@@ -13,7 +13,7 @@ function play(fx: FxSystem | null): GameState {
     if (tick % 40 === 0) commands.push(sendCmd('home', tick < 600 ? 'neutral-a' : 'enemy', 0.1 + (tick % 9) / 10));
     step(state, cfg, commands);
     if (fx) {
-      fx.consume(state.events, tick * 50);
+      fx.consume(state.events, tick * 50, state);
       fx.prune(tick * 50);
       fx.planetScale('home', tick * 50);
     }
@@ -38,7 +38,7 @@ describe('FxSystem', () => {
     const fx = new FxSystem(true);
     const state = newGame();
     step(state, cfg, [sendCmd('home', 'neutral-a')]);
-    fx.consume(state.events, 0);
+    fx.consume(state.events, 0, state);
     expect(fx.planetScale('home', FX_DURATION.recoil / 2)).toBeLessThan(1);
     expect(fx.planetScale('home', FX_DURATION.recoil)).toBe(1);
     expect(fx.fleetSpread(1, 0)).toBeGreaterThan(1);
@@ -50,7 +50,7 @@ describe('FxSystem', () => {
     const state = newGame();
     planet(state, 'home').ships = 20;
     step(state, cfg, [sendCmd('home', 'neutral-a')]);
-    fx.consume(state.events, 0);
+    fx.consume(state.events, 0, state);
     expect(fx.planetScale('home', 100)).toBe(1);
     expect(fx.fleetSpread(1, 0)).toBe(1);
   });

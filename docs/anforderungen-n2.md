@@ -1,8 +1,31 @@
 # Anforderungen Knotenspiel, Teil 2: Gegner-KI, Zufallskarten, Senden durch Laden (Prototyp v0.2)
 
-Fassung 2 · Stand: 29.11.2026 · Product Owner: Nick · Umsetzung: Claude Code · Grundlage: `docs/konzept.md`, `docs/ergebnis-n1.md`
+Fassung 3 · Stand: 29.11.2026 · Product Owner: Nick · Umsetzung: Claude Code · Grundlage: `docs/konzept.md`, `docs/ergebnis-n1.md`
 
 Kürzel dieses Teils: REQ-N2, Commits `N2.<n>`. REQ-N2.01 und REQ-N2.02 ersetzen den Entwurf REQ-N1.08 aus `docs/ergebnis-n1.md`, Abschnitt 6.
+
+## Änderungen in Fassung 3 (Spieltest N2.1)
+
+Feedback des PO nach dem Spieltest von N2.1; Auslegung durch Claude Code, im Ergebnisdokument zur Bestätigung vorgelegt:
+
+| Stelle | Fassung 2 | Fassung 3 |
+| --- | --- | --- |
+| N2.01 Ladezeit | `charge.time` 1,0 s | 2,0 s |
+| N2.01 Stufen | Puls bei 25/50/75 % | Raste: Der Anteil verharrt an jeder Marke `charge.detent` (0,2 s) und pulsiert dabei; Markierungen auf dem Ring. Die 2,0 s schließen die Rasten ein |
+| N2.01 Standard | offen bis Spieltest | `send.mode = charge` ist Standard; `fixed` bleibt als Vergleich |
+| Tempo | Flugtempo und Raten aus Teil 1 gesperrt | Fluggeschwindigkeit 140 statt 200 Einheiten/s (−30 %); Produktion wieder 0,5 / 1 / 1,5 Schiffe/s. Die Sperre der Raten entfällt. Die Flugzeiten in der Tabelle von N2.03 gelten in Sekunden weiter |
+| Kampf | sofortige 1:1-Subtraktion | Gefecht über Zeit (REQ-N2.13) |
+
+### REQ-N2.13 Gefecht über Zeit
+
+- Eine Flotte, die an einem fremden Planeten ankommt, eröffnet dort ein Gefecht oder tritt einem laufenden bei. Weitere Flotten derselben Fraktion verstärken ihre Seite.
+- Je Austausch verlieren Angreifer und Verteidiger je ein Schiff. Das Ergebnis entspricht der 1:1-Regel aus Teil 1.
+- Die Austauschrate ist `battle.baseRate + battle.perShip × beteiligte Schiffe` (Vorschlag 2 + 0,1 je Schiff pro Sekunde). Große Gefechte laufen schneller, einseitige enden schnell, ausgeglichene dauern. Beispiele: 20 gegen 20 rund 3 bis 4 s, 30 gegen 10 rund 1,7 s.
+- Fällt die Garnison auf null, übernimmt die stärkste angreifende Fraktion den Planeten mit ihrem Rest. Weitere Angreifer kämpfen gegen den neuen Besitzer weiter.
+- Verstärkungen des Verteidigers kämpfen mit. Ein belagerter Planet produziert nicht.
+- Angreifer erscheinen als Schwarm am Planeten auf der Seite, aus der sie kamen, mit ihrer Zahl. Beide Zahlen sinken sichtbar.
+- [Bot] Tests: Gefecht dauert an, Ergebnis 1:1, einseitige Gefechte enden deutlich schneller, Verstärkung, mehrere Angreifer, keine Produktion unter Belagerung.
+- [Mensch] Ein Gefecht ist als Vorgang erkennbar; der Ausgang zeichnet sich vorher ab.
 
 ## Änderungen gegenüber Fassung 1
 
