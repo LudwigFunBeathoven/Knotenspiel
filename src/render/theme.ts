@@ -15,6 +15,8 @@ export const theme = {
   chargeTick: 'rgba(255, 255, 255, 0.35)',
   dragLine: 'rgba(255, 255, 255, 0.55)',
   dragTarget: '#ffffff',
+  selection: 'rgba(147, 197, 253, 0.9)',
+  boxFill: 'rgba(59, 130, 246, 0.12)',
   font: 'system-ui, sans-serif',
   /** Gap between planet edge and the capacity ring, in world units. */
   ringGap: 7,

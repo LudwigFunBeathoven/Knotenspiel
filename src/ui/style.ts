@@ -40,6 +40,15 @@ const CSS = `
 .kn-panel h1[data-result="loss"] { color: #ef4444; }
 .kn-debug { position: fixed; top: 72px; left: 16px; font: 12px ui-monospace, monospace; color: #cfd6e6;
   background: rgba(11, 14, 23, 0.85); border: 1px solid #3a4560; border-radius: 6px; padding: 8px 10px; white-space: pre; pointer-events: none; }
+.kn-strength { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 340px));
+  font: 12px system-ui, sans-serif; color: #9aa3b5; font-variant-numeric: tabular-nums; }
+.kn-strength-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #1e2638; }
+.kn-strength-bar span { display: block; min-width: 2px; }
+.kn-strength-bar .f-player { background: #3b82f6; }
+.kn-strength-bar .f-enemy { background: #ef4444; }
+.kn-strength-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.kn-strength-legend .f-player { color: #93b8f8; }
+.kn-strength-legend .f-enemy { color: #f39a9a; }
 .kn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
 `;
 

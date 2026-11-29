@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.2` · letztes Inkrement: **N2.4** · Teststufe T3: 103 Tests und Build grün; KI-Leiter `docs/sim/2026-11-29-leiter.md`: alle Siegquoten erfüllt, Partiedauer verfehlt
+Branch `proto-0.2` · letztes Inkrement: **N2.5** · 107 Tests und Build grün; T2-Bot-Lauf grün; KI-Leiter `docs/sim/2026-11-29-leiter.md`: alle Siegquoten erfüllt, Partiedauer verfehlt
 
 Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (`docs/ergebnis-n1.md`, Branch `proto-0.1`).
 
@@ -12,8 +12,8 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
 | N2.2 | fertig | Zufallsgenerator mit Seed, Kartengenerator in drei Größen, Startbildschirm, Seed-Anzeige, gespeicherte Wahl, URL-Parameter `size`, `ai`, `seed` |
 | N2.3 | fertig | Gegner-KI in drei Stufen, Ausscheiden, Sieg und Niederlage, Endbildschirm mit Statistik und Verlaufskurve, Debug-Ansicht |
 | N2.4 | fertig | Bot-Runner mit Kennzahlen, KI-Leiter, Abstimmung der Stufen (T3) |
-| N2.5 | offen | Mehrfachauswahl, Pause, Kräfteanzeige |
-| N2.6 | offen (Kann) | Mehrere KI-Gegner, Spielgeschwindigkeit |
+| N2.5 | fertig | Mehrfachauswahl per Rahmen, Pause, Kräfteleiste |
+| N2.6 | nicht begonnen (Kann) | Mehrere KI-Gegner, Spielgeschwindigkeit |
 
 ## Anforderungen Teil 2
 
@@ -28,7 +28,9 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
 | N2.06 Niederlage, Sieg, Endbildschirm | umgesetzt | `step.test.ts` |
 | N2.07 Debug-Ansicht | umgesetzt (`?debug=1`) | – |
 | N2.08 Bot-Runner und KI-Leiter | umgesetzt | `series.test.ts`, `metrics.test.ts` |
-| N2.09 – N2.12 | offen | – |
+| N2.09 Mehrfachauswahl | umgesetzt | `selection.test.ts` |
+| N2.10 Pause und Kräfteanzeige | umgesetzt | – |
+| N2.11, N2.12 | nicht umgesetzt (Kann) | – |
 
 ## Umsetzungsdetails N2.1
 
@@ -74,6 +76,13 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
   - Stillstandsbrecher: Sind alle eigenen Planeten voll, greift Schwer ohne Haltezuschlag an.
 - Ergebnis der Leiter (100 Partien je Paarung, 200 für Mittel – Mittel): Schwer – Leicht 87 / 91 / 98 %, Mittel – Leicht 77 / 86 / 94 %, Schwer – Mittel 79 / 90 / 92 % (Klein / Mittel / Groß). Seitenbalance 50 / 47 / 51 %. Alle Stufen schlagen einen passiven Gegner in 100 %. Keine ungültigen Befehle.
 - Verfehlt: Median Mittel – Mittel 1,0 / 1,2 / 1,9 Minuten statt 3–5 / 6–10 / 10–15. Weder ±20 % Flugzeit noch Garnisonen ×1,5 oder ×2 verlängerten die Partien nennenswert (Messungen mit 40 Partien je Variante: höchstens +0,4 Minuten). Begründung und Optionen im Ergebnisdokument.
+
+## Umsetzungsdetails N2.5
+
+- Auswahl: Rahmen auf freier Fläche wählt eigene Planeten (Mittelpunkt im Rahmen); gestrichelter Ring und Pulsieren markieren sie. Ein Klick auf freie Fläche oder ein Rechtsklick hebt die Auswahl auf; verlorene Planeten fallen heraus.
+- Drücken auf einen ausgewählten Planeten lädt alle mit demselben Anteil (ein Ladering je Quelle); die Zahl zeigt die Summe. Ist das Ziel selbst ausgewählt, sendet es nicht mit.
+- Pause: Schaltfläche oben rechts; Simulation und Eingabe ruhen, nur „Fortsetzen“ ist möglich.
+- Kräfteleiste oben mittig: Anteil der Gesamtschiffe als Balken, darunter Schiffe und Planeten je Fraktion.
 
 ## Hinweise
 

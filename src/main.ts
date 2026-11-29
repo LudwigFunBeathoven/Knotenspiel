@@ -20,6 +20,7 @@ import {
   type Settings,
 } from './ui/settings';
 import { StartScreen } from './ui/start-screen';
+import { StrengthBar } from './ui/strength';
 
 const search = window.location.search;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -41,6 +42,7 @@ let settings: Settings = loadSettings(storage());
 let seed: number | null = null;
 let match: Match = createMatch(practiceMap, config, {}, 0);
 let running = false;
+let paused = false;
 let pending: Command[] = [];
 
 const fx = new FxSystem(config.fx.enabled);
@@ -58,7 +60,11 @@ const hud = new Hud(document.body, config, {
   onRestart: () => startGame(settings, seed),
   onNewMap: () => startGame(settings, randomSeed()),
   onMenu: showMenu,
+  onPause: () => setPaused(true),
+  onResume: () => setPaused(false),
 });
+const strength = new StrengthBar(document.body);
+strength.setVisible(false);
 const debug = debugEnabled(search) ? new DebugPanel(document.body) : null;
 const startScreen = new StartScreen(document.body, settings, (chosen) => {
   settings = chosen;
@@ -81,12 +87,26 @@ function startGame(choice: Settings, mapSeed: number | null): void {
   renderer.setWorld(match.state.world);
   hud.setGame({ sizeLabel: SIZE_LABELS[choice.size], aiLabel: practice ? null : AI_LABELS[choice.ai], seed });
   hud.setVisible(true);
+  strength.setVisible(true);
   startScreen.hide();
+  input.selection.clear();
+  input.enabled = true;
+  paused = false;
   running = true;
+}
+
+function setPaused(value: boolean): void {
+  if (!running || match.state.status !== 'playing') return;
+  paused = value;
+  input.enabled = !value;
+  if (value) input.cancel();
+  hud.setPaused(value);
 }
 
 function showMenu(): void {
   running = false;
+  paused = false;
+  strength.setVisible(false);
   input.cancel();
   hud.setVisible(false);
   startScreen.show(settings);
@@ -98,7 +118,7 @@ let last = performance.now();
 function frame(now: number): void {
   const elapsed = Math.min(now - last, MAX_FRAME_MS);
   last = now;
-  if (running) {
+  if (running && !paused) {
     accumulator += elapsed;
     while (accumulator >= tickMs) {
       stepMatch(match, pending);
@@ -107,6 +127,7 @@ function frame(now: number): void {
       debug?.countTick();
       accumulator -= tickMs;
     }
+    input.sync();
   }
   fx.prune(now);
   renderer.draw({
@@ -116,7 +137,10 @@ function frame(now: number): void {
     fx,
     nowMs: now,
     debugAis: debug ? match.controllers : [],
+    selected: input.selection.list(),
+    box: input.getBox(),
   });
+  if (running) strength.update(match.state, now);
   debug?.update(match, seed, now);
   if (running) hud.update(match);
   requestAnimationFrame(frame);

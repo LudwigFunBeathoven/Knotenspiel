@@ -26,6 +26,8 @@ export interface HudActions {
   /** Same size and difficulty, new random seed. */
   onNewMap: () => void;
   onMenu: () => void;
+  onPause: () => void;
+  onResume: () => void;
 }
 
 /** In-game controls (restart, menu, seed) and the end screen. */
@@ -33,6 +35,7 @@ export class Hud {
   private readonly controls: HTMLDivElement;
   private readonly seedChip: HTMLButtonElement;
   private readonly overlay: HTMLDivElement;
+  private readonly pauseOverlay: HTMLDivElement;
   private readonly title: HTMLHeadingElement;
   private readonly details: HTMLParagraphElement;
   private readonly stats: HTMLTableElement;
@@ -47,7 +50,24 @@ export class Hud {
     injectStyle();
     this.controls = document.createElement('div');
     this.controls.className = 'kn-corner kn-top-right';
-    this.controls.append(button('Neu starten', actions.onRestart), button('Menü', actions.onMenu));
+    this.controls.append(
+      button('Pause', actions.onPause),
+      button('Neu starten', actions.onRestart),
+      button('Menü', actions.onMenu),
+    );
+
+    this.pauseOverlay = document.createElement('div');
+    this.pauseOverlay.className = 'kn-overlay';
+    this.pauseOverlay.hidden = true;
+    const pausePanel = document.createElement('div');
+    pausePanel.className = 'kn-panel';
+    const pauseTitle = document.createElement('h1');
+    pauseTitle.textContent = 'Pause';
+    const pauseRow = document.createElement('div');
+    pauseRow.className = 'kn-actions';
+    pauseRow.append(button('Fortsetzen', actions.onResume, 'kn-button primary'));
+    pausePanel.append(pauseTitle, pauseRow);
+    this.pauseOverlay.append(pausePanel);
 
     this.seedChip = document.createElement('button');
     this.seedChip.type = 'button';
@@ -78,7 +98,7 @@ export class Hud {
     panel.append(this.title, this.details, this.stats, this.chart, row);
     this.overlay.append(panel);
 
-    root.append(this.controls, this.seedChip, this.overlay);
+    root.append(this.controls, this.seedChip, this.overlay, this.pauseOverlay);
     this.setVisible(false);
   }
 
@@ -89,11 +109,19 @@ export class Hud {
     this.overlay.hidden = true;
   }
 
+  setPaused(paused: boolean): void {
+    this.pauseOverlay.hidden = !paused;
+    this.controls.hidden = paused;
+  }
+
   /** Shows or hides the in-game controls (hidden while the start screen is open). */
   setVisible(visible: boolean): void {
     this.controls.hidden = !visible;
     this.seedChip.hidden = !visible || this.info.seed === null;
-    if (!visible) this.overlay.hidden = true;
+    if (!visible) {
+      this.overlay.hidden = true;
+      this.pauseOverlay.hidden = true;
+    }
   }
 
   update(match: Match): void {

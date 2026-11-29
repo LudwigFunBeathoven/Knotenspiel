@@ -66,32 +66,17 @@ export function drawDrag(
     ctx.stroke();
   }
 
+  const sources = drag.sources.map((id) => findPlanet(state, id)).filter((p): p is NonNullable<typeof p> => !!p);
   if (config.send.mode === 'charge') {
     const pulse = fxEnabled ? stagePulse(drag, config, nowMs) : 0;
-    const ringR = r + theme.chargeGap + pulse * 6;
-    ctx.lineWidth = 5 + pulse * 5;
-    ctx.strokeStyle = theme.chargeTrack;
-    ctx.beginPath();
-    ctx.arc(from.x, from.y, ringR, 0, Math.PI * 2);
-    ctx.stroke();
-    drawMarkTicks(ctx, from.x, from.y, r + theme.chargeGap, config.charge.marks);
-    ctx.lineWidth = 5 + pulse * 5;
-    const full = drag.share >= 1;
-    if (fxEnabled && full) {
-      ctx.shadowColor = theme.owner[from.owner];
-      ctx.shadowBlur = 18;
-    }
-    const start = -Math.PI / 2;
-    ctx.strokeStyle = theme.charge;
-    ctx.beginPath();
-    ctx.arc(from.x, from.y, ringR, start, start + drag.share * Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
+    for (const src of sources) drawChargeRing(ctx, src.x, src.y, config.radiusBySize[src.size], src.owner, drag.share, pulse, fxEnabled, config);
   }
 
   // Count placement: above the charge ring while on the source, beside the target ring once
   // snapped to a target, otherwise next to the pointer. It never covers a planet's own number.
-  const count = String(sendCount(from.ships, drag.share));
+  const count = String(
+    sources.filter((p) => p.id !== drag.targetId).reduce((sum, p) => sum + sendCount(p.ships, drag.share), 0),
+  );
   const onSource = !drag.frozen;
   let x = drag.x + 16;
   let y = drag.y - 18;
@@ -111,4 +96,35 @@ export function drawDrag(
   ctx.strokeText(count, x, y);
   ctx.fillStyle = theme.text;
   ctx.fillText(count, x, y);
+}
+
+function drawChargeRing(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  owner: keyof typeof theme.owner,
+  share: number,
+  pulse: number,
+  fxEnabled: boolean,
+  config: GameConfig,
+): void {
+  const ringR = r + theme.chargeGap + pulse * 6;
+  ctx.lineWidth = 5 + pulse * 5;
+  ctx.strokeStyle = theme.chargeTrack;
+  ctx.beginPath();
+  ctx.arc(x, y, ringR, 0, Math.PI * 2);
+  ctx.stroke();
+  drawMarkTicks(ctx, x, y, r + theme.chargeGap, config.charge.marks);
+  ctx.lineWidth = 5 + pulse * 5;
+  if (fxEnabled && share >= 1) {
+    ctx.shadowColor = theme.owner[owner];
+    ctx.shadowBlur = 18;
+  }
+  const start = -Math.PI / 2;
+  ctx.strokeStyle = theme.charge;
+  ctx.beginPath();
+  ctx.arc(x, y, ringR, start, start + share * Math.PI * 2);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
 }

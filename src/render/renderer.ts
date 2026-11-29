@@ -2,6 +2,7 @@ import type { AiController } from '../ai/controller';
 import type { GameConfig } from '../config';
 import { drawAiMarkers } from './debug';
 import type { DragState } from '../input/mouse';
+import type { Box } from '../input/selection';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
 import { drawBattle, drawFleet } from './fleets';
@@ -18,6 +19,9 @@ export interface FrameInput {
   state: GameState;
   /** AI controllers whose intent is drawn (debug view), or empty. */
   debugAis: readonly AiController[];
+  /** Selected planets and the selection box being dragged (REQ-N2.09). */
+  selected: readonly string[];
+  box: Box | null;
   drag: DragState | null;
   /** Fraction of the current tick already elapsed, for interpolation. */
   alpha: number;
@@ -64,15 +68,17 @@ export class Renderer {
 
   draw(frame: FrameInput): void {
     const { ctx, view } = this;
-    const { state, drag, alpha, fx, nowMs, debugAis } = frame;
+    const { state, drag, alpha, fx, nowMs, debugAis, selected, box } = frame;
     ctx.save();
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.translate(view.offsetX, view.offsetY);
     ctx.scale(view.scale, view.scale);
     for (const planet of state.planets) {
-      // Selected source pulses gently while the gesture lasts (a steady state, not a timed effect).
-      const select = fx.enabled && drag?.sourceId === planet.id ? 1 + 0.05 * Math.sin(nowMs / 110) : 1;
+      // Sources and selected planets pulse gently (a steady state, not a timed effect).
+      const marked = selected.includes(planet.id) || drag?.sources.includes(planet.id);
+      const select = fx.enabled && marked ? 1 + 0.05 * Math.sin(nowMs / 110) : 1;
+      if (selected.includes(planet.id)) this.drawSelectionMark(planet);
       this.drawPlanet(planet, fx.planetScale(planet.id, nowMs) * select, fx.numberScale(planet.id, nowMs));
     }
     fx.draw(ctx, state, this.config, nowMs);
@@ -81,6 +87,7 @@ export class Renderer {
       drawFleet(ctx, state, this.config, fleet, alpha, fx.fleetSpread(fleet.id, nowMs));
     }
     if (drag) drawDrag(ctx, state, this.config, drag, fx.enabled, nowMs);
+    if (box) this.drawBox(box);
     if (debugAis.length > 0) drawAiMarkers(ctx, state, this.config, debugAis, view.scale);
     ctx.restore();
   }
@@ -115,6 +122,30 @@ export class Renderer {
     ctx.fillStyle = theme.label;
     ctx.font = `${labelSize}px ${theme.font}`;
     ctx.fillText(p.name, p.x, p.y + r0 + theme.ringGap + 4 + labelSize * 0.6);
+  }
+
+  private drawSelectionMark(p: Planet): void {
+    const { ctx } = this;
+    ctx.strokeStyle = theme.selection;
+    ctx.lineWidth = 2 / this.view.scale;
+    ctx.setLineDash([6 / this.view.scale, 4 / this.view.scale]);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, this.config.radiusBySize[p.size] + theme.ringGap + 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  private drawBox(box: Box): void {
+    const { ctx } = this;
+    const x = Math.min(box.x0, box.x1);
+    const y = Math.min(box.y0, box.y1);
+    const w = Math.abs(box.x1 - box.x0);
+    const h = Math.abs(box.y1 - box.y0);
+    ctx.fillStyle = theme.boxFill;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = theme.selection;
+    ctx.lineWidth = 1.5 / this.view.scale;
+    ctx.strokeRect(x, y, w, h);
   }
 
   /** Thin ring filled in proportion to stock / cap; a closed ring means the planet is full. */
