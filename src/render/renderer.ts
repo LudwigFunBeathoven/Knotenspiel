@@ -1,5 +1,8 @@
 import type { GameConfig } from '../config';
+import type { DragState } from '../input/mouse';
+import { findPlanet } from '../sim/state';
 import type { GameState, Planet } from '../sim/types';
+import { drawFleet } from './fleets';
 import { theme } from './theme';
 import { computeView, type View } from './view';
 
@@ -16,6 +19,11 @@ export class Renderer {
     this.ctx = ctx;
   }
 
+  /** Current view in CSS pixels, for input mapping. */
+  getView(): View {
+    return this.view;
+  }
+
   /** Matches the backing store to the element size and device pixel ratio. */
   resize(): void {
     const dpr = window.devicePixelRatio || 1;
@@ -27,14 +35,17 @@ export class Renderer {
     this.view = computeView(w, h, this.config.world.width, this.config.world.height);
   }
 
-  draw(state: GameState): void {
+  /** `alpha` is the fraction of the current tick already elapsed, for interpolation. */
+  draw(state: GameState, drag: DragState | null, alpha: number): void {
     const { ctx, view } = this;
     ctx.save();
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.translate(view.offsetX, view.offsetY);
     ctx.scale(view.scale, view.scale);
+    if (drag) this.drawDrag(state, drag);
     for (const planet of state.planets) this.drawPlanet(planet);
+    for (const fleet of state.fleets) drawFleet(ctx, state, this.config, fleet, alpha);
     ctx.restore();
   }
 
@@ -45,6 +56,8 @@ export class Renderer {
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = theme.background;
+    ctx.fill();
     ctx.fillStyle = color;
     ctx.globalAlpha = 0.25;
     ctx.fill();
@@ -52,6 +65,8 @@ export class Renderer {
     ctx.lineWidth = 3;
     ctx.strokeStyle = color;
     ctx.stroke();
+
+    if (p.owner !== 'neutral') this.drawCapRing(p, r, color);
 
     ctx.fillStyle = theme.text;
     ctx.textAlign = 'center';
@@ -61,6 +76,50 @@ export class Renderer {
 
     ctx.fillStyle = theme.label;
     ctx.font = `14px ${theme.font}`;
-    ctx.fillText(p.name, p.x, p.y + r + 18);
+    ctx.fillText(p.name, p.x, p.y + r + 24);
+  }
+
+  /** Outer ring filled in proportion to stock / cap; a closed ring means the planet is full. */
+  private drawCapRing(p: Planet, r: number, color: string): void {
+    const { ctx } = this;
+    const ringR = r + theme.ringGap;
+    const fill = Math.min(1, p.ships / this.config.capBySize[p.size]);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
+    ctx.strokeStyle = theme.capTrack;
+    ctx.stroke();
+    if (fill <= 0) return;
+    const start = -Math.PI / 2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, ringR, start, start + fill * Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+
+  private drawDrag(state: GameState, drag: DragState): void {
+    const { ctx } = this;
+    const from = findPlanet(state, drag.fromId);
+    if (!from) return;
+    const target = drag.targetId ? findPlanet(state, drag.targetId) : undefined;
+    const endX = target ? target.x : drag.x;
+    const endY = target ? target.y : drag.y;
+
+    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = theme.dragLine;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (target) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = theme.dragTarget;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, this.config.radiusBySize[target.size] + theme.ringGap + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 }

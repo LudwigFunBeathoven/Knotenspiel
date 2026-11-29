@@ -18,3 +18,7 @@ export function computeView(
     offsetY: (canvasHeight - worldHeight * scale) / 2,
   };
 }
+
+export function screenToWorld(view: View, sx: number, sy: number): { x: number; y: number } {
+  return { x: (sx - view.offsetX) / view.scale, y: (sy - view.offsetY) / view.scale };
+}

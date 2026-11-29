@@ -1,27 +1,29 @@
 # Stand Knotenspiel
 
-Branch `proto-0.1` · letztes Inkrement: **N1.1** · Teststufe T2: grün (12 Tests, Build erfolgreich)
+Branch `proto-0.1` · letztes Inkrement: **N1.2** · Teststufe T2: grün (39 Tests, Build erfolgreich)
 
 ## Inkremente
 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
 | N1.1 | fertig | Gerüst (Vite, TypeScript, Vitest), `CLAUDE.md`, Ordnerstruktur, CI-Workflow (Tests und Build, ohne Deployment), Kartenlader mit Prüfung, statische Darstellung der Karte |
-| N1.2 | offen | Produktion, Senden, Flug, Kampf, Eroberung, passiver Gegner, Sieg und Neustart |
+| N1.2 | fertig | Produktion mit Obergrenze, Senden per Ziehen, Flug, Kampf, Eroberung, passiver Gegner, Sieg und Neustart |
 
 ## Anforderungen
 
-| REQ | Stand |
-| --- | --- |
-| N1.01 Karte | umgesetzt; Prüfung auf genau einen Spieler- und Gegnerplaneten, Überlappung, Lage in der Welt |
-| N1.02 Produktion | offen |
-| N1.03 Senden | offen |
-| N1.04 Flug, Kampf, Eroberung | offen |
-| N1.05 Passiver Gegner | offen |
-| N1.06 Sieg und Neustart | offen |
-| N1.07 Darstellung | Planeten als Kreise in Besitzerfarbe, Größe als Durchmesser, Bestand als Zahl |
+| REQ | Stand | Bot-Tests |
+| --- | --- | --- |
+| N1.01 Karte | umgesetzt | `tests/map.test.ts` |
+| N1.02 Produktion mit Obergrenze | umgesetzt; Raten halbiert (0,25 / 0,5 / 0,75 je Sekunde) | `tests/production.test.ts` |
+| N1.03 Senden per Maus | umgesetzt; Ziehen mit gestrichelter Linie und Zielmarkierung, Loslassen auf leerer Fläche bricht ab | `tests/fleet.test.ts` (Anzahl), `tests/hit-test.test.ts` |
+| N1.04 Flug, Kampf, Eroberung | umgesetzt; längste Strecke 6,0 s | `tests/fleet.test.ts` |
+| N1.05 Passiver Gegner | umgesetzt; Schalter `enemyProduces` | `tests/step.test.ts` |
+| N1.06 Sieg und Neustart | umgesetzt; Siegbildschirm mit Spieldauer, Neustart jederzeit | `tests/step.test.ts` |
+| N1.07 Darstellung | umgesetzt; Ring um eigene und gegnerische Planeten zeigt Füllstand, geschlossen = voll | – |
+
+[Mensch]-Kriterien sind nicht geprüft; sie warten auf den Spieltest des PO.
 
 ## Hinweise
 
-- Die Dokumente lagen auf `main` im Wurzelverzeichnis (mit „(1)“ im Namen) und wurden auf `proto-0.1` nach `docs/` verschoben.
 - Kein Deployment; der Workflow testet und baut nur.
+- Partiedauer liegt nach Messung unter dem Ziel von 2–4 Minuten; siehe `docs/bericht-n1.md`.
