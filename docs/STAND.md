@@ -27,3 +27,4 @@ Branch `proto-0.1` · letztes Inkrement: **N1.2** · Teststufe T2: grün (39 Tes
 
 - Kein Deployment; der Workflow testet und baut nur.
 - Partiedauer liegt nach Messung unter dem Ziel von 2–4 Minuten; siehe `docs/bericht-n1.md`.
+- Ergebnis für das Projekt samt Spieltest-Feedback und Entwurf REQ-N1.08 (Senden durch Laden): `docs/ergebnis-n1.md`.
