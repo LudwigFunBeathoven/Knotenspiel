@@ -66,6 +66,9 @@ Das schnelle eigene Netz (×1,6 statt ×1,0) ändert die Dauer kaum. Es macht Ve
 
 ## 6. Offene Fragen an den PO
 
+Entschieden am 29.11.2026, siehe `docs/ergebnis-versuch-routen.md`, Abschnitt 4.
+
+
 1. **Raumfaktor:** Wie fühlt sich der Flug durch den Raum mit ×0,4 an? Zu billig (Chaos bleibt) oder richtig (Ausweg bei Blockade)?
 2. **Begegnungen:** Sofortiger 1:1-Kampf an der Begegnungsstelle, oder auch dort ein Gefecht über Zeit wie an Planeten?
 3. **Überholen:** Feindliche Flotten in gleicher Richtung auf derselben Route kämpfen derzeit nicht. Soll Einholen ebenfalls einen Kampf auslösen?

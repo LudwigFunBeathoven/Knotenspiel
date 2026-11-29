@@ -2,7 +2,7 @@
 
 Echtzeit-Strategiespiel im Browser (Galcon-artig): Planeten produzieren Schiffe, der Spieler sendet Flotten per Maus und erobert Planeten.
 
-Verbindliche Anforderungen: `docs/anforderungen-n2.md` (Teil 2, aktuell); Teil 1: `docs/anforderungen-n1-prototyp.md`, Ergebnis `docs/ergebnis-n1.md`. Hintergrund: `docs/konzept.md`. Stand: `docs/STAND.md`.
+Verbindliche Anforderungen: `docs/anforderungen-n2.md` (Teil 2, aktuell; Entscheidungen für Teil 3 in `docs/ergebnis-versuch-routen.md`); Teil 1: `docs/anforderungen-n1-prototyp.md`, Ergebnis `docs/ergebnis-n1.md`. Hintergrund: `docs/konzept.md`. Stand: `docs/STAND.md`.
 
 ## Befehle
 
@@ -23,6 +23,7 @@ Verbindliche Anforderungen: `docs/anforderungen-n2.md` (Teil 2, aktuell); Teil 1
 - `src/data` – Übungskarte als JSON. Karten werden beim Laden geprüft (`src/sim/map.ts`).
 - `src/gen` – Kartengenerator (Pipeline: Sektor platzieren → drehen → Werte → Prüfung).
 - `src/ai` – Gegner-KI; Flugzeiten nur über `paths.ts`.
+- Routen (Versuch): `src/sim/routes.ts` – Routennetz (Gabriel-Graph), Wegplanung, Tempo je Abschnitt (`config.routes`).
 - `src/game` – Spielverwaltung (Simulation + KI + Statistik) für Browser und Bot-Runner.
 - `tools/` – Bot-Runner (`vite-node`).
 - `src/config.ts` – alle Spielwerte. Simulationsfunktionen bekommen die Konfiguration als Parameter.
