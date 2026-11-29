@@ -125,7 +125,12 @@ export class AiController {
       this.orderTicks.push(state.tick);
       budget -= 1;
     };
-    this.intent = { targetId: null, planned: 0, expected: 0, threatIds: threatList.map((t) => t.planet.id) };
+    // The last target stays in the intent while own ships are still on the way or fighting there.
+    const keep = this.intent.targetId !== null && committed(state, this.faction, this.intent.targetId) > 0;
+    this.intent = keep
+      ? { ...this.intent, threatIds: threatList.map((t) => t.planet.id) }
+      : { targetId: null, planned: 0, expected: 0, threatIds: threatList.map((t) => t.planet.id) };
+    let newTarget = false;
 
     for (const t of threatList) {
       if (budget <= 0) break;
@@ -138,7 +143,8 @@ export class AiController {
       if (pick + 1 < options.length && this.rng.next() < this.spec.errorRate) pick += 1;
       const [option] = options.splice(pick, 1);
       const cmds = this.attack(state, option, own, threatened, reserved);
-      if (cmds.length > 0 && !this.intent.targetId) {
+      if (cmds.length > 0 && !newTarget) {
+        newTarget = true;
         this.intent = { ...this.intent, targetId: option.planet.id, planned: option.need, expected: option.expected };
       }
       order(cmds);
