@@ -1,0 +1,35 @@
+import type { SeriesSummary } from '../src/game/series';
+
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+const min = (x: number) => x.toFixed(1).replace('.', ',');
+export const LEVEL: Record<string, string> = { easy: 'Leicht', normal: 'Mittel', hard: 'Schwer', passive: 'Passiv' };
+export const SIZE: Record<string, string> = { s: 'Klein', m: 'Mittel', l: 'Groß' };
+
+export function pairing(s: SeriesSummary): string {
+  return `${LEVEL[s.setup.a]} – ${LEVEL[s.setup.b]}`;
+}
+
+/** Markdown table of series summaries. */
+export function seriesTable(rows: readonly SeriesSummary[]): string {
+  const head =
+    '| Größe | Paarung | Partien | Sieg A | Sieg B | Remis | Sieg Startplatz 1 | Median min | P90 min | > Limit | Besitzwechsel/min | Führungswechsel | Entscheidung bei | Ungültige Befehle |\n' +
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+  const lines = rows.map(
+    (s) =>
+      `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${s.games} | ${pct(s.winRateA)} | ${pct(s.winRateB)} | ${s.draws} | ${pct(s.winRateSeatPlayer)} | ${min(s.medianMinutes)} | ${min(s.p90Minutes)} | ${pct(s.overLimitShare)} | ${min(s.capturesPerMinute)} | ${min(s.leadChangesMean)} | ${pct(s.decisionPointMedian)} | ${s.rejected} |`,
+  );
+  return [head, ...lines].join('\n');
+}
+
+export function seriesReport(s: SeriesSummary, date: string): string {
+  return [
+    `# Bot-Lauf ${SIZE[s.setup.size]}: ${pairing(s)}`,
+    '',
+    `Datum: ${date} · Startseed ${s.setup.seed} · ${s.games} Partien · Limit ${s.setup.maxMinutes} Minuten Spielzeit`,
+    '',
+    'A ist die erstgenannte Stufe. Die Startplätze wechseln je Partie; „Sieg Startplatz 1“ ist die Siegquote des ersten Startplatzes.',
+    '',
+    seriesTable([s]),
+    '',
+  ].join('\n');
+}

@@ -1,7 +1,7 @@
 import { AiController } from '../ai/controller';
 import type { AiLevel, GameConfig } from '../config';
 import { deriveSeed } from '../sim/rng';
-import { createGame } from '../sim/state';
+import { createGame, totalShips } from '../sim/state';
 import { step } from '../sim/step';
 import type { Command, Faction, GameState, MapDef } from '../sim/types';
 
@@ -24,14 +24,11 @@ export interface Match {
   maxPlanets: Record<Faction, number>;
   /** Commands from AI controllers that send() rejected (should stay 0). */
   rejectedAi: number;
+  /** Planets that changed owner (captures). */
+  captures: number;
 }
 
-export function totalShips(state: GameState, faction: Faction): number {
-  const planets = state.planets.filter((p) => p.owner === faction).reduce((s, p) => s + p.ships, 0);
-  const fleets = state.fleets.filter((f) => f.owner === faction).reduce((s, f) => s + f.ships, 0);
-  const fighting = state.battles.flatMap((b) => b.attackers).filter((a) => a.owner === faction).reduce((s, a) => s + a.ships, 0);
-  return planets + fleets + fighting;
-}
+export { totalShips };
 
 /**
  * Creates a match. `controllers` names the AI for each faction it should steer; factions without
@@ -44,7 +41,7 @@ export function createMatch(map: MapDef, config: GameConfig, controllers: Partia
     const level = controllers[faction];
     if (level && level !== 'passive') ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config));
   });
-  const match: Match = { config, state, controllers: ais, history: [], maxPlanets: { player: 0, enemy: 0 }, rejectedAi: 0 };
+  const match: Match = { config, state, controllers: ais, history: [], maxPlanets: { player: 0, enemy: 0 }, rejectedAi: 0, captures: 0 };
   record(match);
   return match;
 }
@@ -68,5 +65,6 @@ export function stepMatch(match: Match, outside: readonly Command[] = []): void 
   const rejected = step(state, config, [...outside, ...aiCommands]);
   match.rejectedAi += rejected.filter((c) => aiCommands.includes(c)).length;
   for (const c of match.controllers) c.observe(state.events, state.tick);
+  match.captures += state.events.filter((e) => e.type === 'battle-end' && e.outcome === 'captured').length;
   record(match);
 }

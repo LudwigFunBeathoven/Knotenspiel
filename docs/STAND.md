@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.2` · letztes Inkrement: **N2.3** · Teststufe T2: grün (100 Tests, Build erfolgreich; Bot-Partien siehe unten)
+Branch `proto-0.2` · letztes Inkrement: **N2.4** · Teststufe T3: 103 Tests und Build grün; KI-Leiter `docs/sim/2026-11-29-leiter.md`: alle Siegquoten erfüllt, Partiedauer verfehlt
 
 Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (`docs/ergebnis-n1.md`, Branch `proto-0.1`).
 
@@ -11,7 +11,7 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
 | N2.1 | fertig | Senden durch Laden, Vergleichsmodus `fixed`, Rückmeldeeffekte, gemeinsame Befehlsschnittstelle `send()`, Ereignisse der Simulation; nach Spieltest: Ladezeit 2 s mit Rasten, Tempo, Gefecht über Zeit (REQ-N2.13) |
 | N2.2 | fertig | Zufallsgenerator mit Seed, Kartengenerator in drei Größen, Startbildschirm, Seed-Anzeige, gespeicherte Wahl, URL-Parameter `size`, `ai`, `seed` |
 | N2.3 | fertig | Gegner-KI in drei Stufen, Ausscheiden, Sieg und Niederlage, Endbildschirm mit Statistik und Verlaufskurve, Debug-Ansicht |
-| N2.4 | offen | Bot-Runner, KI-Leiter, Abstimmung (T3) |
+| N2.4 | fertig | Bot-Runner mit Kennzahlen, KI-Leiter, Abstimmung der Stufen (T3) |
 | N2.5 | offen | Mehrfachauswahl, Pause, Kräfteanzeige |
 | N2.6 | offen (Kann) | Mehrere KI-Gegner, Spielgeschwindigkeit |
 
@@ -22,12 +22,13 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
 | N2.01 Senden durch Laden | umgesetzt auf der Übungskarte | `gesture.test.ts`, `fleet.test.ts`, `hit-test.test.ts`, `params.test.ts` |
 | N2.02 Rückmeldung | umgesetzt | `fx.test.ts` |
 | N2.13 Gefecht über Zeit | umgesetzt | `battle.test.ts`, `fleet.test.ts` |
-| N2.03 Kartengenerator | umgesetzt; Abstimmung der Partiedauer folgt in N2.4 | `gen.test.ts`, `determinism.test.ts` |
+| N2.03 Kartengenerator | umgesetzt; Zieldauer verfehlt (siehe N2.4) | `gen.test.ts`, `determinism.test.ts` |
 | N2.04 Startbildschirm und Seed | umgesetzt | `settings.test.ts` |
-| N2.05 Gegner-KI | umgesetzt; Leiter-Zielwerte noch nicht erreicht, Abstimmung in N2.4 | `ai.test.ts` |
+| N2.05 Gegner-KI | umgesetzt; alle Leiter-Zielwerte erfüllt | `ai.test.ts`, KI-Leiter |
 | N2.06 Niederlage, Sieg, Endbildschirm | umgesetzt | `step.test.ts` |
 | N2.07 Debug-Ansicht | umgesetzt (`?debug=1`) | – |
-| N2.08 – N2.12 | offen | – |
+| N2.08 Bot-Runner und KI-Leiter | umgesetzt | `series.test.ts`, `metrics.test.ts` |
+| N2.09 – N2.12 | offen | – |
 
 ## Umsetzungsdetails N2.1
 
@@ -60,7 +61,19 @@ Anforderungen: `docs/anforderungen-n2.md`, Fassung 3. Teil 1 ist abgeschlossen (
   - Mittel und Schwer behalten zusätzlich einen Anteil der stärksten möglichen Gegenschläge zurück (`threatKeep` 0,6 bzw. 1,0); Schwer plant beim Angriff einen Haltezuschlag (`holdFactor` 0,25).
   - Volle Planeten behalten höchstens 75 % ihrer Obergrenze und greifen notfalls in Wellen an (ab 35 % des Bedarfs). Ohne diese Regel blockierten sich KIs dauerhaft.
   - Mindestgröße eines Angriffs 3 Schiffe.
-- Stand der Messung (je 20 Partien, keine ungültigen Befehle): Schwer schlägt Leicht in 55–70 %, Mittel schlägt Leicht in 50–70 %, Schwer schlägt Mittel in 50–85 %. Median Mittel gegen Mittel 1,0 / 1,0 / 1,8 Minuten (Ziel 3–5 / 6–10 / 10–15). Beides wird in N2.4 abgestimmt.
+- Messwerte nach der Abstimmung: siehe N2.4.
+
+## Umsetzungsdetails N2.4
+
+- Befehle: `npm run sim -- --size m --ai hard,easy --runs 100 --seed 1`, `npm run sim:ladder`, `npm run sim:t2` (20 Partien Mittel – Mittel je Größe, Teil von T2 ab N2.3: `npm run check:t2`). Berichte unter `docs/sim/`.
+- Kennzahlen in `src/game/series.ts` und `metrics.ts`. Startplätze wechseln je Partie, Seeds folgen per Hash aus dem Startseed.
+- Rechenzeit der vollständigen Leiter (2.400 Partien): 11 s.
+- Abstimmung der Stufen (Abweichungen von der Tabelle in REQ-N2.05, alle in `config.ts`):
+  - Neue Regel `superiority`: Gegnerische Planeten greift eine Stufe erst an, wenn ihre Gesamtflotte das 1,6- / 1,25- / 1,1-Fache der gegnerischen erreicht oder keine neutralen Planeten mehr bleiben. Ohne die Regel griffen alle Stufen sofort an, und Leicht schlug Mittel und Schwer.
+  - Reserve Mittel 40 % statt 25 %, Schwer 25 % statt 10 % (plus Bedrohungsanteil). Haltezuschlag Schwer 0,5.
+  - Stillstandsbrecher: Sind alle eigenen Planeten voll, greift Schwer ohne Haltezuschlag an.
+- Ergebnis der Leiter (100 Partien je Paarung, 200 für Mittel – Mittel): Schwer – Leicht 87 / 91 / 98 %, Mittel – Leicht 77 / 86 / 94 %, Schwer – Mittel 79 / 90 / 92 % (Klein / Mittel / Groß). Seitenbalance 50 / 47 / 51 %. Alle Stufen schlagen einen passiven Gegner in 100 %. Keine ungültigen Befehle.
+- Verfehlt: Median Mittel – Mittel 1,0 / 1,2 / 1,9 Minuten statt 3–5 / 6–10 / 10–15. Weder ±20 % Flugzeit noch Garnisonen ×1,5 oder ×2 verlängerten die Partien nennenswert (Messungen mit 40 Partien je Variante: höchstens +0,4 Minuten). Begründung und Optionen im Ergebnisdokument.
 
 ## Hinweise
 

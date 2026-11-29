@@ -40,6 +40,11 @@ export interface AiLevelSpec {
   coordination: 'single' | 'multi' | 'timed';
   /** Probability of picking the second-best target. */
   errorRate: number;
+  /**
+   * Hostile planets are attacked only when the own total fleet is at least this multiple of the
+   * hostile total, or while neutral targets are out of reach. Below 1 disables the rule.
+   */
+  superiority: number;
 }
 
 /** All gameplay values live here. Simulation code receives a config object and never hard-codes values. */
@@ -154,15 +159,15 @@ export const defaultConfig: GameConfig = {
     levels: {
       easy: {
         startDelay: 8, interval: 3, jitter: 0.2, ordersPerDecision: 1, ordersPerMinute: 15, reserve: 0.4, threatKeep: 0, holdFactor: 0,
-        margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2,
+        margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2, superiority: 1.6,
       },
       normal: {
-        startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.25, threatKeep: 0.6, holdFactor: 0,
-        margin: 0.25, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05,
+        startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
+        margin: 0.25, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
       },
       hard: {
-        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.1, threatKeep: 1, holdFactor: 0.25,
-        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'timed', errorRate: 0,
+        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 1, holdFactor: 0.5,
+        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'timed', errorRate: 0, superiority: 1.1,
       },
     },
     arrivalWindow: 1.5,

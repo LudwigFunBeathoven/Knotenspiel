@@ -1,6 +1,6 @@
 import type { AiLevel, AiLevelSpec, GameConfig } from '../config';
 import { createRng, type Rng } from '../sim/rng';
-import { findPlanet } from '../sim/state';
+import { findPlanet, totalShips } from '../sim/state';
 import type { Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
 import { committed, expectedGarrison, strikePotential, threats, type Threat } from './estimate';
 import { travelSeconds } from './paths';
@@ -23,6 +23,8 @@ interface ScheduledSend {
 interface TargetOption {
   planet: Planet;
   need: number;
+  /** Need without the hold surcharge; used when the full need cannot be raised. */
+  baseNeed: number;
   expected: number;
   score: number;
 }
@@ -176,24 +178,39 @@ export class AiController {
     const sources = own.filter((p) => this.available(state, p, threatened, reserved) > 0);
     if (sources.length === 0) return [];
     const options: TargetOption[] = [];
+    const mine = totalShips(state, this.faction);
+    const hostile = state.factions.filter((f) => f !== this.faction).reduce((s, f) => s + totalShips(state, f), 0);
+    const neutralsLeft = state.planets.some((p) => p.owner === 'neutral');
+    const mayAttackHostile = !neutralsLeft || mine >= hostile * this.spec.superiority;
     for (const planet of state.planets) {
       if (planet.owner === this.faction) continue;
+      if (planet.owner !== 'neutral' && !mayAttackHostile) continue;
       const nearest = Math.min(...sources.map((s) => travelSeconds(s, planet, this.config)));
       const expected = expectedGarrison(state, this.config, this.spec, this.faction, planet, nearest);
       // Threat-aware levels bring enough to hold the planet against a counter-strike.
       const hold = this.spec.holdFactor > 0 ? Math.ceil(strikePotential(state, this.config, this.faction, planet) * this.spec.holdFactor) : 0;
-      const need = Math.ceil(expected * (1 + this.spec.margin)) + 1 + hold - committed(state, this.faction, planet.id);
+      const baseNeed = Math.ceil(expected * (1 + this.spec.margin)) + 1 - committed(state, this.faction, planet.id);
+      const need = baseNeed + hold;
       if (need <= 0) continue;
       let value = this.config.productionPerSecondBySize[planet.size];
       if (planet.owner !== 'neutral') value *= 2;
       const since = this.weakenedAt.get(planet.id);
       if (this.spec.opportunism && since !== undefined && state.tick - since < this.ticks(this.config.ai.opportunityTime)) value *= 2;
-      options.push({ planet, need, expected, score: value / (need + 2 * nearest + 1) });
+      options.push({ planet, need, baseNeed, expected, score: value / (need + 2 * nearest + 1) });
     }
     return options.sort((a, b) => b.score - a.score || a.planet.id.localeCompare(b.planet.id));
   }
 
   private attack(state: GameState, option: TargetOption, own: Planet[], threatened: Map<string, Threat>, reserved: Map<string, number>): Command[] {
+    const planned = this.attackWith(state, option, option.need, own, threatened, reserved);
+    if (planned.length > 0 || option.baseNeed >= option.need) return planned;
+    // Stalemate breaker: when every own planet is full, production is being wasted, so attack
+    // without the hold surcharge rather than not at all.
+    const allFull = own.every((p) => p.ships >= this.config.capBySize[p.size] * this.config.ai.waveFullShare);
+    return allFull ? this.attackWith(state, option, option.baseNeed, own, threatened, reserved) : [];
+  }
+
+  private attackWith(state: GameState, option: TargetOption, need: number, own: Planet[], threatened: Map<string, Threat>, reserved: Map<string, number>): Command[] {
     const sources = own
       .map((p) => ({ p, give: this.available(state, p, threatened, reserved), time: travelSeconds(p, option.planet, this.config) }))
       .filter((s) => s.give > 0)
@@ -203,25 +220,25 @@ export class AiController {
     let chosen: typeof sources = [];
     if (this.spec.coordination === 'single') {
       // One source; if none covers the need, a full source may attack as a wave (later waves follow).
-      const one = sources.find((s) => s.give >= option.need);
+      const one = sources.find((s) => s.give >= need);
       const wave = sources.filter((s) => full(s.p)).sort((a, b) => b.give - a.give)[0];
       if (one) chosen = [one];
-      else if (wave && wave.give >= option.need * minWaveShare) chosen = [wave];
+      else if (wave && wave.give >= need * minWaveShare) chosen = [wave];
     } else {
       let sum = 0;
       for (const s of sources) {
-        if (sum >= option.need) break;
+        if (sum >= need) break;
         chosen.push(s);
         sum += s.give;
       }
-      const wavesAllowed = chosen.every((s) => full(s.p)) && sum >= option.need * minWaveShare;
-      if (sum < option.need && !wavesAllowed) chosen = [];
+      const wavesAllowed = chosen.every((s) => full(s.p)) && sum >= need * minWaveShare;
+      if (sum < need && !wavesAllowed) chosen = [];
     }
     if (chosen.length === 0) return [];
 
     const latest = Math.max(...chosen.map((s) => s.time));
     const commands: Command[] = [];
-    let missing = Math.max(option.need, this.config.ai.minSend);
+    let missing = Math.max(need, this.config.ai.minSend);
     for (const s of chosen) {
       const ships = Math.min(s.give, missing);
       if (ships < this.config.ai.minSend) continue;

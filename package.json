@@ -8,7 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "check": "npm test && npm run build"
+    "check": "npm test && npm run build",
+    "sim": "vite-node tools/sim.ts --",
+    "sim:ladder": "vite-node tools/sim.ts -- --ladder",
+    "sim:t2": "vite-node tools/sim.ts -- --t2",
+    "check:t2": "npm run check && npm run sim:t2"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

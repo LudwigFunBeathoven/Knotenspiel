@@ -1,4 +1,4 @@
-import type { Battle, GameState, MapDef, Planet } from './types';
+import type { Battle, Faction, GameState, MapDef, Planet } from './types';
 
 /** Creates a fresh game state from a validated map. The map is not mutated. */
 export function createGame(map: MapDef): GameState {
@@ -26,4 +26,12 @@ export function findPlanet(state: GameState, id: string): Planet | undefined {
 
 export function findBattle(state: GameState, planetId: string): Battle | undefined {
   return state.battles.find((b) => b.planetId === planetId);
+}
+
+/** Ships of a faction on planets, in flight and attacking in battles. */
+export function totalShips(state: GameState, faction: Faction): number {
+  const planets = state.planets.filter((p) => p.owner === faction).reduce((s, p) => s + p.ships, 0);
+  const fleets = state.fleets.filter((f) => f.owner === faction).reduce((s, f) => s + f.ships, 0);
+  const fighting = state.battles.flatMap((b) => b.attackers).filter((a) => a.owner === faction).reduce((s, a) => s + a.ships, 0);
+  return planets + fleets + fighting;
 }
