@@ -1,7 +1,8 @@
 import type { AiLevelSpec, GameConfig } from '../config';
 import { findBattle } from '../sim/state';
 import type { Faction, GameState, Planet } from '../sim/types';
-import { fleetEta, travelSeconds } from './paths';
+import { fleetEta } from './paths';
+import { terrain } from './situation';
 
 
 /** Ships a planet produces within `seconds`, respecting its cap and a running siege. */
@@ -81,11 +82,19 @@ export function threats(state: GameState, config: GameConfig, me: Faction): Thre
  */
 export function strikePotential(state: GameState, config: GameConfig, me: Faction, planet: Planet): number {
   const rate = planet.owner === 'neutral' ? 0 : config.productionPerSecondBySize[planet.size];
+  // Strike time from the map's precomputed route distances (normal route speed) or straight through
+  // open space; cheaper than planning every hostile planet's way and close enough for an estimate.
+  const { routeDistance } = terrain(state);
+  const n = state.planets.length;
+  const j = state.planets.indexOf(planet);
+  const routeSpeed = config.fleetSpeed * config.routes.normalFactor;
+  const spaceSpeed = config.fleetSpeed * config.routes.spaceFactor;
   let strongest = 0;
-  for (const q of state.planets) {
-    if (q.owner === me || q.owner === 'neutral' || q === planet) continue;
-    strongest = Math.max(strongest, q.ships * config.ai.threatShare - rate * travelSeconds(state, config, q.owner, q, planet));
-  }
+  state.planets.forEach((q, i) => {
+    if (q.owner === me || q.owner === 'neutral' || q === planet) return;
+    const seconds = Math.min(routeDistance[i * n + j] / routeSpeed, Math.hypot(q.x - planet.x, q.y - planet.y) / spaceSpeed);
+    strongest = Math.max(strongest, q.ships * config.ai.threatShare - rate * seconds);
+  });
   const incoming = state.fleets.filter((f) => f.targetId === planet.id && f.owner !== me).reduce((s, f) => s + f.ships, 0);
   return Math.ceil(strongest + incoming);
 }

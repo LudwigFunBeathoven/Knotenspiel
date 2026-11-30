@@ -1,9 +1,9 @@
 import type { AiLevel, AiLevelSpec, GameConfig } from '../config';
 import { createRng, type Rng } from '../sim/rng';
-import { findPlanet, totalShips } from '../sim/state';
+import { totalShips } from '../sim/state';
 import type { Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
 import { committed, expectedGarrison, strikePotential, threats, type Threat } from './estimate';
-import { forecast, surplus, type PlanetForecast } from './forecast';
+import { forecast, forecastThreats, surplus, type PlanetForecast } from './forecast';
 import { cutPlanets, hostileOnWay, spaceAllowed } from './network';
 import { planOf, travelSeconds } from './paths';
 import { plannedTransfers } from './redistribute';
@@ -19,6 +19,8 @@ interface Decision {
   fc: Map<string, PlanetForecast> | null;
   /** Hostile planets whose loss splits the hostile network (Hard). */
   cuts: Set<string>;
+  /** Strike potential per planet, memoised for this decision. */
+  strike: Map<string, number>;
 }
 
 /** What the AI currently plans; shown by the debug view (REQ-N2.07). */
@@ -31,13 +33,6 @@ export interface AiIntent {
   frontIds: string[];
   /** Redistributions of the last decision (REQ-N3.07, N3.12). */
   transfers: { from: string; to: string; ships: number }[];
-}
-
-interface ScheduledSend {
-  tick: number;
-  sourceId: string;
-  targetId: string;
-  ships: number;
 }
 
 interface TargetOption {
@@ -59,7 +54,6 @@ export class AiController {
   private readonly rng: Rng;
   private nextDecision: number;
   private orderTicks: number[] = [];
-  private scheduled: ScheduledSend[] = [];
   private weakenedAt = new Map<string, number>();
   /** Hard gathers for this target on this front planet until the given tick (REQ-N3.08). */
   private gather: { targetId: string; stagingId: string; until: number } | null = null;
@@ -85,11 +79,10 @@ export class AiController {
   /** Commands for the coming tick. */
   tick(state: GameState): Command[] {
     if (state.status !== 'playing') return [];
-    const commands = this.runScheduled(state);
-    if (state.tick < this.nextDecision) return commands;
+    if (state.tick < this.nextDecision) return [];
     const { interval, jitter } = this.spec;
     this.nextDecision = state.tick + Math.max(1, Math.round(interval * (1 + this.rng.range(-jitter, jitter)) * this.config.tickRate));
-    return commands.concat(this.decide(state));
+    return this.decide(state);
   }
 
   private ticks(seconds: number): number {
@@ -107,17 +100,13 @@ export class AiController {
     return { type: 'send', owner: this.faction, sources: [planet.id], target: targetId, share };
   }
 
-  private runScheduled(state: GameState): Command[] {
-    const due = this.scheduled.filter((s) => s.tick <= state.tick);
-    this.scheduled = this.scheduled.filter((s) => s.tick > state.tick);
-    const commands: Command[] = [];
-    for (const s of due) {
-      const source = findPlanet(state, s.sourceId);
-      if (!source || source.owner !== this.faction) continue;
-      const cmd = this.command(source, s.targetId, Math.min(s.ships, source.ships));
-      if (cmd) commands.push(cmd);
+  private strikeOf(d: Decision, planet: Planet): number {
+    let v = d.strike.get(planet.id);
+    if (v === undefined) {
+      v = strikePotential(d.state, this.config, this.faction, planet);
+      d.strike.set(planet.id, v);
     }
-    return commands;
+    return v;
   }
 
   /** Ships a source may give away now. */
@@ -126,7 +115,7 @@ export class AiController {
     if (threat && this.spec.defense !== 'none') return 0;
     let keep = Math.ceil(planet.ships * this.spec.reserve);
     if (this.spec.threatKeep > 0) {
-      const potential = strikePotential(d.state, this.config, this.faction, planet) * this.spec.threatKeep;
+      const potential = this.strikeOf(d, planet) * this.spec.threatKeep;
       keep = Math.max(keep, Math.ceil(potential) + 1);
     }
     if (this.spec.terrain === 'full' && d.sit.front.has(planet.id)) {
@@ -147,7 +136,7 @@ export class AiController {
     if (budget <= 0) return [];
     const fc = this.spec.forecastHorizon > 0 ? forecast(state, this.config, this.spec.forecastHorizon) : null;
     // With a forecast, a planet is threatened when the forecast sees it fall (REQ-N3.06).
-    const threatList = this.spec.defense === 'none' ? [] : fc ? this.forecastThreats(state, fc) : threats(state, this.config, this.faction);
+    const threatList = this.spec.defense === 'none' ? [] : fc ? forecastThreats(state, fc, this.faction, this.config.tickRate) : threats(state, this.config, this.faction);
     const d: Decision = {
       state,
       own: state.planets.filter((p) => p.owner === this.faction),
@@ -156,6 +145,7 @@ export class AiController {
       sit: situation(state, this.config, this.faction),
       fc,
       cuts: new Set(),
+      strike: new Map(),
     };
     if (this.spec.terrain === 'full') {
       for (const f of state.factions) if (f !== this.faction) for (const id of cutPlanets(state, f)) d.cuts.add(id);
@@ -196,17 +186,6 @@ export class AiController {
     }
     if (!wasting && budget > 0) order(this.redistribute(d));
     return commands;
-  }
-
-  private forecastThreats(state: GameState, fc: Map<string, PlanetForecast>): Threat[] {
-    const result: Threat[] = [];
-    for (const planet of state.planets) {
-      if (planet.owner !== this.faction) continue;
-      const f = fc.get(planet.id);
-      if (!f || f.fallsAt === null) continue;
-      result.push({ planet, hostile: f.deficit + planet.ships, eta: f.fallsAt / this.config.tickRate, deficit: f.deficit });
-    }
-    return result;
   }
 
   private redistribute(d: Decision): Command[] {
@@ -259,7 +238,10 @@ export class AiController {
     const mine = totalShips(state, this.faction);
     const hostile = state.factions.filter((f) => f !== this.faction).reduce((s, f) => s + totalShips(state, f), 0);
     const neutralsLeft = state.planets.some((p) => p.owner === 'neutral');
-    const mayAttackHostile = !neutralsLeft || mine >= hostile * this.spec.superiority;
+    // Stalemate breaker: when most own planets are full, production is being wasted; attack anyway.
+    const full = d.own.filter((p) => p.ships >= this.config.capBySize[p.size] * this.config.ai.waveFullShare).length;
+    const stalled = d.own.length > 0 && full / d.own.length >= this.config.ai.stalemateFullShare;
+    const mayAttackHostile = !neutralsLeft || stalled || mine >= hostile * this.spec.superiority;
     for (const planet of state.planets) {
       if (planet.owner === this.faction) continue;
       if (planet.owner !== 'neutral' && !mayAttackHostile) continue;
@@ -273,7 +255,7 @@ export class AiController {
         if (plan) expected += hostileOnWay(state, this.faction, nearestSource.id, plan);
       }
       // Threat-aware levels bring enough to hold the planet against a counter-strike.
-      const hold = this.spec.holdFactor > 0 ? Math.ceil(strikePotential(state, this.config, this.faction, planet) * this.spec.holdFactor) : 0;
+      const hold = this.spec.holdFactor > 0 ? Math.ceil(this.strikeOf(d, planet) * this.spec.holdFactor) : 0;
       const baseNeed = Math.ceil(expected * (1 + this.spec.margin)) + 1 - committed(state, this.faction, planet.id);
       const need = baseNeed + hold;
       if (need <= 0) continue;
@@ -348,7 +330,6 @@ export class AiController {
     if (chosen.length === 0) return [];
     if (this.spec.coordination === 'gather' && chosen.length > 1) return this.gatherFor(d, option, chosen);
 
-    const latest = Math.max(...chosen.map((s) => s.time));
     const commands: Command[] = [];
     let missing = Math.max(need, this.config.ai.minSend);
     for (const s of chosen) {
@@ -356,11 +337,6 @@ export class AiController {
       if (ships < this.config.ai.minSend) continue;
       missing -= ships;
       reserved.set(s.p.id, (reserved.get(s.p.id) ?? 0) + ships);
-      const delay = latest - s.time;
-      if (this.spec.coordination === 'timed' && delay > this.config.ai.arrivalWindow) {
-        this.scheduled.push({ tick: state.tick + this.ticks(delay), sourceId: s.p.id, targetId: option.planet.id, ships });
-        continue;
-      }
       const cmd = this.command(s.p, option.planet.id, ships);
       if (cmd) commands.push(cmd);
     }

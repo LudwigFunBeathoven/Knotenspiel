@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.3` · letztes Inkrement: **N3.3** · T2 grün (141 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.3` · letztes Inkrement: **N3.4** · T3: 141 Tests, Build, vollständige KI-Leiter bei Raumfaktor 0,2 erfüllt (`docs/sim/n3-nachher/raum-0.2/`)
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
 
@@ -11,7 +11,7 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | N3.1 | fertig | Routen als Standard, Gefechte über Zeit auf Routen, Produktion unter Belagerung, Raumfaktor wählbar (`--space`), Vergleichsmodus `fixed` entfernt, Messlauf zur Belagerung |
 | N3.2 | fertig | KI-Lagebild, Zeitleiste, neue Kennzahlen, Debug-Ansicht, Vorher-Messung |
 | N3.3 | fertig | Umverteilung an die Front, Angriffe und Verteidigung über Routen, Bedrohungen aus der Zeitleiste |
-| N3.4 | offen | Raumfaktor festlegen, Leiter (T3), Partiedauer, Spieltestbogen |
+| N3.4 | fertig | Raumfaktor 0,2 als Standard, Leiter (T3) erfüllt, Partiedauer über der Untergrenze, Spieltestbogen `docs/spieltest-n3.md` |
 | N3.5 | offen | Spielgeschwindigkeit, Hinweis Übungskarte |
 
 ## Anforderungen Teil 3
@@ -19,7 +19,7 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | REQ | Stand | Prüfung |
 | --- | --- | --- |
 | N3.01 Routen als Standard | umgesetzt | `routes.test.ts` |
-| N3.02 Raumfaktor | wählbar per `config.routes.spaceFactor` und `--space`; Standard bleibt 0,4 bis N3.4 | – |
+| N3.02 Raumfaktor | 0,2 Standard (Leiter hält; Rückfallstufen nicht nötig) | KI-Leiter |
 | N3.03 Gefecht über Zeit auf Routen | umgesetzt | `routes.test.ts` (Gegenverkehr, Einholen, Blockade, Anschluss, Fortsetzen, Gleichstand, freier Raum, Determinismus) |
 | N3.04 Produktion unter Belagerung | umgesetzt (`battle.siegeProduction`) | `battle.test.ts`; Messlauf unten |
 | N3.14 `fixed` entfernt | umgesetzt | `params.test.ts`, `gesture.test.ts` |
@@ -29,7 +29,9 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | N3.12 Debug-Ansicht | umgesetzt (Engpassring, Front, Umverteilungspfeile) | – |
 | N3.07 Umverteilung | umgesetzt | `network.test.ts` |
 | N3.08 Angriffe und Verteidigung über Routen | umgesetzt | `network.test.ts` |
-| N3.09, N3.10, N3.13, N3.15 | offen | – |
+| N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll < 180 s verfehlt) | KI-Leiter, `ai.test.ts` |
+| N3.10 Partiedauer | Untergrenze im Bot-Lauf erfüllt; Spieltest offen | KI-Leiter, `docs/spieltest-n3.md` |
+| N3.13, N3.15 | offen | – |
 
 ## Umsetzungsdetails N3.1
 
@@ -54,6 +56,28 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 - Gefechts- und Produktionsschritt sind dafür als reine Funktionen aus der Simulation herausgezogen; die Simulation nutzt dieselben.
 - Kennzahlen (REQ-N3.11) in `src/game/match.ts` und `series.ts`; im Bericht je Seite A / B: Sendungen und Schiffe durch den freien Raum, Anteil der Planetenschiffe auf Frontplaneten (sekündlich gemittelt), verfallene Produktion; je Partie: Gefechte auf Routen und Besitzwechsel an Engpässen pro Minute.
 - Der 2-ms-Test misst jetzt das 95. Perzentil von 60 Entscheidungen; das Maximum schwankte unter Last paralleler Testprozesse.
+
+## Umsetzungsdetails N3.4
+
+- Raumfaktor 0,2 ist Standard; die Leiter hält, die Rückfallstufen 0,25 und 0,3 waren nicht nötig.
+- Abstimmung (Abweichungen von den Werten aus Teil 2, alle in `config.ts`): Sicherheitsmarge Mittel 0,75 statt 0,25 (sonst Patt auf Groß, 20–25 % der Partien Mittel – Mittel über 20 Minuten); Schwer behält 0,6 statt 1,0 der Gegenschlag-Stärke zurück und plant 0,25 statt 0,5 Haltezuschlag; neuer Stillstandsbrecher: Sind mindestens 50 % der eigenen Planeten voll, entfällt die Überlegenheitsschwelle.
+- Koordinationsart `timed` entfernt; Schwer sammelt (`gather`).
+- Rechenzeit: Zeitleiste mit geschlossenem Pfad für Planeten ohne Ankünfte und Gefechte; Gegenschlag-Schätzung über die vorberechneten Routendistanzen statt eigener Wegplanung je gegnerischem Planeten; Gegenschläge je Entscheidung zwischengespeichert. Große Partie Schwer – Mittel 4,1 s → 2,2 s.
+- Bot-Bericht prüft statt des Zielkorridors die Untergrenze aus REQ-N3.10.
+
+Leiter bei Raumfaktor 0,2 (100 Partien je Paarung, 200 für Mittel – Mittel, Klein / Mittel / Groß):
+
+| Ziel | Ergebnis | Zielwert |
+| --- | --- | --- |
+| Schwer – Leicht | 95 / 97 / 100 % | ≥ 80 % |
+| Mittel – Leicht | 94 / 100 / 100 % | ≥ 65 % |
+| Schwer – Mittel | 65 / 82 / 92 % | ≥ 60 % |
+| Mittel – Mittel: Ende in 20 min | 100 / 100 / 93 % | ≥ 90 % |
+| Mittel – Mittel: Startplatz 1 | 49 / 47 / 46 % | 40–60 % |
+| Jede Stufe – Passiv | 100 % | 100 % |
+| Median Mittel – Mittel | 2,5 / 4,4 / 11,1 min | ≥ 1,3 / 1,8 / 2,7 min |
+| Führungswechsel Mittel – Mittel | 2,4 / 3,6 / 3,8 | Beobachtung |
+| Entscheidung bei | 48 / 45 / 22 % | Beobachtung |
 
 ## Umsetzungsdetails N3.3
 

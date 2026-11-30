@@ -52,7 +52,8 @@ const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
   ['normal', 'easy', 0.65],
   ['hard', 'normal', 0.6],
 ];
-const DURATION: Record<MapSize, [number, number]> = { s: [3, 5], m: [6, 10], l: [10, 15] };
+/** REQ-N3.10: the median Mittel – Mittel must not fall below the route experiment at space factor 0.4. */
+const DURATION_FLOOR: Record<MapSize, number> = { s: 1.3, m: 1.8, l: 2.7 };
 
 function ladder(): void {
   const t0 = Date.now();
@@ -76,8 +77,8 @@ function ladder(): void {
     '| --- | --- | ---: | ---: | --- |',
     ...pairs.map(({ s, target }) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – ${LEVEL[s.setup.b]} | ${Math.round(s.winRateA * 100)} % | ${Math.round(target * 100)} % | ${check(s.winRateA >= target)} |`),
     ...balance.map((s) => {
-      const [lo, hi] = DURATION[s.setup.size];
-      return `| ${SIZE[s.setup.size]} | Mittel – Mittel: Median ${s.medianMinutes.toFixed(1).replace('.', ',')} min | – | ${lo}–${hi} min | ${check(s.medianMinutes >= lo && s.medianMinutes <= hi)} |`;
+      const floor = DURATION_FLOOR[s.setup.size];
+      return `| ${SIZE[s.setup.size]} | Mittel – Mittel: Median ${s.medianMinutes.toFixed(1).replace('.', ',')} min | – | mind. ${String(floor).replace('.', ',')} min | ${check(s.medianMinutes >= floor)} |`;
     }),
     ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Ende in 20 min | ${Math.round((1 - s.overLimitShare) * 100)} % | 90 % | ${check(1 - s.overLimitShare >= 0.9)} |`),
     ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Startplatz 1 | ${Math.round(s.winRateSeatPlayer * 100)} % | 40–60 % | ${check(s.winRateSeatPlayer >= 0.4 && s.winRateSeatPlayer <= 0.6)} |`),

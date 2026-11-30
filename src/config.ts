@@ -35,8 +35,8 @@ export interface AiLevelSpec {
   defense: 'none' | 'reinforce' | 'evacuate';
   /** Attack planets weakened by a foreign capture. */
   opportunism: boolean;
-  /** single source per target; several sources without timing; several sources arriving together; gather on a front planet first. */
-  coordination: 'single' | 'multi' | 'timed' | 'gather';
+  /** single source per target; several sources without timing; several sources, gathered on a front planet unless they arrive together. */
+  coordination: 'single' | 'multi' | 'gather';
   /** Use of the terrain picture (REQ-N3.05): none; front and hinterland; plus chokepoints. */
   terrain: 'none' | 'front' | 'full';
   /** Redistribution to the front (REQ-N3.07): none; surplus to the nearest front planet; by need. */
@@ -107,7 +107,7 @@ export interface GameConfig {
   };
   ai: {
     levels: Record<AiLevel, AiLevelSpec>;
-    /** Seconds within which coordinated fleets (timed) should arrive together. */
+    /** Seconds within which several sources count as arriving together (gather). */
     arrivalWindow: number;
     /** Seconds a planet counts as weakened after a foreign capture (opportunism). */
     opportunityTime: number;
@@ -133,6 +133,8 @@ export interface GameConfig {
     chokeReserve: number;
     /** Seconds Hard keeps gathering for a target before giving up. */
     gatherTime: number;
+    /** Stalemate breaker: with at least this share of own planets full, hostile planets may be attacked without superiority. */
+    stalemateFullShare: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
     maxKeepOfCap: number;
     /**
@@ -179,8 +181,8 @@ export const defaultConfig: GameConfig = {
   battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.
   fleetSpeed: 140,
-  // Fast in the own network, slow through open space (part 3: 0.2 is the target, see REQ-N3.02).
-  routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.4 },
+  // Fast in the own network, slow through open space. 0.2 holds the AI ladder (REQ-N3.02, N3.4).
+  routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.2 },
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8 },
   fx: { enabled: true },
@@ -193,11 +195,11 @@ export const defaultConfig: GameConfig = {
       },
       normal: {
         startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
-        margin: 0.25, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
+        margin: 0.75, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
         terrain: 'front', redistribute: 'nearest', avoidSpace: true, forecastHorizon: 10,
       },
       hard: {
-        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 1, holdFactor: 0.5,
+        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 0.6, holdFactor: 0.25,
         margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'gather', errorRate: 0, superiority: 1.1,
         terrain: 'full', redistribute: 'need', avoidSpace: true, forecastHorizon: 20,
       },
@@ -215,6 +217,7 @@ export const defaultConfig: GameConfig = {
     linkBonus: 0.5,
     chokeReserve: 0.3,
     gatherTime: 10,
+    stalemateFullShare: 0.5,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,
     waveFullShare: 0.9,

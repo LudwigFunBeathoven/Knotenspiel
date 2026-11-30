@@ -1,10 +1,11 @@
 import type { GameConfig } from '../config';
 import { siegeTick, type SiegeLike } from '../sim/battle';
 import { progressPerTick } from '../sim/fleet';
-import { productionTick } from '../sim/production';
+import { producesFor, productionTick } from '../sim/production';
 import { legSpeed } from '../sim/routes';
 import { findBattle, findPlanet } from '../sim/state';
 import type { Fleet, GameState, Owner, Planet } from '../sim/types';
+import type { Threat } from './estimate';
 
 // Same tolerance as the simulation's movement.
 const EPSILON = 1e-9;
@@ -68,9 +69,28 @@ export function forecast(state: GameState, config: GameConfig, horizon: number):
   return result;
 }
 
+/**
+ * Fast path for a planet without arrivals or battle: only production, which is exact in closed form
+ * (one ship each time the accumulated progress passes a whole number, until the cap).
+ */
+function quietPlanet(config: GameConfig, planet: Planet, ticks: number): PlanetForecast {
+  const cap = config.capBySize[planet.size];
+  const producing = producesFor(planet.owner, config) && planet.ships < cap;
+  const rate = config.productionPerSecondBySize[planet.size] / config.tickRate;
+  const at = (t: number) => (producing ? Math.min(cap, planet.ships + Math.floor(planet.productionProgress + rate * t + EPSILON)) : planet.ships);
+  const shipsBySecond: number[] = [];
+  const ownerBySecond: Owner[] = [];
+  for (let t = config.tickRate; t <= ticks; t += config.tickRate) {
+    shipsBySecond.push(at(t));
+    ownerBySecond.push(planet.owner);
+  }
+  return { owner: planet.owner, ships: at(ticks), fallsAt: null, minShips: planet.ships, deficit: 0, shipsBySecond, ownerBySecond };
+}
+
 function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, arrivals: Arrival[], ticks: number): PlanetForecast {
-  const local = { owner: planet.owner, size: planet.size, ships: planet.ships, productionProgress: planet.productionProgress };
   const running = findBattle(state, planet.id);
+  if (!running && arrivals.length === 0) return quietPlanet(config, planet, ticks);
+  const local = { owner: planet.owner, size: planet.size, ships: planet.ships, productionProgress: planet.productionProgress };
   let siege: SiegeLike | null = running
     ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round }
     : null;
@@ -115,4 +135,16 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
 /** Ships a planet can give away now without falling within the horizon (REQ-N3.06). */
 export function surplus(f: PlanetForecast, reserved = 0): number {
   return f.fallsAt === null ? Math.max(0, f.minShips - reserved) : 0;
+}
+
+/** Own planets the forecast sees fall: threats with the ships missing to hold them (REQ-N3.06). */
+export function forecastThreats(state: GameState, fc: Map<string, PlanetForecast>, me: Owner, tickRate: number): Threat[] {
+  const result: Threat[] = [];
+  for (const planet of state.planets) {
+    if (planet.owner !== me) continue;
+    const f = fc.get(planet.id);
+    if (!f || f.fallsAt === null) continue;
+    result.push({ planet, hostile: f.deficit + planet.ships, eta: f.fallsAt / tickRate, deficit: f.deficit });
+  }
+  return result;
 }
