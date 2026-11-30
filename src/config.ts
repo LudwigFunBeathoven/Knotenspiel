@@ -35,8 +35,16 @@ export interface AiLevelSpec {
   defense: 'none' | 'reinforce' | 'evacuate';
   /** Attack planets weakened by a foreign capture. */
   opportunism: boolean;
-  /** single source per target; several sources without timing; several sources arriving together. */
-  coordination: 'single' | 'multi' | 'timed';
+  /** single source per target; several sources without timing; several sources arriving together; gather on a front planet first. */
+  coordination: 'single' | 'multi' | 'timed' | 'gather';
+  /** Use of the terrain picture (REQ-N3.05): none; front and hinterland; plus chokepoints. */
+  terrain: 'none' | 'front' | 'full';
+  /** Redistribution to the front (REQ-N3.07): none; surplus to the nearest front planet; by need. */
+  redistribute: 'none' | 'nearest' | 'need';
+  /** Avoid open space unless clearly faster or the only way (REQ-N3.08). */
+  avoidSpace: boolean;
+  /** Seconds of planet forecast (REQ-N3.06); 0 = no forecast. */
+  forecastHorizon: number;
   /** Probability of picking the second-best target. */
   errorRate: number;
   /**
@@ -111,6 +119,20 @@ export interface GameConfig {
     frontReach: number;
     /** Smallest attack fleet; avoids trickling single ships into battles. */
     minSend: number;
+    /** Smallest redistribution from a hinterland planet. */
+    minTransfer: number;
+    /** Open space counts as clearly faster when it saves at least this share of the route time. */
+    spaceAdvantage: number;
+    /** Target value bonus per unit of normalised chokepoint value (Hard). */
+    chokeWeight: number;
+    /** Target value bonus for a hostile planet whose loss splits the hostile network (Hard). */
+    cutBonus: number;
+    /** Target value bonus per extra own part a target links (Medium, Hard). */
+    linkBonus: number;
+    /** Share of ships Hard keeps on its own front chokepoints. */
+    chokeReserve: number;
+    /** Seconds Hard keeps gathering for a target before giving up. */
+    gatherTime: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
     maxKeepOfCap: number;
     /**
@@ -167,14 +189,17 @@ export const defaultConfig: GameConfig = {
       easy: {
         startDelay: 8, interval: 3, jitter: 0.2, ordersPerDecision: 1, ordersPerMinute: 15, reserve: 0.4, threatKeep: 0, holdFactor: 0,
         margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2, superiority: 1.6,
+        terrain: 'none', redistribute: 'none', avoidSpace: false, forecastHorizon: 0,
       },
       normal: {
         startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
         margin: 0.25, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
+        terrain: 'front', redistribute: 'nearest', avoidSpace: true, forecastHorizon: 10,
       },
       hard: {
         startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 1, holdFactor: 0.5,
-        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'timed', errorRate: 0, superiority: 1.1,
+        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'gather', errorRate: 0, superiority: 1.1,
+        terrain: 'full', redistribute: 'need', avoidSpace: true, forecastHorizon: 20,
       },
     },
     arrivalWindow: 1.5,
@@ -183,6 +208,13 @@ export const defaultConfig: GameConfig = {
     threatShare: 0.8,
     frontReach: 4,
     minSend: 3,
+    minTransfer: 4,
+    spaceAdvantage: 0.3,
+    chokeWeight: 1,
+    cutBonus: 1,
+    linkBonus: 0.5,
+    chokeReserve: 0.3,
+    gatherTime: 10,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,
     waveFullShare: 0.9,

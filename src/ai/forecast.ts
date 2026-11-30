@@ -18,6 +18,8 @@ export interface PlanetForecast {
   fallsAt: number | null;
   /** Fewest ships the current owner has there within the horizon (0 if it falls). */
   minShips: number;
+  /** Ships the attacker holds right after the fall (0 if it holds): the defender lacked this many + 1. */
+  deficit: number;
   /** Ships after each full second (index 0 = after 1 s). */
   shipsBySecond: number[];
   ownerBySecond: Owner[];
@@ -74,6 +76,7 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
     : null;
   const start = planet.owner;
   let fallsAt: number | null = null;
+  let deficit = 0;
   let minShips = planet.ships;
   const shipsBySecond: number[] = [];
   const ownerBySecond: Owner[] = [];
@@ -96,14 +99,17 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
       if (r.outcome === 'defended' || (r.outcome === 'captured' && siege.attackers.length === 0)) siege = null;
     }
     if (config.battle.siegeProduction || !siege) productionTick(local, config);
-    if (fallsAt === null && local.owner !== start) fallsAt = t;
+    if (fallsAt === null && local.owner !== start) {
+      fallsAt = t;
+      deficit = local.ships + 1;
+    }
     if (fallsAt === null) minShips = Math.min(minShips, local.ships);
     if (t % config.tickRate === 0) {
       shipsBySecond.push(local.ships);
       ownerBySecond.push(local.owner);
     }
   }
-  return { owner: local.owner, ships: local.ships, fallsAt, minShips: fallsAt === null ? minShips : 0, shipsBySecond, ownerBySecond };
+  return { owner: local.owner, ships: local.ships, fallsAt, minShips: fallsAt === null ? minShips : 0, deficit, shipsBySecond, ownerBySecond };
 }
 
 /** Ships a planet can give away now without falling within the horizon (REQ-N3.06). */

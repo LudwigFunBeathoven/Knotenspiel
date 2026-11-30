@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.3` · letztes Inkrement: **N3.2** · T2 grün (135 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.3` · letztes Inkrement: **N3.3** · T2 grün (141 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
 
@@ -10,7 +10,7 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | --- | --- | --- |
 | N3.1 | fertig | Routen als Standard, Gefechte über Zeit auf Routen, Produktion unter Belagerung, Raumfaktor wählbar (`--space`), Vergleichsmodus `fixed` entfernt, Messlauf zur Belagerung |
 | N3.2 | fertig | KI-Lagebild, Zeitleiste, neue Kennzahlen, Debug-Ansicht, Vorher-Messung |
-| N3.3 | offen | Umverteilung an die Front, Angriffe und Verteidigung über Routen |
+| N3.3 | fertig | Umverteilung an die Front, Angriffe und Verteidigung über Routen, Bedrohungen aus der Zeitleiste |
 | N3.4 | offen | Raumfaktor festlegen, Leiter (T3), Partiedauer, Spieltestbogen |
 | N3.5 | offen | Spielgeschwindigkeit, Hinweis Übungskarte |
 
@@ -23,11 +23,13 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | N3.03 Gefecht über Zeit auf Routen | umgesetzt | `routes.test.ts` (Gegenverkehr, Einholen, Blockade, Anschluss, Fortsetzen, Gleichstand, freier Raum, Determinismus) |
 | N3.04 Produktion unter Belagerung | umgesetzt (`battle.siegeProduction`) | `battle.test.ts`; Messlauf unten |
 | N3.14 `fixed` entfernt | umgesetzt | `params.test.ts`, `gesture.test.ts` |
-| N3.05 KI-Lagebild | Modell umgesetzt (`src/ai/situation.ts`); Nutzung in der Zielbewertung folgt mit N3.3 | `situation.test.ts` |
-| N3.06 Zeitleiste | Modell umgesetzt (`src/ai/forecast.ts`); Nutzung folgt mit N3.3 | `forecast.test.ts` |
+| N3.05 KI-Lagebild | umgesetzt, in Zielbewertung und Quellenwahl genutzt | `situation.test.ts` |
+| N3.06 Zeitleiste | umgesetzt; Überschuss und Bedrohungen bei Mittel und Schwer | `forecast.test.ts` |
 | N3.11 Kennzahlen | umgesetzt (Bot-Bericht, Abschnitt Geländekennzahlen) | `series.test.ts` |
 | N3.12 Debug-Ansicht | umgesetzt (Engpassring, Front, Umverteilungspfeile) | – |
-| N3.07 – N3.10, N3.13, N3.15 | offen | – |
+| N3.07 Umverteilung | umgesetzt | `network.test.ts` |
+| N3.08 Angriffe und Verteidigung über Routen | umgesetzt | `network.test.ts` |
+| N3.09, N3.10, N3.13, N3.15 | offen | – |
 
 ## Umsetzungsdetails N3.1
 
@@ -52,6 +54,16 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 - Gefechts- und Produktionsschritt sind dafür als reine Funktionen aus der Simulation herausgezogen; die Simulation nutzt dieselben.
 - Kennzahlen (REQ-N3.11) in `src/game/match.ts` und `series.ts`; im Bericht je Seite A / B: Sendungen und Schiffe durch den freien Raum, Anteil der Planetenschiffe auf Frontplaneten (sekündlich gemittelt), verfallene Produktion; je Partie: Gefechte auf Routen und Besitzwechsel an Engpässen pro Minute.
 - Der 2-ms-Test misst jetzt das 95. Perzentil von 60 Entscheidungen; das Maximum schwankte unter Last paralleler Testprozesse.
+
+## Umsetzungsdetails N3.3
+
+- KI (`src/ai/controller.ts`) arbeitet je Entscheidung mit einem Lagebild, der Zeitleiste und – bei Schwer – den Trennplaneten des Gegners (`src/ai/network.ts`).
+- Stufenwerte (neu in der Konfiguration): Leicht `terrain none`, keine Umverteilung, freier Raum egal, keine Zeitleiste. Mittel `terrain front`, Umverteilung zum nächsten Frontplaneten, meidet freien Raum, Zeitleiste 10 s. Schwer `terrain full`, Umverteilung nach Bedarf und Engpass, meidet freien Raum, Zeitleiste 20 s, Koordination `gather`.
+- Angriffe: Quellen nur Frontplaneten (Mittel, Schwer); erwartete Garnison plus feindliche Flotten auf dem geplanten Weg; freier Raum nur, wenn mindestens 30 % schneller als der Routenweg oder kein Routenweg besteht. Zielwert × (1 + 0,5 je zusätzlich verbundenem eigenen Teilnetz); Schwer zusätzlich × (1 + normierter Engpasswert) und × 2 für Planeten, deren Verlust das gegnerische Netz trennt.
+- Sammeln (Schwer): Kommen mehrere Quellen nicht innerhalb von 1,5 s an, ziehen sie Schiffe auf der zielnächsten Quelle zusammen; das Ziel erhält 10 s doppelten Wert.
+- Verteidigung: Mittel und Schwer leiten Bedrohungen aus der Zeitleiste ab (ein Planet gilt als bedroht, wenn er in der Vorhersage fällt; Fehlbedarf = Schiffe des Angreifers nach dem Fall + 1). Schwer räumt nur, was laut Vorhersage fällt. Mit der alten Bedrohungsschätzung räumte Schwer unter der neuen Belagerungsregel haltbare Planeten und gewann gegen Mittel nur 0–8 %.
+- Eigene Engpässe an der Front: Schwer hält mindestens 30 % der Schiffe.
+- Probe (40 Partien je Paarung, Startseed 11): Raum 0,2 – Schwer–Leicht 95 / 95 / 98 %, Mittel–Leicht 95 / 98 / 100 %, Schwer–Mittel 75 / 63 / 68 %, Median Mittel–Mittel 2,5 / 4,6 / 12,8 min, davon über 20 min 0 / 0 / 25 %. Raum 0,4 – Schwer–Mittel 85 / 78 / 83 %, über 20 min 3 / 5 / 20 %. Die Abstimmung auf ≥ 90 % Spielende folgt in N3.4.
 
 ## Vorher-Messung (Stand N3.2, KI noch ohne Geländewissen)
 

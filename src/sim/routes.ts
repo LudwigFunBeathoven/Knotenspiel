@@ -50,6 +50,8 @@ export interface Plan {
   space: boolean;
   /** Expected flight time in seconds with the current owners. */
   seconds: number;
+  /** Fastest time along routes (Infinity if no route way exists), also when open space is faster. */
+  routeSeconds: number;
 }
 
 interface Topology {
@@ -124,12 +126,12 @@ export function planFrom(state: GameState, config: GameConfig, owner: Owner, sou
     const target = planets[t];
     const spaceTime = length[s * n + t] / spaceSpeed;
     if (spaceTime < time[t]) {
-      plans.set(target.id, { waypoints: [target.id], space: true, seconds: spaceTime });
+      plans.set(target.id, { waypoints: [target.id], space: true, seconds: spaceTime, routeSeconds: time[t] });
       continue;
     }
     const waypoints: string[] = [];
     for (let i: number = t; i !== s && i >= 0; i = prev[i]) waypoints.unshift(planets[i].id);
-    plans.set(target.id, { waypoints, space: false, seconds: time[t] });
+    plans.set(target.id, { waypoints, space: false, seconds: time[t], routeSeconds: time[t] });
   }
   return plans;
 }
