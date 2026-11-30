@@ -3,6 +3,20 @@ import type { PlanetSize } from './sim/types';
 export type MapSize = 's' | 'm' | 'l';
 export type AiLevel = 'easy' | 'normal' | 'hard';
 
+/** Cluster layout (map experiment): groups of planets joined by a few long routes. */
+export interface ClusterSpec {
+  /** Planets around the start planet in its home cluster (inclusive range). */
+  homeExtra: [number, number];
+  /** Neutral clusters per faction side (sector). */
+  neutralPerSector: number;
+  /** Planets per sector in the centre cluster around the centre planet. */
+  centrePerSector: number;
+  /** Planet centres lie within this distance of their cluster centre (world units). */
+  radius: number;
+  /** Minimum distance between cluster centres (world units). */
+  spacing: number;
+}
+
 export interface MapSizeSpec {
   /** Allowed total planet counts (inclusive range); parity follows from symmetry and centre. */
   planets: [number, number];
@@ -10,6 +24,8 @@ export interface MapSizeSpec {
   longestFlight: number;
   /** Large neutral planet in the middle. */
   center: boolean;
+  /** Cluster layout; absent = planets scattered uniformly. */
+  clusters?: ClusterSpec;
 }
 
 export interface AiLevelSpec {
@@ -226,8 +242,14 @@ export const defaultConfig: GameConfig = {
   mapGen: {
     sizes: {
       s: { planets: [8, 10], longestFlight: 6, center: false },
-      m: { planets: [16, 20], longestFlight: 9, center: true },
-      l: { planets: [30, 36], longestFlight: 12, center: true },
+      m: {
+        planets: [16, 20], longestFlight: 9, center: true,
+        clusters: { homeExtra: [2, 3], neutralPerSector: 1, centrePerSector: 1, radius: 155, spacing: 350 },
+      },
+      l: {
+        planets: [30, 36], longestFlight: 12, center: true,
+        clusters: { homeExtra: [3, 4], neutralPerSector: 2, centrePerSector: 2, radius: 170, spacing: 400 },
+      },
     },
     aspect: 16 / 9,
     routeShareOfDiagonal: 0.85,

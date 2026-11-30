@@ -1,5 +1,7 @@
 # Stand Knotenspiel
 
+> Branch `versuch-cluster`: Versuch Cluster-Karten auf Basis von `main` (v0.3). Bericht: `docs/versuch-cluster.md`. Kein Inkrement von Teil 3.
+
 Branch `proto-0.3` · letztes Inkrement: **N3.5** · 144 Tests und Build grün; T3 aus N3.4: 141 Tests, Build, vollständige KI-Leiter bei Raumfaktor 0,2 erfüllt (`docs/sim/n3-nachher/raum-0.2/`)
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).

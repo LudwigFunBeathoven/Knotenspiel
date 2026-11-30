@@ -10,13 +10,15 @@ export type Role = 'start' | 'expansion' | 'neutral' | 'center';
 export interface SectorPlanet extends Point {
   size: PlanetSize;
   role: Role;
+  /** Cluster index within the sector; -1 = the shared centre cluster. Absent on maps without clusters. */
+  cluster?: number;
 }
 
 export class PlacementError extends Error {}
 
 const TRIES = 400;
 
-function pickSize(rng: Rng, weights: Record<PlanetSize, number>): PlanetSize {
+export function pickSize(rng: Rng, weights: Record<PlanetSize, number>): PlanetSize {
   const total = weights[1] + weights[2] + weights[3];
   let r = rng.next() * total;
   for (const s of [1, 2, 3] as const) {
@@ -37,16 +39,15 @@ export function pickCount(rng: Rng, spec: MapSizeSpec, n: number): number {
 }
 
 /**
- * Stage 1 of the generator: places the planets of one sector. Every candidate is checked
- * together with all its rotated images, so the later rotation stage cannot create overlaps.
+ * Places sector planets so that every candidate fits together with all its rotated images; the
+ * later rotation stage can then not create overlaps. Shared by the scattered and the cluster layout.
  */
-export function placeSector(rng: Rng, spec: MapSizeSpec, world: World, n: number, config: GameConfig): SectorPlanet[] {
+export function makePlacer(world: World, n: number, config: GameConfig) {
   const g = config.mapGen;
   const radius = (s: PlanetSize) => config.radiusBySize[s];
   const placed: { p: Point; size: PlanetSize }[] = [];
   const sector: SectorPlanet[] = [];
   const centre = { x: world.width / 2, y: world.height / 2 };
-  const diag = diagonal(world);
 
   const fits = (p: Point, size: PlanetSize, images: Point[]): boolean => {
     const r = radius(size);
@@ -63,27 +64,37 @@ export function placeSector(rng: Rng, spec: MapSizeSpec, world: World, n: number
     return true;
   };
 
-  const add = (p: Point, size: PlanetSize, role: Role, images: Point[]) => {
+  const add = (p: Point, size: PlanetSize, role: Role, images: Point[], cluster?: number) => {
     for (const q of images) placed.push({ p: q, size });
-    sector.push({ ...p, size, role });
+    sector.push(cluster === undefined ? { ...p, size, role } : { ...p, size, role, cluster });
   };
 
-  const tryPlace = (size: PlanetSize, role: Role, sample: () => Point, accept: (p: Point) => boolean = () => true) => {
+  const tryPlace = (size: PlanetSize, role: Role, sample: () => Point, accept: (p: Point) => boolean = () => true, cluster?: number) => {
     for (let i = 0; i < TRIES; i++) {
       const p = sample();
       const images = rotations(p, world, n);
       if (accept(p) && fits(p, size, images)) {
-        add(p, size, role, images);
+        add(p, size, role, images, cluster);
         return p;
       }
     }
     throw new PlacementError(`could not place ${role} planet`);
   };
 
+  return { sector, centre, diag: diagonal(world), add, tryPlace, radius };
+}
+
+/**
+ * Stage 1 of the generator (scattered layout): places the planets of one sector uniformly with
+ * minimum gaps.
+ */
+export function placeSector(rng: Rng, spec: MapSizeSpec, world: World, n: number, config: GameConfig): SectorPlanet[] {
+  const g = config.mapGen;
+  const { sector, centre, diag, add, tryPlace, radius } = makePlacer(world, n, config);
+
   const anywhere = () => ({ x: rng.range(0, world.width), y: rng.range(0, world.height) });
 
   if (spec.center) add(centre, g.centerPlanet.size, 'center', [centre]);
-
   // Start: far enough from the centre that the start planets are at least startMinDistance × diagonal apart.
   const minFromCentre = (g.startMinDistance * diag) / (2 * Math.sin(Math.PI / n));
   const start = tryPlace(config.start.size, 'start', anywhere, (p) => Math.hypot(p.x - centre.x, p.y - centre.y) >= minFromCentre);
