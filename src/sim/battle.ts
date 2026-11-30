@@ -1,6 +1,6 @@
 import type { GameConfig } from '../config';
 import { findBattle, findPlanet } from './state';
-import type { Battle, Fleet, GameState, Planet } from './types';
+import type { Battle, Fleet, GameState, Owner, Planet } from './types';
 
 // Guards against float drift when summing per-tick fractions.
 const EPSILON = 1e-9;
@@ -30,45 +30,80 @@ export function attackingShips(battle: Battle): number {
   return battle.attackers.reduce((sum, a) => sum + a.ships, 0);
 }
 
-/**
- * Advances one battle by one tick. Each exchange removes one attacker ship and one defender ship;
- * with several attacking factions the exchanges rotate among them. When the garrison reaches zero,
- * the strongest attacker (earliest on ties) takes the planet with its remaining ships; other
- * attackers keep fighting the new owner. Returns false once the battle is over.
- */
-function advanceBattle(state: GameState, config: GameConfig, battle: Battle): boolean {
-  const planet = findPlanet(state, battle.planetId);
-  if (!planet) return false;
-  const total = planet.ships + attackingShips(battle);
-  battle.progress += battleRate(total, config) / config.tickRate;
+/** What a planet battle needs to know about the planet; shared with the AI forecast. */
+export interface DefenderLike {
+  owner: Owner;
+  ships: number;
+  productionProgress: number;
+}
 
+/** What a planet battle needs to know about the attackers; shared with the AI forecast. */
+export interface SiegeLike {
+  attackers: { owner: Owner; ships: number }[];
+  progress: number;
+  round: number;
+}
+
+export interface SiegeTick {
+  /** Exchanges in this tick. */
+  losses: number;
+  /** Ships lost per attacking owner. */
+  attackerLosses: Map<Owner, number>;
+  /** Owner of the defending garrison during the exchanges. */
+  defender: Owner;
+  outcome: 'ongoing' | 'defended' | 'captured';
+}
+
+/**
+ * One tick of a planet battle, without side effects beyond the two objects. Each exchange removes one
+ * attacker ship and one defender ship; with several attacking factions the exchanges rotate among
+ * them. When the garrison reaches zero, the strongest attacker (earliest on ties) takes the planet
+ * with its remaining ships; other attackers keep fighting the new owner.
+ */
+export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameConfig): SiegeTick {
+  const defender = planet.owner;
+  const total = planet.ships + siege.attackers.reduce((s, a) => s + a.ships, 0);
+  siege.progress += battleRate(total, config) / config.tickRate;
+  const attackerLosses = new Map<Owner, number>();
   let losses = 0;
-  while (battle.progress >= 1 - EPSILON && planet.ships > 0 && battle.attackers.length > 0) {
-    battle.progress = Math.max(0, battle.progress - 1);
-    const side = battle.attackers[battle.round % battle.attackers.length];
-    battle.round += 1;
+  while (siege.progress >= 1 - EPSILON && planet.ships > 0 && siege.attackers.length > 0) {
+    siege.progress = Math.max(0, siege.progress - 1);
+    const side = siege.attackers[siege.round % siege.attackers.length];
+    siege.round += 1;
     side.ships -= 1;
     planet.ships -= 1;
     losses += 1;
-    if (side.owner !== 'neutral') state.lost[side.owner] += 1;
-    if (planet.owner !== 'neutral') state.lost[planet.owner] += 1;
-    battle.attackers = battle.attackers.filter((a) => a.ships > 0);
+    attackerLosses.set(side.owner, (attackerLosses.get(side.owner) ?? 0) + 1);
+    siege.attackers = siege.attackers.filter((a) => a.ships > 0);
   }
-  if (losses > 0) state.events.push({ type: 'battle-loss', planetId: planet.id, losses });
-
-  if (battle.attackers.length === 0) {
-    state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'defended', owner: planet.owner });
-    return false;
-  }
+  if (siege.attackers.length === 0) return { losses, attackerLosses, defender, outcome: 'defended' };
   if (planet.ships === 0) {
-    let winner = battle.attackers[0];
-    for (const a of battle.attackers) if (a.ships > winner.ships) winner = a;
+    let winner = siege.attackers[0];
+    for (const a of siege.attackers) if (a.ships > winner.ships) winner = a;
     planet.owner = winner.owner;
     planet.ships = winner.ships;
     planet.productionProgress = 0;
-    battle.attackers = battle.attackers.filter((a) => a !== winner);
-    battle.progress = 0;
-    state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'captured', owner: winner.owner });
+    siege.attackers = siege.attackers.filter((a) => a !== winner);
+    siege.progress = 0;
+    return { losses, attackerLosses, defender, outcome: 'captured' };
+  }
+  return { losses, attackerLosses, defender, outcome: 'ongoing' };
+}
+
+/** Advances one battle by one tick (see siegeTick) and records losses and events. */
+function advanceBattle(state: GameState, config: GameConfig, battle: Battle): boolean {
+  const planet = findPlanet(state, battle.planetId);
+  if (!planet) return false;
+  const tick = siegeTick(planet, battle, config);
+  for (const [owner, n] of tick.attackerLosses) if (owner !== 'neutral') state.lost[owner] += n;
+  if (tick.defender !== 'neutral') state.lost[tick.defender] += tick.losses;
+  if (tick.losses > 0) state.events.push({ type: 'battle-loss', planetId: planet.id, losses: tick.losses });
+  if (tick.outcome === 'defended') {
+    state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'defended', owner: planet.owner });
+    return false;
+  }
+  if (tick.outcome === 'captured') {
+    state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'captured', owner: planet.owner });
     return battle.attackers.length > 0;
   }
   return true;

@@ -49,6 +49,11 @@ const CSS = `
 .kn-strength-legend { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .kn-strength-legend .f-player { color: #93b8f8; }
 .kn-strength-legend .f-enemy { color: #f39a9a; }
+.kn-speed { align-items: center; }
+.kn-speed button { font-weight: 600; }
+.kn-hint { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px);
+  font: 15px system-ui, sans-serif; color: #e8eefc; background: rgba(18, 24, 38, 0.92); border: 1px solid #3a4560;
+  border-radius: 8px; padding: 10px 16px; text-align: center; }
 .kn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
 `;
 

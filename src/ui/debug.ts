@@ -29,20 +29,27 @@ export class DebugPanel {
       this.ticks = 0;
       this.windowStart = nowMs;
     }
-    const lines = [`Ticks/s ${this.tps.toFixed(1)}`, `Seed ${seed ?? '–'}`, `Tick ${match.state.tick}`];
+    const lines = [
+      `Ticks/s ${this.tps.toFixed(1)}`,
+      `Seed ${seed ?? '–'}`,
+      `Tick ${match.state.tick}`,
+      'Gelber Ring: Engpasswert · Dreieck: Front · Pfeil: Umverteilung',
+    ];
     for (const ai of match.controllers) lines.push('', ...this.describe(match, ai));
     this.el.textContent = lines.join('\n');
   }
 
   private describe(match: Match, ai: AiController): string[] {
     const name = (id: string | null) => (id ? findPlanet(match.state, id)?.name ?? id : '–');
-    const { targetId, planned, expected, threatIds } = ai.intent;
+    const { targetId, planned, expected, threatIds, frontIds, transfers } = ai.intent;
     return [
       `KI ${ai.faction} (${LEVEL[ai.level]})`,
       `  Ziel      ${name(targetId)}`,
       `  geplant   ${targetId ? planned : '–'} Schiffe`,
       `  erwartet  ${targetId ? expected : '–'} Garnison`,
       `  Bedroht   ${threatIds.length ? threatIds.map(name).join(', ') : '–'}`,
+      `  Front     ${frontIds.length} Planeten`,
+      `  Umverteilt ${transfers.length ? transfers.map((t) => `${name(t.from)}→${name(t.to)} ${t.ships}`).join(', ') : '–'}`,
     ];
   }
 }

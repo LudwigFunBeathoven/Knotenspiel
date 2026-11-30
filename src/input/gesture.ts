@@ -1,4 +1,4 @@
-import type { GameConfig, SendMode } from '../config';
+import type { GameConfig } from '../config';
 
 export interface ChargeCurve {
   /** Share when charging starts. */
@@ -11,10 +11,7 @@ export interface ChargeCurve {
   detentMs: number;
 }
 
-export interface GestureConfig extends ChargeCurve {
-  mode: SendMode;
-  fixedShare: number;
-}
+export type GestureConfig = ChargeCurve;
 
 export function chargeCurve(config: GameConfig): ChargeCurve {
   return {
@@ -127,7 +124,6 @@ export class SendGesture {
   }
 
   private shareFor(chargedMs: number): number {
-    if (this.config.mode === 'fixed') return this.config.fixedShare;
     return chargeShare(chargedMs, this.config);
   }
 }

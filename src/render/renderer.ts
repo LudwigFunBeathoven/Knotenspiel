@@ -6,7 +6,7 @@ import type { Box } from '../input/selection';
 import { findPlanet } from '../sim/state';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
-import { drawBattle, drawFleet } from './fleets';
+import { drawBattle, drawFleet, drawRouteBattle } from './fleets';
 import type { FxSystem } from './fx';
 import { theme } from './theme';
 import { computeView, type View } from './view';
@@ -86,8 +86,10 @@ export class Renderer {
     fx.draw(ctx, state, this.config, nowMs);
     for (const battle of state.battles) drawBattle(ctx, state, this.config, battle, nowMs);
     for (const fleet of state.fleets) {
+      if (fleet.battleId !== null) continue;
       drawFleet(ctx, state, this.config, fleet, alpha, fx.fleetSpread(fleet.id, nowMs));
     }
+    for (const battle of state.routeBattles) drawRouteBattle(ctx, state, battle, nowMs);
     if (drag) drawDrag(ctx, state, this.config, drag, fx.enabled, nowMs);
     if (box) this.drawBox(box);
     if (debugAis.length > 0) drawAiMarkers(ctx, state, this.config, debugAis, view.scale);

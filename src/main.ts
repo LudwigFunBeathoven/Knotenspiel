@@ -5,6 +5,7 @@ import { MouseInput } from './input/mouse';
 import { FxSystem } from './render/fx';
 import { Renderer } from './render/renderer';
 import { parseMap } from './sim/map';
+import { GameClock } from './game/clock';
 import { createMatch, stepMatch, type Match } from './game/match';
 import type { Command, MapDef } from './sim/types';
 import { DebugPanel } from './ui/debug';
@@ -26,9 +27,8 @@ const search = window.location.search;
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const config = applyUrlParams(defaultConfig, search);
 const practiceMap = parseMap(mapData, config);
-const tickMs = 1000 / config.tickRate;
-/** Upper bound on simulated time per frame, so a hidden tab does not fast-forward. */
-const MAX_FRAME_MS = 250;
+const clock = new GameClock(config.tickRate);
+const PRACTICE_HINT = 'Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.';
 
 function storage(): Storage | null {
   try {
@@ -62,6 +62,9 @@ const hud = new Hud(document.body, config, {
   onMenu: showMenu,
   onPause: () => setPaused(true),
   onResume: () => setPaused(false),
+  onSpeed: (speed) => {
+    clock.speed = speed;
+  },
 });
 const strength = new StrengthBar(document.body);
 strength.setVisible(false);
@@ -92,6 +95,8 @@ function startGame(choice: Settings, mapSeed: number | null): void {
   input.selection.clear();
   input.enabled = true;
   paused = false;
+  clock.reset();
+  hud.showHint(practice ? PRACTICE_HINT : null);
   running = true;
 }
 
@@ -112,20 +117,17 @@ function showMenu(): void {
   startScreen.show(settings);
 }
 
-let accumulator = 0;
 let last = performance.now();
 
 function frame(now: number): void {
-  const elapsed = Math.min(now - last, MAX_FRAME_MS);
+  const elapsed = now - last;
   last = now;
   if (running && !paused) {
-    accumulator += elapsed;
-    while (accumulator >= tickMs) {
+    for (let n = clock.advance(elapsed); n > 0; n--) {
       stepMatch(match, pending);
       pending = [];
       fx.consume(match.state.events, now, match.state);
       debug?.countTick();
-      accumulator -= tickMs;
     }
     input.sync();
   }
@@ -133,7 +135,7 @@ function frame(now: number): void {
   renderer.draw({
     state: match.state,
     drag: input.getDrag(now),
-    alpha: accumulator / tickMs,
+    alpha: clock.alpha(),
     fx,
     nowMs: now,
     debugAis: debug ? match.controllers : [],

@@ -17,7 +17,7 @@ export const FX_DURATION = {
 interface PointEffect {
   x: number;
   y: number;
-  owners: [Owner, Owner];
+  owners: Owner[];
   startMs: number;
 }
 
@@ -62,8 +62,12 @@ export class FxSystem {
             add('jump', e.planetId, findPlanet(state, e.planetId)?.owner ?? 'neutral');
           }
           break;
-        case 'clash':
-          this.clashes.push({ x: e.x, y: e.y, owners: e.owners, startMs: nowMs });
+        case 'route-battle':
+          // Start: burst in both colours; end: burst in the winner's colour (none on a tie).
+          if (e.phase === 'start') this.clashes.push({ x: e.x, y: e.y, owners: e.owners, startMs: nowMs });
+          else if (e.winner) this.clashes.push({ x: e.x, y: e.y, owners: [e.winner], startMs: nowMs });
+          break;
+        case 'route-battle-loss':
           break;
         case 'battle-end':
           add('flash', e.planetId, e.owner);
@@ -142,7 +146,7 @@ export class FxSystem {
         ctx.stroke();
       }
     }
-    // Encounters on a route: a burst in both colours where the fleets met.
+    // Route battles: bursts at the point where fleets met or where the battle ended.
     for (const c of this.clashes) {
       const t = (nowMs - c.startMs) / FX_DURATION.clash;
       if (t < 0 || t >= 1) continue;

@@ -1,6 +1,5 @@
 import type { PlanetSize } from './sim/types';
 
-export type SendMode = 'charge' | 'fixed';
 export type MapSize = 's' | 'm' | 'l';
 export type AiLevel = 'easy' | 'normal' | 'hard';
 
@@ -36,8 +35,16 @@ export interface AiLevelSpec {
   defense: 'none' | 'reinforce' | 'evacuate';
   /** Attack planets weakened by a foreign capture. */
   opportunism: boolean;
-  /** single source per target; several sources without timing; several sources arriving together. */
-  coordination: 'single' | 'multi' | 'timed';
+  /** single source per target; several sources without timing; several sources, gathered on a front planet unless they arrive together. */
+  coordination: 'single' | 'multi' | 'gather';
+  /** Use of the terrain picture (REQ-N3.05): none; front and hinterland; plus chokepoints. */
+  terrain: 'none' | 'front' | 'full';
+  /** Redistribution to the front (REQ-N3.07): none; surplus to the nearest front planet; by need. */
+  redistribute: 'none' | 'nearest' | 'need';
+  /** Avoid open space unless clearly faster or the only way (REQ-N3.08). */
+  avoidSpace: boolean;
+  /** Seconds of planet forecast (REQ-N3.06); 0 = no forecast. */
+  forecastHorizon: number;
   /** Probability of picking the second-best target. */
   errorRate: number;
   /**
@@ -59,11 +66,6 @@ export interface GameConfig {
   productionPerSecondBySize: Record<PlanetSize, number>;
   /** Stock above which a planet stops producing, by size. */
   capBySize: Record<PlanetSize, number>;
-  send: {
-    /** `charge`: hold time sets the share; `fixed`: always `fixedShare` (behaviour of part 1). */
-    mode: SendMode;
-    fixedShare: number;
-  };
   charge: {
     /** Share at the start of charging; also the lowest share the simulation accepts. */
     min: number;
@@ -78,6 +80,8 @@ export interface GameConfig {
     /** Exchange rate in ships per second (each side loses this many): base + perShip × all ships involved. */
     baseRate: number;
     perShip: number;
+    /** A besieged planet keeps producing (REQ-N3.04). false restores the rule of part 2 (measurement only). */
+    siegeProduction: boolean;
   };
   /** Fleet speed in world units per second. */
   fleetSpeed: number;
@@ -103,7 +107,7 @@ export interface GameConfig {
   };
   ai: {
     levels: Record<AiLevel, AiLevelSpec>;
-    /** Seconds within which coordinated fleets (timed) should arrive together. */
+    /** Seconds within which several sources count as arriving together (gather). */
     arrivalWindow: number;
     /** Seconds a planet counts as weakened after a foreign capture (opportunism). */
     opportunityTime: number;
@@ -111,8 +115,26 @@ export interface GameConfig {
     evacuateLead: number;
     /** Share of a hostile garrison assumed to strike (see strikePotential). */
     threatShare: number;
+    /** Hostile planets within this many seconds of route flight (normal speed) make an own planet front. */
+    frontReach: number;
     /** Smallest attack fleet; avoids trickling single ships into battles. */
     minSend: number;
+    /** Smallest redistribution from a hinterland planet. */
+    minTransfer: number;
+    /** Open space counts as clearly faster when it saves at least this share of the route time. */
+    spaceAdvantage: number;
+    /** Target value bonus per unit of normalised chokepoint value (Hard). */
+    chokeWeight: number;
+    /** Target value bonus for a hostile planet whose loss splits the hostile network (Hard). */
+    cutBonus: number;
+    /** Target value bonus per extra own part a target links (Medium, Hard). */
+    linkBonus: number;
+    /** Share of ships Hard keeps on its own front chokepoints. */
+    chokeReserve: number;
+    /** Seconds Hard keeps gathering for a target before giving up. */
+    gatherTime: number;
+    /** Stalemate breaker: with at least this share of own planets full, hostile planets may be attacked without superiority. */
+    stalemateFullShare: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
     maxKeepOfCap: number;
     /**
@@ -154,14 +176,13 @@ export const defaultConfig: GameConfig = {
   // Back to the values proposed in part 1 after the N2.1 playtest ("units appear too slowly").
   productionPerSecondBySize: { 1: 0.5, 2: 1, 3: 1.5 },
   capBySize: { 1: 20, 2: 40, 3: 60 },
-  send: { mode: 'charge', fixedShare: 0.5 },
   charge: { min: 0.1, time: 2.0, marks: [0.25, 0.5, 0.75], detent: 0.2 },
   // 20 vs 20 lasts about 3.3 s, 30 vs 10 about 1.7 s, 100 vs 100 about 4.5 s.
-  battle: { baseRate: 2, perShip: 0.1 },
+  battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.
   fleetSpeed: 140,
-  // Experiment (branch versuch-routen): fast in the own network, slow through open space.
-  routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.4 },
+  // Fast in the own network, slow through open space. 0.2 holds the AI ladder (REQ-N3.02, N3.4).
+  routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.2 },
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8 },
   fx: { enabled: true },
@@ -170,21 +191,33 @@ export const defaultConfig: GameConfig = {
       easy: {
         startDelay: 8, interval: 3, jitter: 0.2, ordersPerDecision: 1, ordersPerMinute: 15, reserve: 0.4, threatKeep: 0, holdFactor: 0,
         margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2, superiority: 1.6,
+        terrain: 'none', redistribute: 'none', avoidSpace: false, forecastHorizon: 0,
       },
       normal: {
         startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
-        margin: 0.25, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
+        margin: 0.75, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
+        terrain: 'front', redistribute: 'nearest', avoidSpace: true, forecastHorizon: 10,
       },
       hard: {
-        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 1, holdFactor: 0.5,
-        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'timed', errorRate: 0, superiority: 1.1,
+        startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 0.6, holdFactor: 0.25,
+        margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'gather', errorRate: 0, superiority: 1.1,
+        terrain: 'full', redistribute: 'need', avoidSpace: true, forecastHorizon: 20,
       },
     },
     arrivalWindow: 1.5,
     opportunityTime: 10,
     evacuateLead: 2,
     threatShare: 0.8,
+    frontReach: 4,
     minSend: 3,
+    minTransfer: 4,
+    spaceAdvantage: 0.3,
+    chokeWeight: 1,
+    cutBonus: 1,
+    linkBonus: 0.5,
+    chokeReserve: 0.3,
+    gatherTime: 10,
+    stalemateFullShare: 0.5,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,
     waveFullShare: 0.9,

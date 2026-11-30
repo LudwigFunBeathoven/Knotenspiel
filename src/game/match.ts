@@ -1,4 +1,5 @@
 import { AiController } from '../ai/controller';
+import { hostileBorder, terrain } from '../ai/situation';
 import type { AiLevel, GameConfig } from '../config';
 import { deriveSeed } from '../sim/rng';
 import { createGame, totalShips } from '../sim/state';
@@ -26,7 +27,24 @@ export interface Match {
   rejectedAi: number;
   /** Planets that changed owner (captures). */
   captures: number;
+  /** Terrain figures (REQ-N3.11). */
+  terrainStats: TerrainStats;
 }
+
+/** Counters for the terrain figures of REQ-N3.11. */
+export interface TerrainStats {
+  sends: Record<Faction, number>;
+  spaceSends: Record<Faction, number>;
+  shipsSent: Record<Faction, number>;
+  spaceShipsSent: Record<Faction, number>;
+  /** Sum and count of per-second samples of the share of planet ships on planets bordering the enemy. */
+  frontShareSum: Record<Faction, number>;
+  frontShareSamples: Record<Faction, number>;
+  routeBattles: number;
+  chokeCaptures: number;
+}
+
+const zero = (): Record<Faction, number> => ({ player: 0, enemy: 0 });
 
 export { totalShips };
 
@@ -41,7 +59,17 @@ export function createMatch(map: MapDef, config: GameConfig, controllers: Partia
     const level = controllers[faction];
     if (level && level !== 'passive') ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config));
   });
-  const match: Match = { config, state, controllers: ais, history: [], maxPlanets: { player: 0, enemy: 0 }, rejectedAi: 0, captures: 0 };
+  const terrainStats: TerrainStats = {
+    sends: zero(),
+    spaceSends: zero(),
+    shipsSent: zero(),
+    spaceShipsSent: zero(),
+    frontShareSum: zero(),
+    frontShareSamples: zero(),
+    routeBattles: 0,
+    chokeCaptures: 0,
+  };
+  const match: Match = { config, state, controllers: ais, history: [], maxPlanets: zero(), rejectedAi: 0, captures: 0, terrainStats };
   record(match);
   return match;
 }
@@ -54,6 +82,15 @@ function record(match: Match): void {
   if (state.tick % config.tickRate === 0 || state.status !== 'playing') {
     const ships = { player: totalShips(state, 'player'), enemy: totalShips(state, 'enemy') };
     match.history.push({ t: state.tick / config.tickRate, ships });
+    for (const f of state.factions) {
+      const own = state.planets.filter((p) => p.owner === f);
+      const onPlanets = own.reduce((sum, p) => sum + p.ships, 0);
+      if (onPlanets === 0) continue;
+      const front = hostileBorder(state, f);
+      const onFront = own.filter((p) => front.has(p.id)).reduce((sum, p) => sum + p.ships, 0);
+      match.terrainStats.frontShareSum[f] += onFront / onPlanets;
+      match.terrainStats.frontShareSamples[f] += 1;
+    }
   }
 }
 
@@ -65,6 +102,22 @@ export function stepMatch(match: Match, outside: readonly Command[] = []): void 
   const rejected = step(state, config, [...outside, ...aiCommands]);
   match.rejectedAi += rejected.filter((c) => aiCommands.includes(c)).length;
   for (const c of match.controllers) c.observe(state.events, state.tick);
-  match.captures += state.events.filter((e) => e.type === 'battle-end' && e.outcome === 'captured').length;
+  const ts = match.terrainStats;
+  const chokepoints = terrain(state).chokepoints;
+  for (const e of state.events) {
+    if (e.type === 'battle-end' && e.outcome === 'captured') {
+      match.captures += 1;
+      if (chokepoints.has(state.planets.findIndex((p) => p.id === e.planetId))) ts.chokeCaptures += 1;
+    } else if (e.type === 'launch' && e.owner !== 'neutral') {
+      ts.sends[e.owner] += 1;
+      ts.shipsSent[e.owner] += e.ships;
+      if (e.space) {
+        ts.spaceSends[e.owner] += 1;
+        ts.spaceShipsSent[e.owner] += e.ships;
+      }
+    } else if (e.type === 'route-battle' && e.phase === 'start') {
+      ts.routeBattles += 1;
+    }
+  }
   record(match);
 }

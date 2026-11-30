@@ -28,7 +28,12 @@ export interface HudActions {
   onMenu: () => void;
   onPause: () => void;
   onResume: () => void;
+  /** Game speed (REQ-N3.13). */
+  onSpeed: (speed: 1 | 2) => void;
 }
+
+/** Seconds a start hint stays visible. */
+const HINT_SECONDS = 10;
 
 /** In-game controls (restart, menu, seed) and the end screen. */
 export class Hud {
@@ -36,6 +41,9 @@ export class Hud {
   private readonly seedChip: HTMLButtonElement;
   private readonly overlay: HTMLDivElement;
   private readonly pauseOverlay: HTMLDivElement;
+  private readonly hint: HTMLDivElement;
+  private hintTimer: number | null = null;
+  private readonly speedButtons: HTMLButtonElement[] = [];
   private readonly title: HTMLHeadingElement;
   private readonly details: HTMLParagraphElement;
   private readonly stats: HTMLTableElement;
@@ -50,11 +58,27 @@ export class Hud {
     injectStyle();
     this.controls = document.createElement('div');
     this.controls.className = 'kn-corner kn-top-right';
+    const speed = document.createElement('div');
+    speed.className = 'kn-seg kn-speed';
+    speed.setAttribute('aria-label', 'Spielgeschwindigkeit');
+    for (const value of [1, 2] as const) {
+      const b = button(`${value}×`, () => {
+        actions.onSpeed(value);
+        this.setSpeed(value);
+      }, '');
+      this.speedButtons.push(b);
+      speed.append(b);
+    }
     this.controls.append(
+      speed,
       button('Pause', actions.onPause),
       button('Neu starten', actions.onRestart),
       button('Menü', actions.onMenu),
     );
+
+    this.hint = document.createElement('div');
+    this.hint.className = 'kn-hint';
+    this.hint.hidden = true;
 
     this.pauseOverlay = document.createElement('div');
     this.pauseOverlay.className = 'kn-overlay';
@@ -98,7 +122,8 @@ export class Hud {
     panel.append(this.title, this.details, this.stats, this.chart, row);
     this.overlay.append(panel);
 
-    root.append(this.controls, this.seedChip, this.overlay, this.pauseOverlay);
+    root.append(this.controls, this.seedChip, this.hint, this.overlay, this.pauseOverlay);
+    this.setSpeed(1);
     this.setVisible(false);
   }
 
@@ -107,6 +132,22 @@ export class Hud {
     this.seedChip.hidden = info.seed === null;
     this.seedChip.textContent = `Seed ${info.seed ?? ''}`;
     this.overlay.hidden = true;
+  }
+
+  setSpeed(value: 1 | 2): void {
+    this.speedButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === value)));
+  }
+
+  /** Shows a one-line hint at the bottom for a few seconds (REQ-N3.15); null hides it. */
+  showHint(text: string | null): void {
+    if (this.hintTimer !== null) window.clearTimeout(this.hintTimer);
+    this.hint.textContent = text ?? '';
+    this.hint.hidden = text === null;
+    if (text !== null) {
+      this.hintTimer = window.setTimeout(() => {
+        this.hint.hidden = true;
+      }, HINT_SECONDS * 1000);
+    }
   }
 
   setPaused(paused: boolean): void {
@@ -121,6 +162,7 @@ export class Hud {
     if (!visible) {
       this.overlay.hidden = true;
       this.pauseOverlay.hidden = true;
+      this.hint.hidden = true;
     }
   }
 

@@ -42,7 +42,7 @@ export class MouseInput {
     private readonly getView: () => View,
     private readonly onCommand: (command: Command) => void,
   ) {
-    this.gesture = new SendGesture({ mode: config.send.mode, fixedShare: config.send.fixedShare, ...chargeCurve(config) });
+    this.gesture = new SendGesture(chargeCurve(config));
     canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     canvas.addEventListener('pointermove', (e) => this.onMove(e));
     canvas.addEventListener('pointerup', (e) => this.onUp(e));

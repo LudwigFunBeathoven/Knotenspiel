@@ -10,13 +10,16 @@ export function createGame(map: MapDef): GameState {
     planets: map.planets.map((p) => ({ ...p, productionProgress: 0 })),
     fleets: [],
     battles: [],
+    routeBattles: [],
     nextFleetId: 1,
+    nextBattleId: 1,
     factions: [...factions],
     status: 'playing',
     winner: null,
     endTick: null,
     produced: { player: 0, enemy: 0 },
     lost: { player: 0, enemy: 0 },
+    wasted: { player: 0, enemy: 0 },
     events: [],
   };
 }

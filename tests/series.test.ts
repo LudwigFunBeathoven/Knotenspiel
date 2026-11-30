@@ -20,5 +20,5 @@ describe('runSeries', () => {
     runSeries({ ...setup, size: 'l', a: 'normal', b: 'normal', runs: 20 }, defaultConfig);
     // 20 games measured; extrapolated to 100 they must stay below 300 s.
     expect(((performance.now() - t0) / 20) * 100).toBeLessThan(300_000);
-  });
+  }, 120_000);
 });

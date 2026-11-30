@@ -25,6 +25,11 @@ export function travelSeconds(state: GameState, config: GameConfig, owner: Owner
   return plansFrom(state, config, owner, from.id).get(to.id)?.seconds ?? Infinity;
 }
 
+/** The full plan (way, space or route) for a fleet of `owner`; cached per tick like travelSeconds. */
+export function planOf(state: GameState, config: GameConfig, owner: Owner, from: Planet, to: Planet): Plan | undefined {
+  return from === to ? undefined : plansFrom(state, config, owner, from.id).get(to.id);
+}
+
 /** Seconds until a fleet reaches its final target. */
 export function fleetEta(state: GameState, config: GameConfig, fleet: Fleet): number {
   return fleetRemainingSeconds(state, config, fleet);
