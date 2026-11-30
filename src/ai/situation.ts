@@ -134,3 +134,17 @@ export function situation(state: GameState, config: GameConfig, me: Faction): Si
   });
   return { front, hinterland, need, links };
 }
+
+/**
+ * Own planets with a route to a hostile (non-neutral) planet: the border with the enemy. Used by
+ * the figure "ships at the front" (decision E17); the AI itself keeps the wider front of E16.
+ */
+export function hostileBorder(state: GameState, me: Faction): Set<string> {
+  const { adjacency } = topology(state);
+  const border = new Set<string>();
+  state.planets.forEach((p, i) => {
+    if (p.owner !== me) return;
+    if (adjacency[i].some((j) => state.planets[j].owner !== me && state.planets[j].owner !== 'neutral')) border.add(p.id);
+  });
+  return border;
+}

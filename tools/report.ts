@@ -25,7 +25,7 @@ export function seriesTable(rows: readonly SeriesSummary[]): string {
 export function terrainTable(rows: readonly SeriesSummary[]): string {
   const ab = ([a, b]: [number, number]) => `${pct(a)} / ${pct(b)}`;
   const head =
-    '| Größe | Paarung | Sendungen durch Raum A / B | Schiffe durch Raum A / B | Schiffe an der Front A / B | Verfallene Produktion A / B | Gefechte auf Routen/min | Besitzwechsel an Engpässen/min |\n' +
+    '| Größe | Paarung | Sendungen durch Raum A / B | Schiffe durch Raum A / B | Schiffe an der Gegnergrenze A / B | Verfallene Produktion A / B | Gefechte auf Routen/min | Besitzwechsel an Engpässen/min |\n' +
     '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |';
   const lines = rows.map(
     (s) =>

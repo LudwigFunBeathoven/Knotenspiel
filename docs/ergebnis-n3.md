@@ -7,7 +7,7 @@ Stand: 30.11.2026 · Grundlage: `docs/anforderungen-n3.md`, Fassung 1 · Branch 
 Teil 3 ist vollständig umgesetzt, Muss und Soll. Routen sind Standard, der freie Raum fliegt mit Faktor 0,2. Gefechte laufen auch auf Routen über Zeit, und belagerte Planeten produzieren weiter. Die KI liest das Gelände, sagt die Lage je Planet voraus, verteilt an die Front um und greift über Routen an. Die vollständige KI-Leiter erfüllt bei 0,2 alle Muss-Zielwerte. 144 Unit-Tests und der Build laufen grün.
 
 Verfehlt sind zwei Punkte:
-- **Rechenzeit der Leiter** (Soll): 211 s statt unter 180 s.
+- **Rechenzeit der Leiter** (Soll): 211 s statt unter 180 s. Nach E20 reichen 5 Minuten; damit erfüllt.
 - **Ein Kriterium der Umverteilung:** Der Anteil der Schiffe auf Frontplaneten liegt bei Mittel und Schwer nicht über Leicht. Ursache ist die Frontdefinition E16 (Abschnitt 6).
 
 Zu den drei Leitfragen:
@@ -30,7 +30,7 @@ Spielbar als privates Claude-Artefakt „Knotenspiel Prototyp“ (https://claude
 | N3.06 Zeitleiste | umgesetzt; Überschuss, Bedrohungen und Räumung bei Mittel und Schwer | `forecast.test.ts` (Abweichung ≤ 1 Schiff) |
 | N3.07 Umverteilung | umgesetzt (Mittel: nächster Frontplanet; Schwer: nach Bedarf und Engpass) | `network.test.ts`, Kennzahlen |
 | N3.08 Angriffe und Verteidigung über Routen | umgesetzt: Gefechte unterwegs eingerechnet, Sammeln, freier Raum nur mit klarem Vorteil, Trennplaneten, Engpassreserve | `network.test.ts`, Kennzahlen |
-| N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll < 180 s) | KI-Leiter (T3) |
+| N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll nach E20: < 5 min) | KI-Leiter (T3) |
 | N3.10 Partiedauer | Untergrenze im Bot-Lauf erfüllt; Spieltestbogen angelegt | KI-Leiter, `docs/spieltest-n3.md` |
 | N3.11 Kennzahlen | umgesetzt; Bot-Bericht, Abschnitt „Geländekennzahlen“ | `series.test.ts` |
 | N3.12 Lagebild in der Debug-Ansicht | umgesetzt: Engpassring, Front-Dreieck, Umverteilungspfeile, Textpanel | – |
@@ -120,7 +120,20 @@ Widersprüche zu älteren Dokumenten (es gilt `anforderungen-n3.md`):
 5. **Rechenzeit:** Die Leiter braucht 211 s. Ist das ausreichend, oder soll die Wegplanung weiter beschleunigt werden?
 6. **Übernahme:** `proto-0.3` nach `main` per Pull Request?
 
-## 8. Vorschlag für das Änderungsprotokoll im Konzept
+## 8. Entscheidungen des PO zu den offenen Fragen (30.11.2026)
+
+| Nr | Frage | Entscheidung | Umsetzung |
+| --- | --- | --- | --- |
+| E17 | Front-Kennzahl | Messung eng (nur Route zu einem gegnerischen Planeten), KI weiter weit (E16) | `hostileBorder()` in `src/ai/situation.ts`; Bot-Bericht „Schiffe an der Gegnergrenze“ |
+| E18 | Frühe Entscheidung auf großen Karten | Teil 4 bremst den Führenden über Ausbau: Ausbaustufen gehen bei Eroberung verloren, Ausbaukosten steigen | Hinweis für die Anforderungen an Teil 4 |
+| E19 | Marge Mittel 0,75 | Bleibt; der Spieltest prüft, ob Mittel zu zögerlich wirkt | `docs/spieltest-n3.md` |
+| E20 | Rechenzeit der Leiter | 211 s reichen; Soll auf 5 Minuten angehoben | – |
+| E21 | Kartenform | Heimat- und neutrale Cluster mit wenigen langen Routen zwischen den Clustern, nur auf Mittel und Groß; zuerst als Versuch auf eigenem Branch | Branch `versuch-cluster` |
+| E22 | Übernahme | `proto-0.3` per Pull Request nach `main`, von Claude Code gemergt | Pull Request #2 |
+
+Messung nach E17 (je 40 Partien, Startseed 23, Anteil der Planetenschiffe an der Gegnergrenze, Klein / Mittel / Groß): Mittel 16 / 12 / 11 % gegen Leicht 35 / 31 / 28 %; Schwer 22 / 19 / 16 % gegen Leicht 37 / 35 / 32 %. Auch eng gemessen liegt Leicht vorn. Ursache ist die Spiellage: Leicht verliert meist und wird zurückgedrängt, dann grenzt fast jeder seiner Planeten an den Gegner, während der Gewinner ein großes Hinterland hat. Die Kennzahl vergleicht damit Spiellagen, nicht Stufen. Vorschlag für Teil 4: Verhältnis aus „Anteil der Schiffe an der Grenze“ und „Anteil der Planeten an der Grenze“; Werte über 1 zeigen, dass Schiffe gezielt an die Grenze gezogen werden.
+
+## 9. Vorschlag für das Änderungsprotokoll im Konzept
 
 | Datum | Änderung |
 | --- | --- |

@@ -4,7 +4,7 @@ Branch `proto-0.3` · letztes Inkrement: **N3.5** · 144 Tests und Build grün; 
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
 
-Ergebnis Teil 3: `docs/ergebnis-n3.md`. Spieltest Mensch gegen Mittel: `docs/spieltest-n3.md` (offen).
+Ergebnis Teil 3: `docs/ergebnis-n3.md` (mit Entscheidungen E17–E22). Spieltest Mensch gegen Mittel: `docs/spieltest-n3.md` (offen).
 
 ## Inkremente Teil 3
 
@@ -31,7 +31,7 @@ Ergebnis Teil 3: `docs/ergebnis-n3.md`. Spieltest Mensch gegen Mittel: `docs/spi
 | N3.12 Debug-Ansicht | umgesetzt (Engpassring, Front, Umverteilungspfeile) | – |
 | N3.07 Umverteilung | umgesetzt | `network.test.ts` |
 | N3.08 Angriffe und Verteidigung über Routen | umgesetzt | `network.test.ts` |
-| N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll < 180 s verfehlt) | KI-Leiter, `ai.test.ts` |
+| N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll nach E20 < 5 min) | KI-Leiter, `ai.test.ts` |
 | N3.10 Partiedauer | Untergrenze im Bot-Lauf erfüllt; Spieltest offen | KI-Leiter, `docs/spieltest-n3.md` |
 | N3.13 Spielgeschwindigkeit | umgesetzt (`src/game/clock.ts`) | `clock.test.ts` |
 | N3.15 Hinweis Übungskarte | umgesetzt (10 s am unteren Rand) | – |

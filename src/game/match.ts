@@ -1,5 +1,5 @@
 import { AiController } from '../ai/controller';
-import { situation, terrain } from '../ai/situation';
+import { hostileBorder, terrain } from '../ai/situation';
 import type { AiLevel, GameConfig } from '../config';
 import { deriveSeed } from '../sim/rng';
 import { createGame, totalShips } from '../sim/state';
@@ -37,7 +37,7 @@ export interface TerrainStats {
   spaceSends: Record<Faction, number>;
   shipsSent: Record<Faction, number>;
   spaceShipsSent: Record<Faction, number>;
-  /** Sum and count of per-second samples of the share of planet ships on front planets. */
+  /** Sum and count of per-second samples of the share of planet ships on planets bordering the enemy. */
   frontShareSum: Record<Faction, number>;
   frontShareSamples: Record<Faction, number>;
   routeBattles: number;
@@ -86,7 +86,7 @@ function record(match: Match): void {
       const own = state.planets.filter((p) => p.owner === f);
       const onPlanets = own.reduce((sum, p) => sum + p.ships, 0);
       if (onPlanets === 0) continue;
-      const { front } = situation(state, config, f);
+      const front = hostileBorder(state, f);
       const onFront = own.filter((p) => front.has(p.id)).reduce((sum, p) => sum + p.ships, 0);
       match.terrainStats.frontShareSum[f] += onFront / onPlanets;
       match.terrainStats.frontShareSamples[f] += 1;

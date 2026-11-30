@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { situation, terrain } from '../src/ai/situation';
+import { hostileBorder, situation, terrain } from '../src/ai/situation';
 import { defaultConfig } from '../src/config';
 import { generateMap } from '../src/gen/generate';
 import { createGame } from '../src/sim/state';
@@ -97,5 +97,16 @@ describe('situation: front and hinterland', () => {
     const sit = situation(s, cfg, 'player');
     expect(sit.links.get('b')).toBe(2);
     expect(sit.links.get('e')).toBe(0);
+  });
+});
+
+describe('hostile border (decision E17)', () => {
+  it('counts only own planets with a route to an enemy planet', () => {
+    const s = graph(
+      [['a', 100, 100, 'player'], ['b', 300, 100, 'player'], ['c', 500, 100, 'neutral'], ['d', 300, 300, 'enemy']],
+      [['a', 'b'], ['b', 'c'], ['b', 'd'], ['a', 'c']],
+    );
+    expect([...hostileBorder(s, 'player')]).toEqual(['b']);
+    expect([...situation(s, cfg, 'player').front].sort()).toEqual(['a', 'b']);
   });
 });
