@@ -3,8 +3,7 @@ import { chargeShare, markTimes, SendGesture, type ChargeCurve, type GestureConf
 
 const linear: ChargeCurve = { min: 0.1, timeMs: 1000, marks: [], detentMs: 0 };
 const detent: ChargeCurve = { min: 0.1, timeMs: 2000, marks: [0.25, 0.5, 0.75], detentMs: 200 };
-const charge: GestureConfig = { ...linear, mode: 'charge', fixedShare: 0.5 };
-const fixed: GestureConfig = { ...charge, mode: 'fixed' };
+const charge: GestureConfig = linear;
 
 describe('chargeShare', () => {
   it('rises linearly from the minimum to 100 % and stays there', () => {
@@ -95,15 +94,5 @@ describe('SendGesture in charge mode', () => {
     g.cancel();
     expect(g.isActive()).toBe(false);
     expect(g.release('enemy', 500)).toBeNull();
-  });
-});
-
-describe('SendGesture in fixed mode', () => {
-  it('always sends the fixed share, like part 1', () => {
-    const g = new SendGesture(fixed);
-    g.press('home', true, 0);
-    expect(g.view(0)?.share).toBe(0.5);
-    g.move('home', 2000);
-    expect(g.release('enemy', 2100)).toEqual({ kind: 'send', sourceId: 'home', targetId: 'enemy', share: 0.5 });
   });
 });

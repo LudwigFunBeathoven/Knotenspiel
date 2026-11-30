@@ -12,8 +12,8 @@ function produces(planet: Planet, config: GameConfig): boolean {
 
 /** Advances production on all planets by one tick. Mutates the state. */
 export function produce(state: GameState, config: GameConfig): void {
-  // A planet under siege does not produce.
-  const besieged = new Set(state.battles.map((b) => b.planetId));
+  // With siegeProduction a besieged planet keeps producing; new ships join the defence at once.
+  const besieged = new Set(config.battle.siegeProduction ? [] : state.battles.map((b) => b.planetId));
   for (const planet of state.planets) {
     if (!produces(planet, config) || besieged.has(planet.id)) continue;
     const cap = config.capBySize[planet.size];

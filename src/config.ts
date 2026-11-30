@@ -1,6 +1,5 @@
 import type { PlanetSize } from './sim/types';
 
-export type SendMode = 'charge' | 'fixed';
 export type MapSize = 's' | 'm' | 'l';
 export type AiLevel = 'easy' | 'normal' | 'hard';
 
@@ -59,11 +58,6 @@ export interface GameConfig {
   productionPerSecondBySize: Record<PlanetSize, number>;
   /** Stock above which a planet stops producing, by size. */
   capBySize: Record<PlanetSize, number>;
-  send: {
-    /** `charge`: hold time sets the share; `fixed`: always `fixedShare` (behaviour of part 1). */
-    mode: SendMode;
-    fixedShare: number;
-  };
   charge: {
     /** Share at the start of charging; also the lowest share the simulation accepts. */
     min: number;
@@ -78,6 +72,8 @@ export interface GameConfig {
     /** Exchange rate in ships per second (each side loses this many): base + perShip × all ships involved. */
     baseRate: number;
     perShip: number;
+    /** A besieged planet keeps producing (REQ-N3.04). false restores the rule of part 2 (measurement only). */
+    siegeProduction: boolean;
   };
   /** Fleet speed in world units per second. */
   fleetSpeed: number;
@@ -154,13 +150,12 @@ export const defaultConfig: GameConfig = {
   // Back to the values proposed in part 1 after the N2.1 playtest ("units appear too slowly").
   productionPerSecondBySize: { 1: 0.5, 2: 1, 3: 1.5 },
   capBySize: { 1: 20, 2: 40, 3: 60 },
-  send: { mode: 'charge', fixedShare: 0.5 },
   charge: { min: 0.1, time: 2.0, marks: [0.25, 0.5, 0.75], detent: 0.2 },
   // 20 vs 20 lasts about 3.3 s, 30 vs 10 about 1.7 s, 100 vs 100 about 4.5 s.
-  battle: { baseRate: 2, perShip: 0.1 },
+  battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.
   fleetSpeed: 140,
-  // Experiment (branch versuch-routen): fast in the own network, slow through open space.
+  // Fast in the own network, slow through open space (part 3: 0.2 is the target, see REQ-N3.02).
   routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.4 },
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8 },

@@ -3,6 +3,7 @@
  *   npm run sim -- --size m --ai hard,easy --runs 100 --seed 1
  *   npm run sim:ladder            (all pairings and sizes, writes docs/sim/<date>-leiter.md)
  *   npm run sim -- --t2           (20 games Mittel–Mittel per size, console only)
+ * Options: --space <factor>, --no-siege-production, --runs <n>, --seed <n>, --out <dir>
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { defaultConfig, type AiLevel, type MapSize } from '../src/config';
@@ -23,7 +24,12 @@ const MAX_MINUTES = 20;
 const OUT = opt('out', 'docs/sim');
 const date = new Date().toISOString().slice(0, 10);
 const seed = Number(opt('seed', '1'));
-const config = defaultConfig;
+// --space 0.2 overrides the open-space factor (REQ-N3.02); --no-siege-production restores the part 2 rule.
+const config = {
+  ...defaultConfig,
+  routes: { ...defaultConfig.routes, spaceFactor: Number(opt('space', String(defaultConfig.routes.spaceFactor))) },
+  battle: { ...defaultConfig.battle, siegeProduction: !flag('no-siege-production') },
+};
 
 function series(size: MapSize, a: Controller, b: Controller, runs: number): SeriesSummary {
   const t0 = Date.now();
@@ -38,6 +44,8 @@ function write(name: string, markdown: string, json: unknown): void {
   writeFileSync(`${OUT}/${name}.json`, JSON.stringify(json, null, 2) + '\n');
   console.log(`geschrieben: ${OUT}/${name}.md`);
 }
+
+const settingsLine = `Raumfaktor ${String(config.routes.spaceFactor).replace('.', ',')} · Produktion unter Belagerung: ${config.battle.siegeProduction ? 'ja' : 'nein'}`;
 
 const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
   ['hard', 'easy', 0.8],
@@ -59,6 +67,8 @@ function ladder(): void {
     '# KI-Leiter',
     '',
     `Datum: ${date} · Startseed ${seed} · ${runs} Partien je Paarung und Größe, ${runs * 2} für Mittel – Mittel · Limit ${MAX_MINUTES} Minuten Spielzeit · Rechenzeit ${seconds} s`,
+    '',
+    settingsLine,
     '',
     '## Zielwerte',
     '',
@@ -97,5 +107,5 @@ if (flag('ladder')) {
   const size = opt('size', 'm') as MapSize;
   const [a, b] = opt('ai', 'normal,normal').split(',') as [Controller, Controller];
   const s = series(size, a, b, Number(opt('runs', '100')));
-  write(`${date}-${size}-${a}-${b}`, seriesReport(s, date), s);
+  write(`${date}-${size}-${a}-${b}`, seriesReport(s, date, settingsLine), { settings: settingsLine, ...s });
 }

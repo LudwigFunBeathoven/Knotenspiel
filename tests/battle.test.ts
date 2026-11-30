@@ -7,7 +7,7 @@ import { config, newGame, planet } from './helpers';
 const cfg = config();
 
 function fleet(owner: Fleet['owner'], ships: number): Fleet {
-  return { id: 99, owner, ships, fromId: 'home', toId: 'x', progress: 1, targetId: 'x', route: [], space: false };
+  return { id: 99, owner, ships, fromId: 'home', toId: 'x', progress: 1, targetId: 'x', route: [], space: false, battleId: null };
 }
 
 function ticksUntilOver(state: GameState): number {
@@ -93,12 +93,45 @@ describe('battles over time', () => {
     expect(b.ships).toBeGreaterThan(0);
   });
 
-  it('a besieged planet does not produce', () => {
+  it('a besieged planet keeps producing, up to its cap (REQ-N3.04)', () => {
     const state = newGame();
     const home = planet(state, 'home');
     joinBattle(state, home, fleet('enemy', 500), 0);
     state.battles[0].progress = -1e9; // freeze the fight to observe production only
+    for (let i = 0; i < 100; i++) produce(state, cfg); // 5 s at 0.5 ships/s
+    expect(home.ships).toBe(12);
+    home.ships = 40;
     for (let i = 0; i < 100; i++) produce(state, cfg);
+    expect(home.ships).toBe(40);
+  });
+
+  it('with siegeProduction off a besieged planet does not produce (part 2 rule)', () => {
+    const off = config({ battle: { ...cfg.battle, siegeProduction: false } });
+    const state = newGame();
+    const home = planet(state, 'home');
+    joinBattle(state, home, fleet('enemy', 500), 0);
+    state.battles[0].progress = -1e9;
+    for (let i = 0; i < 100; i++) produce(state, off);
     expect(home.ships).toBe(10);
+  });
+
+  it('produced ships join the defence, and a siege still ends: size 3 against a small fleet', () => {
+    const strong = config({ productionPerSecondBySize: { 1: 0.5, 2: 1, 3: 1.5 } });
+    const state = newGame();
+    const b = planet(state, 'neutral-b'); // size 3
+    b.owner = 'enemy';
+    b.ships = 5;
+    joinBattle(state, b, fleet('player', 12), 0);
+    let ticks = 0;
+    while (state.battles.length > 0 && ticks < 2000) {
+      resolveBattles(state, strong);
+      produce(state, strong);
+      ticks++;
+    }
+    // Exchange rate ≥ 2/s exceeds production 1.5/s, so the siege ends (here the attacker wins).
+    expect(state.battles).toHaveLength(0);
+    expect(b.owner).toBe('player');
+    expect(state.produced.enemy).toBeGreaterThan(0);
+    expect(ticks).toBeLessThan(20 * 20);
   });
 });

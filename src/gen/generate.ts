@@ -68,7 +68,7 @@ function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const sector = placeSector(rng, spec, world, FACTIONS, config);
   const rotated = rotateSector(sector, world, FACTIONS);
   const planets = assignValues(rotated, sector, rng, config);
-  // Stage 4: route network (part 3 experiment).
+  // Stage 4: route network.
   const map: MapDef = { name: `${size}-${seed}`, world, planets, routes: buildRoutes(planets) };
   validateMap(map, config);
   const violations = checkRules(map, spec, config);

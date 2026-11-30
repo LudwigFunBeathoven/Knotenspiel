@@ -1,5 +1,6 @@
 import type { GameConfig } from '../config';
 import { resolveBattles } from './battle';
+import { resolveRouteBattles } from './route-battle';
 import { moveFleets } from './fleet';
 import { produce } from './production';
 import { send } from './send';
@@ -16,7 +17,7 @@ function applyCommand(state: GameState, config: GameConfig, command: Command): b
 
 /**
  * Advances the game by exactly one tick (1 / config.tickRate seconds). Mutates the state.
- * Order: commands, fleet movement and arrivals, battles, production, outcome check.
+ * Order: commands, fleet movement and arrivals, route battles, planet battles, production, outcome check.
  * `state.events` holds what happened in this tick. Returns the commands rejected as invalid.
  */
 export function step(state: GameState, config: GameConfig, commands: readonly Command[] = []): Command[] {
@@ -24,6 +25,7 @@ export function step(state: GameState, config: GameConfig, commands: readonly Co
   if (state.status !== 'playing') return [];
   const rejected = commands.filter((command) => !applyCommand(state, config, command));
   moveFleets(state, config);
+  resolveRouteBattles(state, config);
   resolveBattles(state, config);
   produce(state, config);
   state.tick += 1;

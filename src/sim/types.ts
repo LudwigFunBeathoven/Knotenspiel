@@ -50,6 +50,22 @@ export interface Fleet {
   route: string[];
   /** True when flying through open space instead of along routes (slow). */
   space: boolean;
+  /** Route battle this fleet is held in, or null while flying. */
+  battleId: number | null;
+}
+
+/** A battle at a point on a route (REQ-N3.03). Fleets stay fleets; they are held until it ends. */
+export interface RouteBattle {
+  id: number;
+  /** The route, as stored in `GameState.routes`. */
+  a: string;
+  b: string;
+  /** Position of the battle on the route, measured from `a` (0..1). */
+  pos: number;
+  /** Fleet ids per side in arrival order; losses are taken from the first fleet first. */
+  sides: { owner: Owner; fleetIds: number[] }[];
+  /** Accumulated exchanges not yet applied. */
+  progress: number;
 }
 
 /** One attacking faction at a planet under siege. */
@@ -81,7 +97,8 @@ export type SimEvent =
   | { type: 'arrival'; planetId: string; owner: Owner; outcome: 'reinforce' | 'engage' }
   | { type: 'battle-loss'; planetId: string; losses: number }
   | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner }
-  | { type: 'clash'; x: number; y: number; owners: [Owner, Owner]; losses: number };
+  | { type: 'route-battle'; x: number; y: number; phase: 'start' | 'end'; owners: Owner[]; winner: Owner | null }
+  | { type: 'route-battle-loss'; x: number; y: number; losses: number };
 
 export interface GameState {
   world: World;
@@ -90,7 +107,9 @@ export interface GameState {
   planets: Planet[];
   fleets: Fleet[];
   battles: Battle[];
+  routeBattles: RouteBattle[];
   nextFleetId: number;
+  nextBattleId: number;
   /** Factions present at the start of the game. */
   factions: Faction[];
   status: GameStatus;

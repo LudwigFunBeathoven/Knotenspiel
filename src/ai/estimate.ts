@@ -7,7 +7,7 @@ import { fleetEta, travelSeconds } from './paths';
 /** Ships a planet produces within `seconds`, respecting its cap and a running siege. */
 export function productionWithin(state: GameState, config: GameConfig, planet: Planet, seconds: number): number {
   if (planet.owner === 'neutral' || (planet.owner === 'enemy' && !config.enemyProduces)) return 0;
-  if (findBattle(state, planet.id)) return 0;
+  if (!config.battle.siegeProduction && findBattle(state, planet.id)) return 0;
   const room = config.capBySize[planet.size] - planet.ships;
   if (room <= 0) return 0;
   return Math.min(room, Math.floor(config.productionPerSecondBySize[planet.size] * seconds));

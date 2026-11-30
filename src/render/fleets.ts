@@ -1,7 +1,8 @@
 import type { GameConfig } from '../config';
 import { progressPerTick } from '../sim/fleet';
 import { findPlanet } from '../sim/state';
-import type { Battle, Fleet, GameState } from '../sim/types';
+import { battlePoint } from '../sim/route-battle';
+import type { Battle, Fleet, GameState, RouteBattle } from '../sim/types';
 import { theme } from './theme';
 
 /** Deterministic pseudo-random value in [0, 1) so swarm dots keep their place between frames. */
@@ -95,4 +96,40 @@ export function drawBattle(
     ctx.fillStyle = theme.owner[side.owner];
     ctx.fillText(String(side.ships), lx, ly);
   }
+}
+
+/** A battle on a route: one swarm per side on either side of the route, each with its count. */
+export function drawRouteBattle(ctx: CanvasRenderingContext2D, state: GameState, battle: RouteBattle, nowMs: number): void {
+  const a = findPlanet(state, battle.a);
+  const b = findPlanet(state, battle.b);
+  if (!a || !b) return;
+  const point = battlePoint(state, battle);
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const nx = -(b.y - a.y) / len;
+  const ny = (b.x - a.x) / len;
+  battle.sides.forEach((side, i) => {
+    const ships = side.fleetIds.reduce((s, id) => s + (state.fleets.find((f) => f.id === id)?.ships ?? 0), 0);
+    const dir = i === 0 ? -1 : 1;
+    const cx = point.x + nx * dir * 12;
+    const cy = point.y + ny * dir * 12;
+    const dots = Math.min(ships, theme.maxFleetDots);
+    ctx.fillStyle = theme.owner[side.owner];
+    for (let k = 0; k < dots; k++) {
+      const angle = hash(battle.id + i, k) * Math.PI * 2;
+      const r = Math.sqrt(hash(k, battle.id + i)) * (4 + Math.sqrt(dots) * 2.5) + Math.sin(nowMs / 90 + k) * 1.2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.font = `bold 13px ${theme.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = theme.background;
+    const lx = cx + nx * dir * 18;
+    const ly = cy + ny * dir * 18;
+    ctx.strokeText(String(ships), lx, ly);
+    ctx.fillStyle = theme.owner[side.owner];
+    ctx.fillText(String(ships), lx, ly);
+  });
 }

@@ -58,6 +58,7 @@ export function send(
       targetId: target,
       route: rest,
       space: way.space,
+      battleId: null,
     };
     state.fleets.push(fleet);
     state.events.push({ type: 'launch', fleetId: fleet.id, owner, sourceId: from.id, targetId: target, ships });

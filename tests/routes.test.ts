@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig, type MapSize } from '../src/config';
 import { generateMap } from '../src/gen/generate';
+import { resolveBattles } from '../src/sim/battle';
 import { moveFleets } from '../src/sim/fleet';
+import { resolveRouteBattles } from '../src/sim/route-battle';
 import mapData from '../src/data/map-01.json';
 import { parseMap } from '../src/sim/map';
 import { buildRoutes, plan } from '../src/sim/routes';
 import { send } from '../src/sim/send';
 import { createGame } from '../src/sim/state';
-import type { GameState, MapDef } from '../src/sim/types';
+import type { Fleet, GameState, MapDef } from '../src/sim/types';
 import { config, planet } from './helpers';
 
 const cfg = config({ routes: { ownFactor: 2, normalFactor: 1, spaceFactor: 0.5 } });
@@ -115,21 +117,110 @@ describe('flight along routes', () => {
     expect(state.fleets).toHaveLength(0);
     expect(state.battles.map((b) => b.planetId)).toEqual(['b']);
   });
+});
 
-  it('hostile fleets meeting on a route fight 1:1 and the survivor flies on', () => {
-    const state = line();
-    planet(state, 'c').owner = 'player';
-    planet(state, 'd').ships = 4;
-    planet(state, 'c').ships = 10;
-    send(state, cfg, 'player', ['c'], 'd', 1); // 10 ships c → d
-    send(state, cfg, 'enemy', ['d'], 'c', 1); // 4 ships d → c
-    const clashes: number[] = [];
-    for (let i = 0; i < 60 && state.fleets.length > 0; i++) {
+describe('route battles (REQ-N3.03)', () => {
+  function fleet(id: number, owner: 'player' | 'enemy', ships: number, fromId: string, toId: string, progress: number): Fleet {
+    return { id, owner, ships, fromId, toId, progress, targetId: toId, route: [], space: false, battleId: null };
+  }
+
+  /** Steps movement and route battles until the predicate holds; returns the tick count. */
+  function until(state: GameState, done: () => boolean, max = 1000): number {
+    let t = 0;
+    while (!done() && t < max) {
       state.events = [];
       moveFleets(state, cfg);
-      for (const e of state.events) if (e.type === 'clash') clashes.push(e.losses);
+      resolveRouteBattles(state, cfg);
+      resolveBattles(state, cfg);
+      t++;
     }
-    expect(clashes).toEqual([4]);
-    expect(state.lost.enemy).toBe(4);
+    return t;
+  }
+
+  it('head-on: both stop and fight over time; the survivor flies on to its target', () => {
+    const state = line();
+    planet(state, 'c').owner = 'player';
+    planet(state, 'c').ships = 10;
+    planet(state, 'd').ships = 4;
+    send(state, cfg, 'player', ['c'], 'd', 1);
+    send(state, cfg, 'enemy', ['d'], 'c', 1);
+    until(state, () => state.routeBattles.length > 0);
+    const battle = state.routeBattles[0];
+    expect(battle.pos).toBeGreaterThan(0.4);
+    expect(battle.pos).toBeLessThan(0.6);
+    expect(state.fleets.every((f) => f.battleId === battle.id)).toBe(true);
+    moveFleets(state, cfg);
+    resolveRouteBattles(state, cfg);
+    expect(state.routeBattles).toHaveLength(1); // takes time, not instant
+    until(state, () => state.routeBattles.length === 0);
+    expect(state.fleets).toHaveLength(1);
+    expect(state.fleets[0].ships).toBe(6);
+    expect(state.fleets[0].battleId).toBeNull();
+    until(state, () => state.fleets.length === 0 && state.battles.length === 0);
+    expect(planet(state, 'd').owner).toBe('player');
+  });
+
+  it('catching up on the same route also opens a battle', () => {
+    const state = line();
+    planet(state, 'c').owner = 'player';
+    // Enemy ahead at half the route b → c (normal speed), player behind in its own network (×2).
+    state.fleets.push(fleet(50, 'enemy', 3, 'b', 'c', 0.5));
+    state.fleets.push(fleet(51, 'player', 8, 'b', 'c', 0.1));
+    until(state, () => state.routeBattles.length > 0, 200);
+    expect(state.routeBattles).toHaveLength(1);
+    expect(state.routeBattles[0].pos).toBeGreaterThan(0.5);
+  });
+
+  it('blocks the route: later fleets of both sides join instead of passing', () => {
+    const state = line();
+    planet(state, 'c').owner = 'player';
+    planet(state, 'c').ships = 40;
+    planet(state, 'd').ships = 40;
+    send(state, cfg, 'player', ['c'], 'd', 0.5);
+    send(state, cfg, 'enemy', ['d'], 'c', 0.5);
+    until(state, () => state.routeBattles.length > 0);
+    send(state, cfg, 'player', ['c'], 'd', 0.5);
+    send(state, cfg, 'enemy', ['d'], 'c', 0.5);
+    until(state, () => state.fleets.every((f) => f.battleId !== null), 200);
+    const battle = state.routeBattles[0];
+    expect(battle.sides.map((s) => s.fleetIds.length)).toEqual([2, 2]);
+  });
+
+  it('a tie destroys both sides', () => {
+    const state = line();
+    planet(state, 'c').owner = 'player';
+    planet(state, 'c').ships = 5;
+    planet(state, 'd').ships = 5;
+    send(state, cfg, 'player', ['c'], 'd', 1);
+    send(state, cfg, 'enemy', ['d'], 'c', 1);
+    until(state, () => state.fleets.length === 0, 400);
+    expect(state.fleets).toHaveLength(0);
+    expect(state.routeBattles).toHaveLength(0);
+    expect(state.lost).toEqual({ player: 5, enemy: 5 });
+  });
+
+  it('fleets in open space never meet', () => {
+    const state = line();
+    const a = fleet(60, 'player', 5, 'a', 'd', 0);
+    const b = fleet(61, 'enemy', 5, 'd', 'a', 0);
+    a.space = true;
+    b.space = true;
+    state.fleets.push(a, b);
+    until(state, () => state.fleets.length === 0, 400);
+    expect(state.lost).toEqual({ player: 0, enemy: 0 });
+  });
+
+  it('is deterministic', () => {
+    const run = () => {
+      const state = line();
+      planet(state, 'c').owner = 'player';
+      planet(state, 'c').ships = 17;
+      planet(state, 'd').ships = 13;
+      send(state, cfg, 'player', ['c'], 'd', 0.7);
+      send(state, cfg, 'enemy', ['d'], 'c', 0.9);
+      until(state, () => state.fleets.length === 0 && state.battles.length === 0);
+      return JSON.stringify(state);
+    };
+    expect(run()).toBe(run());
   });
 });

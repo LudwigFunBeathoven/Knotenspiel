@@ -1,0 +1,23 @@
+{
+  "settings": "Raumfaktor 0,4 · Produktion unter Belagerung: nein",
+  "setup": {
+    "size": "l",
+    "a": "normal",
+    "b": "normal",
+    "runs": 200,
+    "seed": 1,
+    "maxMinutes": 20
+  },
+  "games": 200,
+  "winRateA": 0.495,
+  "winRateB": 0.495,
+  "draws": 2,
+  "winRateSeatPlayer": 0.46,
+  "medianMinutes": 2.7270833333333333,
+  "p90Minutes": 5.49758333333333,
+  "overLimitShare": 0.01,
+  "capturesPerMinute": 19.719061635434386,
+  "leadChangesMean": 2.78,
+  "decisionPointMedian": 0.29281022753929153,
+  "rejected": 0
+}

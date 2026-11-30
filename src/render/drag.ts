@@ -74,10 +74,8 @@ export function drawDrag(
   }
 
   const sources = drag.sources.map((id) => findPlanet(state, id)).filter((p): p is NonNullable<typeof p> => !!p);
-  if (config.send.mode === 'charge') {
-    const pulse = fxEnabled ? stagePulse(drag, config, nowMs) : 0;
-    for (const src of sources) drawChargeRing(ctx, src.x, src.y, config.radiusBySize[src.size], src.owner, drag.share, pulse, fxEnabled, config);
-  }
+  const pulse = fxEnabled ? stagePulse(drag, config, nowMs) : 0;
+  for (const src of sources) drawChargeRing(ctx, src.x, src.y, config.radiusBySize[src.size], src.owner, drag.share, pulse, fxEnabled, config);
 
   // Count placement: above the charge ring while on the source, beside the target ring once
   // snapped to a target, otherwise next to the pointer. It never covers a planet's own number.

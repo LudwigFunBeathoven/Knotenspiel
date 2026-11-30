@@ -21,12 +21,13 @@ export function seriesTable(rows: readonly SeriesSummary[]): string {
   return [head, ...lines].join('\n');
 }
 
-export function seriesReport(s: SeriesSummary, date: string): string {
+export function seriesReport(s: SeriesSummary, date: string, settings = ''): string {
   return [
     `# Bot-Lauf ${SIZE[s.setup.size]}: ${pairing(s)}`,
     '',
     `Datum: ${date} · Startseed ${s.setup.seed} · ${s.games} Partien · Limit ${s.setup.maxMinutes} Minuten Spielzeit`,
     '',
+    ...(settings ? [settings, ''] : []),
     'A ist die erstgenannte Stufe. Die Startplätze wechseln je Partie; „Sieg Startplatz 1“ ist die Siegquote des ersten Startplatzes.',
     '',
     seriesTable([s]),

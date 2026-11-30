@@ -3,17 +3,15 @@ import { defaultConfig } from '../src/config';
 import { applyUrlParams } from '../src/ui/params';
 
 describe('applyUrlParams', () => {
-  it('reads send mode and fx switch', () => {
-    const c = applyUrlParams(defaultConfig, '?send=fixed&fx=0');
-    expect(c.send.mode).toBe('fixed');
-    expect(c.fx.enabled).toBe(false);
+  it('reads the fx switch', () => {
+    expect(applyUrlParams(defaultConfig, '?fx=0').fx.enabled).toBe(false);
+    expect(applyUrlParams(defaultConfig, '?fx=1').fx.enabled).toBe(true);
   });
 
-  it('ignores invalid values and leaves the default config untouched', () => {
-    const c = applyUrlParams(defaultConfig, '?send=wild&fx=maybe');
-    expect(c.send.mode).toBe(defaultConfig.send.mode);
-    expect(c.fx.enabled).toBe(true);
-    applyUrlParams(defaultConfig, '?send=fixed');
-    expect(defaultConfig.send.mode).toBe('charge');
+  it('ignores invalid values and the removed send parameter, and leaves the default config untouched', () => {
+    const c = applyUrlParams(defaultConfig, '?send=other&fx=maybe');
+    expect(c).toEqual(defaultConfig);
+    applyUrlParams(defaultConfig, '?fx=0');
+    expect(defaultConfig.fx.enabled).toBe(true);
   });
 });

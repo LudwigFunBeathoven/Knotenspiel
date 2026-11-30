@@ -52,46 +52,84 @@ export interface Plan {
   seconds: number;
 }
 
+interface Topology {
+  index: Map<string, number>;
+  /** Neighbour indices per planet. */
+  adjacency: number[][];
+  /** Centre distances between all planets (positions never change). */
+  length: Float64Array;
+}
+
+const topologyCache = new WeakMap<readonly Route[], Topology>();
+
+/** Index, adjacency and distances of a map; computed once per route list (REQ-N3.05: once per map). */
+export function topology(state: GameState): Topology {
+  let topo = topologyCache.get(state.routes);
+  if (topo) return topo;
+  const n = state.planets.length;
+  const index = new Map(state.planets.map((p, i) => [p.id, i]));
+  const adjacency: number[][] = state.planets.map(() => []);
+  for (const [a, b] of state.routes) {
+    const i = index.get(a)!;
+    const j = index.get(b)!;
+    adjacency[i].push(j);
+    adjacency[j].push(i);
+  }
+  const length = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) length[i * n + j] = dist(state.planets[i], state.planets[j]);
+  topo = { index, adjacency, length };
+  topologyCache.set(state.routes, topo);
+  return topo;
+}
+
 /**
  * Fastest way from `sourceId` to every planet for a fleet of `owner`: along routes, passing only
  * through own planets (no flying through foreign ones), or straight through open space (slow).
  */
 export function planFrom(state: GameState, config: GameConfig, owner: Owner, sourceId: string): Map<string, Plan> {
-  const source = findPlanet(state, sourceId);
   const plans = new Map<string, Plan>();
-  if (!source) return plans;
-  const time = new Map<string, number>([[sourceId, 0]]);
-  const prev = new Map<string, string>();
-  const done = new Set<string>();
+  const { index, adjacency, length } = topology(state);
+  const s = index.get(sourceId);
+  if (s === undefined) return plans;
+  const planets = state.planets;
+  const n = planets.length;
+  const base = config.fleetSpeed;
+  const own = base * config.routes.ownFactor;
+  const normal = base * config.routes.normalFactor;
+  const time = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const done = new Uint8Array(n);
+  time[s] = 0;
   for (;;) {
-    let current: string | null = null;
-    for (const [id, t] of time) if (!done.has(id) && (current === null || t < time.get(current)!)) current = id;
-    if (current === null) break;
-    done.add(current);
-    const node = findPlanet(state, current)!;
+    let u = -1;
+    for (let i = 0; i < n; i++) if (!done[i] && time[i] < Infinity && (u < 0 || time[i] < time[u])) u = i;
+    if (u < 0) break;
+    done[u] = 1;
     // Fleets continue only from the source or own planets; foreign planets end the flight.
-    if (current !== sourceId && node.owner !== owner) continue;
-    for (const nextId of neighbours(state, current)) {
-      if (done.has(nextId)) continue;
-      const next = findPlanet(state, nextId)!;
-      const t = time.get(current)! + dist(node, next) / legSpeed(config, owner, node, next, false);
-      if (t < (time.get(nextId) ?? Infinity)) {
-        time.set(nextId, t);
-        prev.set(nextId, current);
+    if (u !== s && planets[u].owner !== owner) continue;
+    const uOwn = planets[u].owner === owner;
+    for (const v of adjacency[u]) {
+      if (done[v]) continue;
+      const speed = uOwn && planets[v].owner === owner ? own : normal;
+      const t = time[u] + length[u * n + v] / speed;
+      if (t < time[v]) {
+        time[v] = t;
+        prev[v] = u;
       }
     }
   }
-  for (const target of state.planets) {
-    if (target.id === sourceId) continue;
-    const spaceTime = dist(source, target) / legSpeed(config, owner, source, target, true);
-    const routeTime = time.get(target.id) ?? Infinity;
-    if (spaceTime < routeTime) {
+  const spaceSpeed = base * config.routes.spaceFactor;
+  for (let t = 0; t < n; t++) {
+    if (t === s) continue;
+    const target = planets[t];
+    const spaceTime = length[s * n + t] / spaceSpeed;
+    if (spaceTime < time[t]) {
       plans.set(target.id, { waypoints: [target.id], space: true, seconds: spaceTime });
       continue;
     }
     const waypoints: string[] = [];
-    for (let id: string | undefined = target.id; id && id !== sourceId; id = prev.get(id)) waypoints.unshift(id);
-    plans.set(target.id, { waypoints, space: false, seconds: routeTime });
+    for (let i: number = t; i !== s && i >= 0; i = prev[i]) waypoints.unshift(planets[i].id);
+    plans.set(target.id, { waypoints, space: false, seconds: time[t] });
   }
   return plans;
 }

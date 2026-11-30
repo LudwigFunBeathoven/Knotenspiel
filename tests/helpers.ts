@@ -21,7 +21,7 @@ export function config(overrides: Partial<GameConfig> = {}): GameConfig {
     // Neutral route factors: rule tests see straight flights; tests/routes.test.ts covers routes.
     routes: { ownFactor: 1, normalFactor: 1, spaceFactor: 1 },
     charge: { min: 0.1, time: 1, marks: [0.25, 0.5, 0.75], detent: 0 },
-    battle: { baseRate: 2, perShip: 0.1 },
+    battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
     enemyProduces: true,
     ...overrides,
   };
@@ -38,7 +38,7 @@ export function seconds(s: number): number {
   return Math.round(s * defaultConfig.tickRate);
 }
 
-/** Player send command with the fixed share of part 1 by default. */
+/** Player send command; share 0.5 by default. */
 export function sendCmd(from: string, to: string, share = 0.5): Command {
   return { type: 'send', owner: 'player', sources: [from], target: to, share };
 }
