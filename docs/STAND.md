@@ -4,6 +4,8 @@ Branch `proto-0.3` · letztes Inkrement: **N3.5** · 144 Tests und Build grün; 
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
 
+Ergebnis Teil 3: `docs/ergebnis-n3.md`. Spieltest Mensch gegen Mittel: `docs/spieltest-n3.md` (offen).
+
 ## Inkremente Teil 3
 
 | Inkrement | Stand | Inhalt |
