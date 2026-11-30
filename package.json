@@ -1,0 +1,23 @@
+{
+  "name": "knotenspiel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "check": "npm test && npm run build",
+    "sim": "vite-node tools/sim.ts --",
+    "sim:ladder": "vite-node tools/sim.ts -- --ladder",
+    "sim:t2": "vite-node tools/sim.ts -- --t2",
+    "check:t2": "npm run check && npm run sim:t2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

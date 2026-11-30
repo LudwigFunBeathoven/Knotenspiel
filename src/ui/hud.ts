@@ -1,0 +1,169 @@
+import type { GameConfig } from '../config';
+import type { Match } from '../game/match';
+import type { Faction } from '../sim/types';
+import { drawHistory } from './end-chart';
+import { button, copyText, injectStyle } from './style';
+
+const FACTION_LABELS: Record<Faction, string> = { player: 'Du', enemy: 'Gegner' };
+
+export function formatDuration(seconds: number): string {
+  const total = Math.floor(seconds);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export interface GameInfo {
+  sizeLabel: string;
+  aiLabel: string | null;
+  /** Null on the practice map. */
+  seed: number | null;
+}
+
+export interface HudActions {
+  /** Same map, same difficulty. */
+  onRestart: () => void;
+  /** Same size and difficulty, new random seed. */
+  onNewMap: () => void;
+  onMenu: () => void;
+  onPause: () => void;
+  onResume: () => void;
+}
+
+/** In-game controls (restart, menu, seed) and the end screen. */
+export class Hud {
+  private readonly controls: HTMLDivElement;
+  private readonly seedChip: HTMLButtonElement;
+  private readonly overlay: HTMLDivElement;
+  private readonly pauseOverlay: HTMLDivElement;
+  private readonly title: HTMLHeadingElement;
+  private readonly details: HTMLParagraphElement;
+  private readonly stats: HTMLTableElement;
+  private readonly chart: HTMLCanvasElement;
+  private info: GameInfo = { sizeLabel: '', aiLabel: null, seed: null };
+
+  constructor(
+    root: HTMLElement,
+    private readonly config: GameConfig,
+    actions: HudActions,
+  ) {
+    injectStyle();
+    this.controls = document.createElement('div');
+    this.controls.className = 'kn-corner kn-top-right';
+    this.controls.append(
+      button('Pause', actions.onPause),
+      button('Neu starten', actions.onRestart),
+      button('Menü', actions.onMenu),
+    );
+
+    this.pauseOverlay = document.createElement('div');
+    this.pauseOverlay.className = 'kn-overlay';
+    this.pauseOverlay.hidden = true;
+    const pausePanel = document.createElement('div');
+    pausePanel.className = 'kn-panel';
+    const pauseTitle = document.createElement('h1');
+    pauseTitle.textContent = 'Pause';
+    const pauseRow = document.createElement('div');
+    pauseRow.className = 'kn-actions';
+    pauseRow.append(button('Fortsetzen', actions.onResume, 'kn-button primary'));
+    pausePanel.append(pauseTitle, pauseRow);
+    this.pauseOverlay.append(pausePanel);
+
+    this.seedChip = document.createElement('button');
+    this.seedChip.type = 'button';
+    this.seedChip.className = 'kn-chip kn-corner kn-bottom-left';
+    this.seedChip.title = 'Seed kopieren';
+    this.seedChip.addEventListener('click', () => this.copySeed(this.seedChip));
+
+    this.overlay = document.createElement('div');
+    this.overlay.className = 'kn-overlay';
+    this.overlay.hidden = true;
+    const panel = document.createElement('div');
+    panel.className = 'kn-panel';
+    this.title = document.createElement('h1');
+    this.details = document.createElement('p');
+    this.details.className = 'sub';
+    const row = document.createElement('div');
+    row.className = 'kn-actions';
+    row.append(
+      button('Gleiche Karte', actions.onRestart, 'kn-button primary'),
+      button('Neue Karte', actions.onNewMap),
+      button('Startbildschirm', actions.onMenu),
+    );
+    this.stats = document.createElement('table');
+    this.stats.className = 'kn-stats';
+    this.chart = document.createElement('canvas');
+    this.chart.className = 'kn-chart';
+    this.chart.setAttribute('aria-label', 'Verlauf der Gesamtschiffe je Fraktion');
+    panel.append(this.title, this.details, this.stats, this.chart, row);
+    this.overlay.append(panel);
+
+    root.append(this.controls, this.seedChip, this.overlay, this.pauseOverlay);
+    this.setVisible(false);
+  }
+
+  setGame(info: GameInfo): void {
+    this.info = info;
+    this.seedChip.hidden = info.seed === null;
+    this.seedChip.textContent = `Seed ${info.seed ?? ''}`;
+    this.overlay.hidden = true;
+  }
+
+  setPaused(paused: boolean): void {
+    this.pauseOverlay.hidden = !paused;
+    this.controls.hidden = paused;
+  }
+
+  /** Shows or hides the in-game controls (hidden while the start screen is open). */
+  setVisible(visible: boolean): void {
+    this.controls.hidden = !visible;
+    this.seedChip.hidden = !visible || this.info.seed === null;
+    if (!visible) {
+      this.overlay.hidden = true;
+      this.pauseOverlay.hidden = true;
+    }
+  }
+
+  update(match: Match): void {
+    const { state } = match;
+    const ended = state.status !== 'playing' && state.endTick !== null;
+    if (!ended) {
+      this.overlay.hidden = true;
+      return;
+    }
+    if (!this.overlay.hidden) return;
+    this.title.textContent = state.winner === 'player' ? 'Sieg' : state.winner === null ? 'Unentschieden' : 'Niederlage';
+    this.title.dataset.result = state.winner === 'player' ? 'win' : 'loss';
+    const parts = [
+      `Dauer ${formatDuration(state.endTick! / this.config.tickRate)}`,
+      this.info.sizeLabel,
+      ...(this.info.aiLabel ? [this.info.aiLabel] : []),
+      ...(this.info.seed !== null ? [`Seed ${this.info.seed}`] : []),
+    ];
+    this.details.textContent = parts.join(' · ');
+    this.renderStats(match);
+    this.overlay.hidden = false;
+    drawHistory(this.chart, match.history, state.factions);
+  }
+
+  private renderStats(match: Match): void {
+    const { state } = match;
+    const rows: [string, (f: Faction) => number][] = [
+      ['Produziert', (f) => state.produced[f]],
+      ['Verloren', (f) => state.lost[f]],
+      ['Höchste Planetenzahl', (f) => match.maxPlanets[f]],
+    ];
+    const head = `<tr><th></th>${state.factions.map((f) => `<th class="f-${f}">${FACTION_LABELS[f]}</th>`).join('')}</tr>`;
+    const body = rows.map(([label, value]) => `<tr><td>${label}</td>${state.factions.map((f) => `<td>${value(f)}</td>`).join('')}</tr>`);
+    this.stats.innerHTML = head + body.join('');
+  }
+
+  private async copySeed(target: HTMLElement): Promise<void> {
+    if (this.info.seed === null) return;
+    const ok = await copyText(String(this.info.seed));
+    target.textContent = ok ? 'Seed kopiert' : `Seed ${this.info.seed}`;
+    window.setTimeout(() => {
+      target.textContent = `Seed ${this.info.seed}`;
+    }, 1200);
+  }
+}
