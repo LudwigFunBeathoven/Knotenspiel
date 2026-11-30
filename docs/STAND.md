@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.3` · letztes Inkrement: **N3.4** · T3: 141 Tests, Build, vollständige KI-Leiter bei Raumfaktor 0,2 erfüllt (`docs/sim/n3-nachher/raum-0.2/`)
+Branch `proto-0.3` · letztes Inkrement: **N3.5** · 144 Tests und Build grün; T3 aus N3.4: 141 Tests, Build, vollständige KI-Leiter bei Raumfaktor 0,2 erfüllt (`docs/sim/n3-nachher/raum-0.2/`)
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
 
@@ -12,7 +12,7 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | N3.2 | fertig | KI-Lagebild, Zeitleiste, neue Kennzahlen, Debug-Ansicht, Vorher-Messung |
 | N3.3 | fertig | Umverteilung an die Front, Angriffe und Verteidigung über Routen, Bedrohungen aus der Zeitleiste |
 | N3.4 | fertig | Raumfaktor 0,2 als Standard, Leiter (T3) erfüllt, Partiedauer über der Untergrenze, Spieltestbogen `docs/spieltest-n3.md` |
-| N3.5 | offen | Spielgeschwindigkeit, Hinweis Übungskarte |
+| N3.5 | fertig | Spielgeschwindigkeit 1× und 2×, Hinweis auf der Übungskarte |
 
 ## Anforderungen Teil 3
 
@@ -31,7 +31,8 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | N3.08 Angriffe und Verteidigung über Routen | umgesetzt | `network.test.ts` |
 | N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll < 180 s verfehlt) | KI-Leiter, `ai.test.ts` |
 | N3.10 Partiedauer | Untergrenze im Bot-Lauf erfüllt; Spieltest offen | KI-Leiter, `docs/spieltest-n3.md` |
-| N3.13, N3.15 | offen | – |
+| N3.13 Spielgeschwindigkeit | umgesetzt (`src/game/clock.ts`) | `clock.test.ts` |
+| N3.15 Hinweis Übungskarte | umgesetzt (10 s am unteren Rand) | – |
 
 ## Umsetzungsdetails N3.1
 
@@ -56,6 +57,11 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 - Gefechts- und Produktionsschritt sind dafür als reine Funktionen aus der Simulation herausgezogen; die Simulation nutzt dieselben.
 - Kennzahlen (REQ-N3.11) in `src/game/match.ts` und `series.ts`; im Bericht je Seite A / B: Sendungen und Schiffe durch den freien Raum, Anteil der Planetenschiffe auf Frontplaneten (sekündlich gemittelt), verfallene Produktion; je Partie: Gefechte auf Routen und Besitzwechsel an Engpässen pro Minute.
 - Der 2-ms-Test misst jetzt das 95. Perzentil von 60 Entscheidungen; das Maximum schwankte unter Last paralleler Testprozesse.
+
+## Umsetzungsdetails N3.5
+
+- Spielgeschwindigkeit: Schaltflächen 1× und 2× neben der Pause; `GameClock` rechnet bei 2× doppelt so viele Ticks je Echtzeitsekunde. Die Ladezeit der Sendegeste bleibt Echtzeit; Endbildschirm und Spieltest messen Spielzeit (Ticks).
+- Übungskarte: Beim Start erscheint 10 s lang „Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.“
 
 ## Umsetzungsdetails N3.4
 

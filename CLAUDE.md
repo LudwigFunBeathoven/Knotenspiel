@@ -22,9 +22,9 @@ Verbindliche Anforderungen: `docs/anforderungen-n3.md` (Teil 3, aktuell). Frühe
 - `src/ui` – DOM-Overlay (Schaltflächen, Siegbildschirm).
 - `src/data` – Übungskarte als JSON. Karten werden beim Laden geprüft (`src/sim/map.ts`).
 - `src/gen` – Kartengenerator (Pipeline: Sektor platzieren → drehen → Werte → Prüfung).
-- `src/ai` – Gegner-KI; Flugzeiten nur über `paths.ts`.
+- `src/ai` – Gegner-KI; Flugzeiten nur über `paths.ts`. Lagebild `situation.ts` (Engpasswert je Karte, Front/Hinterland je Entscheidung), Zeitleiste `forecast.ts` (nutzt `siegeTick`/`productionTick` der Simulation), Umverteilung `redistribute.ts`, Netzhilfen `network.ts`.
 - Routen: `src/sim/routes.ts` – Routennetz (Gabriel-Graph), Topologie je Karte, Wegplanung, Tempo je Abschnitt (`config.routes`); `src/sim/route-battle.ts` – Gefechte auf Routen (Blockade, Anschluss).
-- `src/game` – Spielverwaltung (Simulation + KI + Statistik) für Browser und Bot-Runner.
+- `src/game` – Spielverwaltung (Simulation + KI + Statistik) für Browser und Bot-Runner; `clock.ts` Spielgeschwindigkeit.
 - `tools/` – Bot-Runner (`vite-node`).
 - `src/config.ts` – alle Spielwerte. Simulationsfunktionen bekommen die Konfiguration als Parameter.
 - `src/main.ts` – Verdrahtung und Hauptschleife.
