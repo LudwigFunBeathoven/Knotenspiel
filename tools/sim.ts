@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { defaultConfig, type AiLevel, type MapSize } from '../src/config';
 import type { Controller } from '../src/game/match';
 import { runSeries, type SeriesSummary } from '../src/game/series';
-import { LEVEL, SIZE, seriesReport, seriesTable } from './report';
+import { LEVEL, SIZE, seriesReport, seriesTable, terrainTable } from './report';
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -87,6 +87,10 @@ function ladder(): void {
     '',
     seriesTable([...pairs.map((p) => p.s), ...balance, ...passive]),
     '',
+    '## Geländekennzahlen',
+    '',
+    terrainTable([...pairs.map((p) => p.s), ...balance, ...passive]),
+    '',
     'Führungswechsel und Entscheidungszeitpunkt messen den Schneeball (Gesamtschiffe, über 10 s geglättet). Sie sind Beobachtungswerte ohne Zielwert.',
     '',
   ].join('\n');
@@ -98,6 +102,7 @@ if (flag('ladder')) {
 } else if (flag('t2')) {
   const rows = SIZES.map((size) => series(size, 'normal', 'normal', 20));
   console.log(seriesTable(rows));
+  console.log(terrainTable(rows));
   const bad = rows.reduce((s, r) => s + r.rejected, 0);
   if (bad > 0) {
     console.error(`${bad} ungültige KI-Befehle`);

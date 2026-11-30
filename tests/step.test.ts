@@ -29,7 +29,7 @@ describe('step', () => {
     planet(state, 'home').ships = 20;
     step(state, cfg, [sendCmd('home', 'neutral-a')]);
     expect(state.events).toEqual([
-      { type: 'launch', fleetId: 1, owner: 'player', sourceId: 'home', targetId: 'neutral-a', ships: 10 },
+      { type: 'launch', fleetId: 1, owner: 'player', sourceId: 'home', targetId: 'neutral-a', ships: 10, space: false },
     ]);
     let arrival = state.events.find((e) => e.type === 'arrival');
     for (let i = 0; i < 100 && !arrival; i++) {

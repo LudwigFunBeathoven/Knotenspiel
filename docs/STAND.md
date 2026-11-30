@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.3` · letztes Inkrement: **N3.1** · T2 grün (123 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.3` · letztes Inkrement: **N3.2** · T2 grün (135 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
 
@@ -9,7 +9,7 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
 | N3.1 | fertig | Routen als Standard, Gefechte über Zeit auf Routen, Produktion unter Belagerung, Raumfaktor wählbar (`--space`), Vergleichsmodus `fixed` entfernt, Messlauf zur Belagerung |
-| N3.2 | offen | KI-Lagebild, Zeitleiste, neue Kennzahlen, Debug-Ansicht |
+| N3.2 | fertig | KI-Lagebild, Zeitleiste, neue Kennzahlen, Debug-Ansicht, Vorher-Messung |
 | N3.3 | offen | Umverteilung an die Front, Angriffe und Verteidigung über Routen |
 | N3.4 | offen | Raumfaktor festlegen, Leiter (T3), Partiedauer, Spieltestbogen |
 | N3.5 | offen | Spielgeschwindigkeit, Hinweis Übungskarte |
@@ -23,7 +23,11 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | N3.03 Gefecht über Zeit auf Routen | umgesetzt | `routes.test.ts` (Gegenverkehr, Einholen, Blockade, Anschluss, Fortsetzen, Gleichstand, freier Raum, Determinismus) |
 | N3.04 Produktion unter Belagerung | umgesetzt (`battle.siegeProduction`) | `battle.test.ts`; Messlauf unten |
 | N3.14 `fixed` entfernt | umgesetzt | `params.test.ts`, `gesture.test.ts` |
-| N3.05 – N3.13, N3.15 | offen | – |
+| N3.05 KI-Lagebild | Modell umgesetzt (`src/ai/situation.ts`); Nutzung in der Zielbewertung folgt mit N3.3 | `situation.test.ts` |
+| N3.06 Zeitleiste | Modell umgesetzt (`src/ai/forecast.ts`); Nutzung folgt mit N3.3 | `forecast.test.ts` |
+| N3.11 Kennzahlen | umgesetzt (Bot-Bericht, Abschnitt Geländekennzahlen) | `series.test.ts` |
+| N3.12 Debug-Ansicht | umgesetzt (Engpassring, Front, Umverteilungspfeile) | – |
+| N3.07 – N3.10, N3.13, N3.15 | offen | – |
 
 ## Umsetzungsdetails N3.1
 
@@ -40,6 +44,30 @@ Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch 
 | Führungswechsel je Partie | 1,6 / 2,1 / 2,8 | 1,7 / 2,5 / 4,0 |
 | Entscheidung bei | 52 / 40 / 29 % | 50 / 35 / 37 % |
 | Über 20 min | 0 / 0 / 1 % | 0 / 0 / 2 % |
+
+## Umsetzungsdetails N3.2
+
+- Lagebild (`src/ai/situation.ts`): je Karte einmal Routendistanzen und Engpasswert (Betweenness nach Brandes auf dem gewichteten Routengraph, Anteil der kürzesten Wege aller Planetenpaare durch den Planeten); oberstes Fünftel = Engpässe. Je Entscheidung Front (Route zu einem fremden Planeten, auch neutral, Entscheidung E16, oder gegnerische Planeten innerhalb von 4 s Routenflug bzw. anfliegende Flotten), Hinterland, Bedarf je Frontplanet und die Zahl eigener Teilnetze, die ein Ziel verbindet.
+- Zeitleiste (`src/ai/forecast.ts`): je Planet Tick für Tick mit denselben Funktionen wie die Simulation (`siegeTick`, `productionTick`); Ankünfte aus der exakten Restflugzeit je Abschnitt. Überschuss = kleinster Bestand im Horizont, 0 wenn der Planet fällt. Flotten in Routengefechten bleiben außen vor.
+- Gefechts- und Produktionsschritt sind dafür als reine Funktionen aus der Simulation herausgezogen; die Simulation nutzt dieselben.
+- Kennzahlen (REQ-N3.11) in `src/game/match.ts` und `series.ts`; im Bericht je Seite A / B: Sendungen und Schiffe durch den freien Raum, Anteil der Planetenschiffe auf Frontplaneten (sekündlich gemittelt), verfallene Produktion; je Partie: Gefechte auf Routen und Besitzwechsel an Engpässen pro Minute.
+- Der 2-ms-Test misst jetzt das 95. Perzentil von 60 Entscheidungen; das Maximum schwankte unter Last paralleler Testprozesse.
+
+## Vorher-Messung (Stand N3.2, KI noch ohne Geländewissen)
+
+Vollständige Leiter je Raumfaktor: `docs/sim/n3-vorher/raum-0.4/`, `docs/sim/n3-vorher/raum-0.2/`.
+
+| Ziel (Klein / Mittel / Groß) | Raum 0,4 | Raum 0,2 |
+| --- | --- | --- |
+| Schwer – Leicht (≥ 80 %) | 76 / 87 / 99 % | 78 / 80 / 68 % |
+| Mittel – Leicht (≥ 65 %) | 92 / 99 / 99 % | 95 / 96 / 100 % |
+| Schwer – Mittel (≥ 60 %) | 54 / 68 / 56 % | 47 / 41 / 18 % |
+| Median Mittel – Mittel | 1,5 / 2,7 / 5,8 min | 1,7 / 3,6 / 6,4 min |
+| Rechenzeit der Leiter | 149 s | 160 s |
+
+- Sendungen durch den freien Raum (Schwer / Leicht, Raum 0,4): 29 / 44 %, 46 / 56 %, 47 / 66 %.
+- Anteil der Schiffe auf Frontplaneten liegt bei allen Stufen zwischen 63 und 98 %, bei Leicht am höchsten. Mit der Frontdefinition E16 (neutrale Nachbarn zählen) ist fast jeder Planet Front; die Kennzahl unterscheidet wenig.
+- Verfallene Produktion Mittel – Mittel, Groß: 30 % (Raum 0,4).
 
 ## Hinweise
 

@@ -19,6 +19,7 @@ export function createGame(map: MapDef): GameState {
     endTick: null,
     produced: { player: 0, enemy: 0 },
     lost: { player: 0, enemy: 0 },
+    wasted: { player: 0, enemy: 0 },
     events: [],
   };
 }

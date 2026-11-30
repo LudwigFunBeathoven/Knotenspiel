@@ -93,7 +93,7 @@ export type Faction = Exclude<Owner, 'neutral'>;
 
 /** What happened during the last tick; consumed by the renderer for effects. */
 export type SimEvent =
-  | { type: 'launch'; fleetId: number; owner: Owner; sourceId: string; targetId: string; ships: number }
+  | { type: 'launch'; fleetId: number; owner: Owner; sourceId: string; targetId: string; ships: number; space: boolean }
   | { type: 'arrival'; planetId: string; owner: Owner; outcome: 'reinforce' | 'engage' }
   | { type: 'battle-loss'; planetId: string; losses: number }
   | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner }
@@ -120,6 +120,8 @@ export interface GameState {
   /** Ships produced and lost per faction since the start. */
   produced: Record<Faction, number>;
   lost: Record<Faction, number>;
+  /** Production lost because planets were full, in ships (REQ-N3.11). */
+  wasted: Record<Faction, number>;
   /** Events of the most recent tick. Cleared at the start of each tick. */
   events: SimEvent[];
 }

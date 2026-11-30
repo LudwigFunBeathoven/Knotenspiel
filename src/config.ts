@@ -107,6 +107,8 @@ export interface GameConfig {
     evacuateLead: number;
     /** Share of a hostile garrison assumed to strike (see strikePotential). */
     threatShare: number;
+    /** Hostile planets within this many seconds of route flight (normal speed) make an own planet front. */
+    frontReach: number;
     /** Smallest attack fleet; avoids trickling single ships into battles. */
     minSend: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
@@ -179,6 +181,7 @@ export const defaultConfig: GameConfig = {
     opportunityTime: 10,
     evacuateLead: 2,
     threatShare: 0.8,
+    frontReach: 4,
     minSend: 3,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,

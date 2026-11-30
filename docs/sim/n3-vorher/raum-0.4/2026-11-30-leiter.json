@@ -1,0 +1,852 @@
+{
+  "date": "2026-11-30",
+  "seed": 1,
+  "runs": 100,
+  "seconds": 149,
+  "pairs": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.76,
+      "winRateB": 0.24,
+      "draws": 0,
+      "winRateSeatPlayer": 0.46,
+      "medianMinutes": 1.6716666666666666,
+      "p90Minutes": 2.6296666666666675,
+      "overLimitShare": 0,
+      "capturesPerMinute": 8.82540162197612,
+      "leadChangesMean": 1.69,
+      "decisionPointMedian": 0.387719298245614,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.29123806578556805,
+        0.4380496389958952
+      ],
+      "spaceShipShare": [
+        0.2895876039342964,
+        0.41284503221361324
+      ],
+      "frontShare": [
+        0.9281969169947321,
+        0.9604673457848395
+      ],
+      "wastedShare": [
+        0.023438987865670308,
+        0.020290470982970304
+      ],
+      "routeBattlesPerMinute": 0.25900747502538046,
+      "chokeCapturesPerMinute": 2.227920019737507
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.92,
+      "winRateB": 0.08,
+      "draws": 0,
+      "winRateSeatPlayer": 0.52,
+      "medianMinutes": 1.4845833333333334,
+      "p90Minutes": 2.1625,
+      "overLimitShare": 0,
+      "capturesPerMinute": 8.907820033333065,
+      "leadChangesMean": 2.39,
+      "decisionPointMedian": 0.5392002793783831,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.25422857968049617,
+        0.3929898393772065
+      ],
+      "spaceShipShare": [
+        0.26779554259185434,
+        0.36550522025924986
+      ],
+      "frontShare": [
+        0.8614050989206831,
+        0.9681453127749157
+      ],
+      "wastedShare": [
+        0.0036475377980425133,
+        0.019728166729659574
+      ],
+      "routeBattlesPerMinute": 0.4803322164991917,
+      "chokeCapturesPerMinute": 2.389572829675325
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "normal",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.54,
+      "winRateB": 0.46,
+      "draws": 0,
+      "winRateSeatPlayer": 0.42,
+      "medianMinutes": 1.3229166666666665,
+      "p90Minutes": 1.7192500000000002,
+      "overLimitShare": 0,
+      "capturesPerMinute": 10.360323983842118,
+      "leadChangesMean": 1.58,
+      "decisionPointMedian": 0.47310584152689417,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.3076711671318422,
+        0.35650675699726153
+      ],
+      "spaceShipShare": [
+        0.295604168538966,
+        0.335723302012228
+      ],
+      "frontShare": [
+        0.945765745707546,
+        0.9358542534470857
+      ],
+      "wastedShare": [
+        0.007424278096202913,
+        0.002647289239183638
+      ],
+      "routeBattlesPerMinute": 0.27363576695182645,
+      "chokeCapturesPerMinute": 2.9027674832981414
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.87,
+      "winRateB": 0.13,
+      "draws": 0,
+      "winRateSeatPlayer": 0.47,
+      "medianMinutes": 2.0149999999999997,
+      "p90Minutes": 2.8421666666666696,
+      "overLimitShare": 0,
+      "capturesPerMinute": 12.462201154094723,
+      "leadChangesMean": 1.84,
+      "decisionPointMedian": 0.25315904139433554,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.46173156731538695,
+        0.5636492757172998
+      ],
+      "spaceShipShare": [
+        0.44930814768952104,
+        0.5495779720637962
+      ],
+      "frontShare": [
+        0.9082188778797744,
+        0.9644877620368695
+      ],
+      "wastedShare": [
+        0.032879953269462144,
+        0.05552369428286925
+      ],
+      "routeBattlesPerMinute": 0.08835435810769413,
+      "chokeCapturesPerMinute": 3.560352232165556
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.99,
+      "winRateB": 0.01,
+      "draws": 0,
+      "winRateSeatPlayer": 0.49,
+      "medianMinutes": 2.245416666666667,
+      "p90Minutes": 3.6510000000000016,
+      "overLimitShare": 0,
+      "capturesPerMinute": 11.24432089687289,
+      "leadChangesMean": 3.06,
+      "decisionPointMedian": 0.4258234729772945,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.35052242511744913,
+        0.44751995570389425
+      ],
+      "spaceShipShare": [
+        0.33460975607138843,
+        0.4059363150595109
+      ],
+      "frontShare": [
+        0.7721025614658835,
+        0.9603967042130076
+      ],
+      "wastedShare": [
+        0.0918147261946121,
+        0.06717437877788864
+      ],
+      "routeBattlesPerMinute": 0.36541907173978805,
+      "chokeCapturesPerMinute": 3.3252855796338734
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "normal",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.68,
+      "winRateB": 0.32,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.6295833333333332,
+      "p90Minutes": 2.0109166666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 14.176546092485266,
+      "leadChangesMean": 1.57,
+      "decisionPointMedian": 0.2899038461538461,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.5241960259047914,
+        0.5312848656898228
+      ],
+      "spaceShipShare": [
+        0.5090357938707444,
+        0.5313894932115101
+      ],
+      "frontShare": [
+        0.951421624443229,
+        0.9399986435907997
+      ],
+      "wastedShare": [
+        0.005495249123436201,
+        0.007236887699465837
+      ],
+      "routeBattlesPerMinute": 0.03691268593663688,
+      "chokeCapturesPerMinute": 4.06339481226435
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.99,
+      "winRateB": 0.01,
+      "draws": 0,
+      "winRateSeatPlayer": 0.49,
+      "medianMinutes": 2.595833333333333,
+      "p90Minutes": 3.6233333333333335,
+      "overLimitShare": 0,
+      "capturesPerMinute": 17.43638563765691,
+      "leadChangesMean": 2.4,
+      "decisionPointMedian": 0.3161494775815004,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.47064122117470963,
+        0.6647050887376957
+      ],
+      "spaceShipShare": [
+        0.4142791825880559,
+        0.6616607590283243
+      ],
+      "frontShare": [
+        0.8921602525921232,
+        0.9750323796839518
+      ],
+      "wastedShare": [
+        0.1020330850890894,
+        0.06954722565959998
+      ],
+      "routeBattlesPerMinute": 0.024672360396257573,
+      "chokeCapturesPerMinute": 3.911095303923178
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.99,
+      "winRateB": 0.01,
+      "draws": 0,
+      "winRateSeatPlayer": 0.49,
+      "medianMinutes": 3.51625,
+      "p90Minutes": 5.300916666666668,
+      "overLimitShare": 0,
+      "capturesPerMinute": 14.497136150850242,
+      "leadChangesMean": 3.27,
+      "decisionPointMedian": 0.3034991482644912,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.35109706509896504,
+        0.48777082719495923
+      ],
+      "spaceShipShare": [
+        0.2989487386254266,
+        0.4695099456031957
+      ],
+      "frontShare": [
+        0.7257139372951252,
+        0.9552528711698324
+      ],
+      "wastedShare": [
+        0.3444911972351278,
+        0.18904620174224848
+      ],
+      "routeBattlesPerMinute": 0.21453929987908701,
+      "chokeCapturesPerMinute": 3.400413722331403
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "normal",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 0.56,
+      "winRateB": 0.44,
+      "draws": 0,
+      "winRateSeatPlayer": 0.6,
+      "medianMinutes": 2.4229166666666666,
+      "p90Minutes": 3.7430000000000003,
+      "overLimitShare": 0,
+      "capturesPerMinute": 17.68973091002154,
+      "leadChangesMean": 2.26,
+      "decisionPointMedian": 0.291701181162755,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.5741336770386734,
+        0.5359521498740378
+      ],
+      "spaceShipShare": [
+        0.5152350997360748,
+        0.5100066651669226
+      ],
+      "frontShare": [
+        0.9571112383897771,
+        0.9163133346462451
+      ],
+      "wastedShare": [
+        0.05649257131207525,
+        0.09164012945196078
+      ],
+      "routeBattlesPerMinute": 0.11339390722857327,
+      "chokeCapturesPerMinute": 4.307267907832905
+    }
+  ],
+  "balance": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 200,
+      "winRateA": 0.505,
+      "winRateB": 0.495,
+      "draws": 0,
+      "winRateSeatPlayer": 0.525,
+      "medianMinutes": 1.5370833333333334,
+      "p90Minutes": 2.399,
+      "overLimitShare": 0,
+      "capturesPerMinute": 9.022822610140093,
+      "leadChangesMean": 1.73,
+      "decisionPointMedian": 0.49809160305343514,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.24093707748089316,
+        0.24336156963110706
+      ],
+      "spaceShipShare": [
+        0.2502777670754525,
+        0.25800238085429344
+      ],
+      "frontShare": [
+        0.9166418983451032,
+        0.9203072212650418
+      ],
+      "wastedShare": [
+        0.004120935012631145,
+        0.005372625565939961
+      ],
+      "routeBattlesPerMinute": 1.350908955048305,
+      "chokeCapturesPerMinute": 2.5694495241757216
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 200,
+      "winRateA": 0.53,
+      "winRateB": 0.47,
+      "draws": 0,
+      "winRateSeatPlayer": 0.51,
+      "medianMinutes": 2.6795833333333334,
+      "p90Minutes": 4.319666666666666,
+      "overLimitShare": 0,
+      "capturesPerMinute": 10.556321690766609,
+      "leadChangesMean": 2.525,
+      "decisionPointMedian": 0.345228242185013,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.35923730844966967,
+        0.36681804021170245
+      ],
+      "spaceShipShare": [
+        0.35886167878617425,
+        0.3716388270172885
+      ],
+      "frontShare": [
+        0.8608181941717282,
+        0.8732802289138323
+      ],
+      "wastedShare": [
+        0.0606606462942555,
+        0.06300668256235491
+      ],
+      "routeBattlesPerMinute": 0.7753147211170764,
+      "chokeCapturesPerMinute": 3.096179060802046
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 200,
+      "winRateA": 0.505,
+      "winRateB": 0.475,
+      "draws": 4,
+      "winRateSeatPlayer": 0.49,
+      "medianMinutes": 5.808333333333334,
+      "p90Minutes": 10.548333333333332,
+      "overLimitShare": 0.02,
+      "capturesPerMinute": 12.251465607025931,
+      "leadChangesMean": 4.01,
+      "decisionPointMedian": 0.370422149122807,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.28302995078510806,
+        0.28811040737305155
+      ],
+      "spaceShipShare": [
+        0.27766859690539536,
+        0.27915435035229796
+      ],
+      "frontShare": [
+        0.7891734526882539,
+        0.7925581108099312
+      ],
+      "wastedShare": [
+        0.2981072138408215,
+        0.29136495473222124
+      ],
+      "routeBattlesPerMinute": 1.2256482594109075,
+      "chokeCapturesPerMinute": 3.2351867305821185
+    }
+  ],
+  "passive": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "easy",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.59,
+      "p90Minutes": 1.8390833333333334,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.975083270823322,
+      "leadChangesMean": 1,
+      "decisionPointMedian": 0.3091846298031865,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.2313108176223501,
+        0
+      ],
+      "spaceShipShare": [
+        0.19687741957325122,
+        0
+      ],
+      "frontShare": [
+        0.7969422464823065,
+        1
+      ],
+      "wastedShare": [
+        0.0721797389259852,
+        0.6191783767318374
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.259855623304371
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.4175,
+      "p90Minutes": 1.5830000000000002,
+      "overLimitShare": 0,
+      "capturesPerMinute": 5.719560213073395,
+      "leadChangesMean": 1,
+      "decisionPointMedian": 0.3178023161863722,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.1579071916231164,
+        0
+      ],
+      "spaceShipShare": [
+        0.16299305841445744,
+        0
+      ],
+      "frontShare": [
+        0.79042646473331,
+        1
+      ],
+      "wastedShare": [
+        0.030814980985415644,
+        0.5981039624588003
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.4511167160172393
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.7537500000000001,
+      "p90Minutes": 1.9784166666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.2057366322626635,
+      "leadChangesMean": 1.11,
+      "decisionPointMedian": 0.3153153153153153,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.21853280011444423,
+        0
+      ],
+      "spaceShipShare": [
+        0.23205878096040228,
+        0
+      ],
+      "frontShare": [
+        0.8564394000151948,
+        1
+      ],
+      "wastedShare": [
+        0.039596423775762744,
+        0.6215137920277554
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.0980537411735432
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "easy",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.1070833333333336,
+      "p90Minutes": 2.396916666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 7.624390682768568,
+      "leadChangesMean": 1,
+      "decisionPointMedian": 0.23077955546010953,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.3568184778343142,
+        0
+      ],
+      "spaceShipShare": [
+        0.3037001024012045,
+        0
+      ],
+      "frontShare": [
+        0.8099891718873122,
+        1
+      ],
+      "wastedShare": [
+        0.16134666422061056,
+        0.7029749245782161
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 2.036582329607822
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.7233333333333334,
+      "p90Minutes": 1.941,
+      "overLimitShare": 0,
+      "capturesPerMinute": 9.852904501932962,
+      "leadChangesMean": 1.02,
+      "decisionPointMedian": 0.25890625,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.3134084386767718,
+        0
+      ],
+      "spaceShipShare": [
+        0.3213353585428608,
+        0
+      ],
+      "frontShare": [
+        0.8303523048893169,
+        1
+      ],
+      "wastedShare": [
+        0.02073181539044254,
+        0.6359358757902813
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 2.8012548903482184
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.0808333333333335,
+      "p90Minutes": 2.339833333333333,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.48579971827534,
+      "leadChangesMean": 1,
+      "decisionPointMedian": 0.21119281045751634,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.42699448896141845,
+        0
+      ],
+      "spaceShipShare": [
+        0.44201644335305607,
+        0
+      ],
+      "frontShare": [
+        0.9382355365005128,
+        1
+      ],
+      "wastedShare": [
+        0.058453027997427166,
+        0.6855198921926049
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.7137791937545552
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "easy",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.9070833333333335,
+      "p90Minutes": 3.2912500000000002,
+      "overLimitShare": 0,
+      "capturesPerMinute": 10.054671296307607,
+      "leadChangesMean": 1,
+      "decisionPointMedian": 0.1675534172916372,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.3758298982389759,
+        0
+      ],
+      "spaceShipShare": [
+        0.30997222380904016,
+        0
+      ],
+      "frontShare": [
+        0.8422161468872292,
+        1
+      ],
+      "wastedShare": [
+        0.3418479288210664,
+        0.790474254817384
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 2.1751665351694878
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.21875,
+      "p90Minutes": 2.4075833333333336,
+      "overLimitShare": 0,
+      "capturesPerMinute": 14.01081720920466,
+      "leadChangesMean": 1.02,
+      "decisionPointMedian": 0.20069444444444445,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.3606991832956649,
+        0
+      ],
+      "spaceShipShare": [
+        0.28407148159388673,
+        0
+      ],
+      "frontShare": [
+        0.8269653910667187,
+        1
+      ],
+      "wastedShare": [
+        0.1207638235733009,
+        0.732306210210701
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 3.1175945974708292
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.3200000000000003,
+      "p90Minutes": 2.589666666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 9.120284686804311,
+      "leadChangesMean": 1.01,
+      "decisionPointMedian": 0.1841956460277071,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.5338399441190897,
+        0
+      ],
+      "spaceShipShare": [
+        0.5346388092687191,
+        0
+      ],
+      "frontShare": [
+        0.9512823633781388,
+        1
+      ],
+      "wastedShare": [
+        0.051720058595019595,
+        0.6999724232318063
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 2.0020139926386338
+    }
+  ]
+}

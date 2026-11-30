@@ -4,6 +4,7 @@ import { findPlanet, totalShips } from '../sim/state';
 import type { Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
 import { committed, expectedGarrison, strikePotential, threats, type Threat } from './estimate';
 import { travelSeconds } from './paths';
+import { situation } from './situation';
 
 /** What the AI currently plans; shown by the debug view (REQ-N2.07). */
 export interface AiIntent {
@@ -11,6 +12,10 @@ export interface AiIntent {
   planned: number;
   expected: number;
   threatIds: string[];
+  /** Front planets of the last decision (REQ-N3.12). */
+  frontIds: string[];
+  /** Redistributions of the last decision (REQ-N3.07, N3.12). */
+  transfers: { from: string; to: string; ships: number }[];
 }
 
 interface ScheduledSend {
@@ -34,7 +39,7 @@ interface TargetOption {
  * (applied via send()), and uses its own seeded generator for every random choice.
  */
 export class AiController {
-  intent: AiIntent = { targetId: null, planned: 0, expected: 0, threatIds: [] };
+  intent: AiIntent = { targetId: null, planned: 0, expected: 0, threatIds: [], frontIds: [], transfers: [] };
   private readonly spec: AiLevelSpec;
   private readonly rng: Rng;
   private nextDecision: number;
@@ -127,9 +132,10 @@ export class AiController {
     };
     // The last target stays in the intent while own ships are still on the way or fighting there.
     const keep = this.intent.targetId !== null && committed(state, this.faction, this.intent.targetId) > 0;
+    const frontIds = [...situation(state, this.config, this.faction).front];
     this.intent = keep
-      ? { ...this.intent, threatIds: threatList.map((t) => t.planet.id) }
-      : { targetId: null, planned: 0, expected: 0, threatIds: threatList.map((t) => t.planet.id) };
+      ? { ...this.intent, threatIds: threatList.map((t) => t.planet.id), frontIds, transfers: [] }
+      : { targetId: null, planned: 0, expected: 0, threatIds: threatList.map((t) => t.planet.id), frontIds, transfers: [] };
     let newTarget = false;
 
     for (const t of threatList) {

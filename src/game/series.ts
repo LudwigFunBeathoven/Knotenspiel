@@ -2,7 +2,7 @@ import type { GameConfig, MapSize } from '../config';
 import { deriveSeed } from '../sim/rng';
 import type { Faction } from '../sim/types';
 import { playHeadless } from './headless';
-import type { Controller } from './match';
+import type { Controller, Match } from './match';
 import { decisionPoint, leadChanges, quantile, smoothedLead } from './metrics';
 
 export interface SeriesSetup {
@@ -27,6 +27,13 @@ export interface GameRecord {
   /** Share of the game after which the winner led for good (null without winner). */
   decisionPoint: number | null;
   rejected: number;
+  /** Terrain figures (REQ-N3.11); A/B per controller. */
+  spaceSendShare: [number, number];
+  spaceShipShare: [number, number];
+  frontShare: [number, number];
+  wastedShare: [number, number];
+  routeBattlesPerMinute: number;
+  chokeCapturesPerMinute: number;
 }
 
 export interface SeriesSummary {
@@ -44,6 +51,12 @@ export interface SeriesSummary {
   leadChangesMean: number;
   decisionPointMedian: number;
   rejected: number;
+  spaceSendShare: [number, number];
+  spaceShipShare: [number, number];
+  frontShare: [number, number];
+  wastedShare: [number, number];
+  routeBattlesPerMinute: number;
+  chokeCapturesPerMinute: number;
 }
 
 /** Smoothing window of the lead in seconds (REQ-N2.08). */
@@ -67,7 +80,30 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
     leadChanges: leadChanges(smoothedLead(r.match.history, 'player', 'enemy', LEAD_WINDOW)),
     decisionPoint: r.winner ? decisionPoint(lead) : null,
     rejected: r.match.rejectedAi,
+    ...terrainFigures(r.match, seatA, seatB, r.seconds),
   };
+}
+
+const ratio = (a: number, b: number) => (b > 0 ? a / b : 0);
+
+function terrainFigures(match: Match, seatA: Faction, seatB: Faction, seconds: number) {
+  const ts = match.terrainStats;
+  const { state } = match;
+  const pair = (f: (x: Faction) => number): [number, number] => [f(seatA), f(seatB)];
+  const minutes = seconds / 60 || 1;
+  return {
+    spaceSendShare: pair((x) => ratio(ts.spaceSends[x], ts.sends[x])),
+    spaceShipShare: pair((x) => ratio(ts.spaceShipsSent[x], ts.shipsSent[x])),
+    frontShare: pair((x) => ratio(ts.frontShareSum[x], ts.frontShareSamples[x])),
+    wastedShare: pair((x) => ratio(state.wasted[x], state.wasted[x] + state.produced[x])),
+    routeBattlesPerMinute: ts.routeBattles / minutes,
+    chokeCapturesPerMinute: ts.chokeCaptures / minutes,
+  };
+}
+
+function meanPair(games: readonly GameRecord[], pick: (g: GameRecord) => [number, number]): [number, number] {
+  const n = games.length || 1;
+  return [games.reduce((s, g) => s + pick(g)[0], 0) / n, games.reduce((s, g) => s + pick(g)[1], 0) / n];
 }
 
 export function summarize(setup: SeriesSetup, games: readonly GameRecord[]): SeriesSummary {
@@ -89,6 +125,12 @@ export function summarize(setup: SeriesSetup, games: readonly GameRecord[]): Ser
     leadChangesMean: games.reduce((s, g) => s + g.leadChanges, 0) / n,
     decisionPointMedian: quantile(decided, 0.5),
     rejected: games.reduce((s, g) => s + g.rejected, 0),
+    spaceSendShare: meanPair(games, (g) => g.spaceSendShare),
+    spaceShipShare: meanPair(games, (g) => g.spaceShipShare),
+    frontShare: meanPair(games, (g) => g.frontShare),
+    wastedShare: meanPair(games, (g) => g.wastedShare),
+    routeBattlesPerMinute: games.reduce((s, g) => s + g.routeBattlesPerMinute, 0) / n,
+    chokeCapturesPerMinute: games.reduce((s, g) => s + g.chokeCapturesPerMinute, 0) / n,
   };
 }
 
