@@ -56,8 +56,10 @@ Kleine Karten sind unverändert; ihre Werte sind identisch. Die Spalte „Schiff
 
 ## 5. Offene Punkte
 
-Die Entscheidungen dazu legt Claude Code dem PO mit Kontext vor; die Antworten werden hier nachgetragen.
+Entscheidungen des PO vom 30.11.2026:
 
-1. Clusterkarten als Standard für Mittel und Groß übernehmen?
-2. Längere Verbindungen zwischen Clustern: Cluster weiter auseinander (kleinere Cluster oder weniger Planeten) oder so lassen?
-3. Raumfaktor: Der freie Raum ist auf Clusterkarten attraktiver. Bei 0,2 lassen oder auf Clusterkarten senken?
+| Nr | Frage | Entscheidung |
+| --- | --- | --- |
+| E23 | Clusterkarten als Standard für Mittel und Groß | Offen bis zum eigenen Spieltest des PO auf der Cluster-Seite (privates Claude-Artefakt „Knotenspiel Cluster“, https://claude.ai/artifact/XiKkgda6jL5Q4g8JKHUzxj) |
+| E24 | Längere Brücken zwischen Clustern | So lassen; nach dem Spieltest neu bewerten |
+| E25 | Raumfaktor auf Clusterkarten | 0,2 bleibt |
