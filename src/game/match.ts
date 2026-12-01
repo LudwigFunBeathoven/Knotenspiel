@@ -5,7 +5,7 @@ import type { AiLevel, GameConfig } from '../config';
 import { deriveSeed } from '../sim/rng';
 import { createGame, totalShips } from '../sim/state';
 import { step } from '../sim/step';
-import type { Command, Faction, GameState, MapDef } from '../sim/types';
+import type { BuildableType, Command, Faction, GameState, MapDef } from '../sim/types';
 
 /** `passive` sends nothing; it exists for the bot runner and tests only. */
 export type Controller = AiLevel | 'passive';
@@ -37,6 +37,8 @@ export interface Match {
 export interface MatchOptions {
   /** Factions whose AI must not upgrade (bot runner `--no-upgrade`, REQ-N4.14). */
   noUpgrade?: readonly Faction[];
+  /** Factions whose AI may only build these types (REQ-N5.16, e.g. shipyards only). */
+  typesOnly?: Partial<Record<Faction, readonly BuildableType[]>>;
 }
 
 /** Counters for the terrain figures of REQ-N3.11. */
@@ -72,7 +74,7 @@ export function createMatch(
   state.factions.forEach((faction, index) => {
     const level = controllers[faction];
     if (level && level !== 'passive') {
-      ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config, !options.noUpgrade?.includes(faction)));
+      ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config, !options.noUpgrade?.includes(faction), options.typesOnly?.[faction] ?? null));
     }
   });
   const terrainStats: TerrainStats = {
@@ -108,7 +110,7 @@ function record(match: Match): void {
   if (state.tick % config.tickRate === 0 || state.status !== 'playing') {
     const ships = { player: totalShips(state, 'player'), enemy: totalShips(state, 'enemy') };
     match.history.push({ t: state.tick / config.tickRate, ships });
-    sampleLevels(match.upgradeStats, state);
+    sampleLevels(match.upgradeStats, state, config.tickRate);
     for (const f of state.factions) {
       const own = state.planets.filter((p) => p.owner === f);
       const onPlanets = own.reduce((sum, p) => sum + p.ships, 0);

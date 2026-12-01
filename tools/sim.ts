@@ -4,14 +4,15 @@
  *   npm run sim:ladder            (all pairings and sizes, writes docs/sim/<date>-leiter.md)
  *   npm run sim -- --t2           (20 games Mittel–Mittel per size, console only)
  * Options: --space <factor>, --no-siege-production, --runs <n>, --seed <n>, --out <dir>,
- *          --escalation <share>, --level-loss 1|all, --capital-loss final|rebuild, --build <s>, --no-upgrade a|b|ab,
- *          --name <suffix> (appended to the report file name)
+ *          --build <s>, --no-upgrade a|b|ab, --types-only <type> a|b, --escalation-per-planet <share>,
+ *          --no-tower, --no-strength, --own-factor <factor>, --name <suffix> (appended to the report file name)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { defaultConfig, type AiLevel, type MapSize } from '../src/config';
 import type { Controller } from '../src/game/match';
-import { runSeries, type SeriesSummary } from '../src/game/series';
-import { LEVEL, SIZE, seriesReport, seriesTable, terrainTable, upgradeTable } from './report';
+import { runSeries, type SeriesSetup, type SeriesSummary } from '../src/game/series';
+import type { BuildableType } from '../src/sim/types';
+import { capitalTable, LEVEL, SIZE, seriesReport, seriesTable, terrainTable, upgradeTable } from './report';
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -27,26 +28,47 @@ const OUT = opt('out', 'docs/sim');
 const date = new Date().toISOString().slice(0, 10);
 const seed = Number(opt('seed', '1'));
 // --space 0.2 overrides the open-space factor (REQ-N3.02); --no-siege-production restores the part 2 rule.
-// Part 4: --escalation <share>, --level-loss 1|all, --capital-loss final|rebuild, --build <s>, --no-upgrade a|b|ab.
-const levelLoss = opt('level-loss', String(defaultConfig.upgrade.levelLoss));
-const capitalLoss = opt('capital-loss', defaultConfig.upgrade.capitalLoss);
+// Part 5 (REQ-N5.17): --escalation-per-planet, --no-tower (fortress without tower), --no-strength (strength ×1),
+// --own-factor (speed in the own network), --types-only shipyard b (side b builds shipyards only).
+const fortress = defaultConfig.types.fortress;
 const config = {
   ...defaultConfig,
-  routes: { ...defaultConfig.routes, spaceFactor: Number(opt('space', String(defaultConfig.routes.spaceFactor))) },
+  routes: {
+    ...defaultConfig.routes,
+    spaceFactor: Number(opt('space', String(defaultConfig.routes.spaceFactor))),
+    ownFactor: Number(opt('own-factor', String(defaultConfig.routes.ownFactor))),
+  },
   battle: { ...defaultConfig.battle, siegeProduction: !flag('no-siege-production') },
   upgrade: {
     ...defaultConfig.upgrade,
-    escalation: Number(opt('escalation', String(defaultConfig.upgrade.escalation))),
-    levelLoss: (levelLoss === 'all' ? 'all' : 1) as 1 | 'all',
-    capitalLoss: (capitalLoss === 'rebuild' ? 'rebuild' : 'final') as 'final' | 'rebuild',
+    escalationPerPlanet: Number(opt('escalation-per-planet', String(defaultConfig.upgrade.escalationPerPlanet))),
     buildTime: Number(opt('build', String(defaultConfig.upgrade.buildTime))),
   },
+  types: {
+    ...defaultConfig.types,
+    fortress: {
+      ...fortress,
+      towerRate: flag('no-tower') ? fortress.towerRate.map(() => 0) : fortress.towerRate,
+      strength: flag('no-strength') ? fortress.strength.map(() => 1) : fortress.strength,
+    },
+  },
 };
-const noUpgrade = [...opt('no-upgrade', '')].filter((c): c is 'a' | 'b' => c === 'a' || c === 'b');
+const sides = (text: string) => [...text].filter((c): c is 'a' | 'b' => c === 'a' || c === 'b');
+const noUpgrade = sides(opt('no-upgrade', ''));
+const typesOnlyAt = args.indexOf('--types-only');
+const typesOnly: SeriesSetup['typesOnly'] =
+  typesOnlyAt >= 0 ? { types: [args[typesOnlyAt + 1] as BuildableType], sides: sides(args[typesOnlyAt + 2] ?? 'b') } : undefined;
 
-function series(size: MapSize, a: Controller, b: Controller, runs: number, without: ('a' | 'b')[] = noUpgrade): SeriesSummary {
+function series(
+  size: MapSize,
+  a: Controller,
+  b: Controller,
+  runs: number,
+  without: ('a' | 'b')[] = noUpgrade,
+  only: SeriesSetup['typesOnly'] = typesOnly,
+): SeriesSummary {
   const t0 = Date.now();
-  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without }, config);
+  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only }, config);
   console.log(`${size} ${a}-${b} x${runs}: A ${(summary.winRateA * 100).toFixed(0)} %, Median ${summary.medianMinutes.toFixed(1)} min, ${Date.now() - t0} ms`);
   return summary;
 }
@@ -61,7 +83,8 @@ function write(name: string, markdown: string, json: unknown): void {
 const u = config.upgrade;
 const settingsLine =
   `Raumfaktor ${String(config.routes.spaceFactor).replace('.', ',')} · Produktion unter Belagerung: ${config.battle.siegeProduction ? 'ja' : 'nein'}` +
-  ` · Aufschlag ${Math.round(u.escalation * 100)} % · Stufenverlust ${u.levelLoss === 'all' ? 'alle' : u.levelLoss} · Hauptstadt ${u.capitalLoss} · Bauzeit ${String(u.buildTime).replace('.', ',')} s`;
+  ` · Eigenes Netz ×${String(config.routes.ownFactor).replace('.', ',')} · Aufschlag ${String(u.escalationPerPlanet * 100).replace('.', ',')} % je Planet · Bauzeit ${String(u.buildTime).replace('.', ',')} s` +
+  ` · Festung: Turm ${config.types.fortress.towerRate.some((r) => r > 0) ? 'an' : 'aus'}, Kampfkraft ${config.types.fortress.strength.map((x) => String(x).replace('.', ',')).join(' / ')}`;
 
 const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
   ['hard', 'easy', 0.8],
@@ -71,23 +94,32 @@ const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
 /** REQ-N3.10: the median Mittel – Mittel must not fall below the route experiment at space factor 0.4. */
 const DURATION_FLOOR: Record<MapSize, number> = { s: 1.3, m: 1.8, l: 2.7 };
 
+/** REQ-N5.18: "Entscheidung bei" Mittel – Mittel on Groß must not fall below the part 4 ladder. */
+const DECISION_FLOOR_L = 0.27;
+
 function ladder(): void {
   const t0 = Date.now();
   const runs = Number(opt('runs', '100'));
-  const pairs = SIZES.flatMap((size) => LADDER_TARGETS.map(([a, b, target]) => ({ s: series(size, a, b, runs), target })));
-  const balance = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2));
-  const passive = SIZES.flatMap((size) => LEVELS.map((level) => series(size, level, 'passive', runs)));
-  // Part 4: with vs without upgrades (Leitfrage 1) and the observation Hard vs Hard without upgrades.
-  const upgrade = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, ['b']));
-  const hardUpgrade = SIZES.map((size) => series(size, 'hard', 'hard', runs, ['b']));
+  const pairs = SIZES.flatMap((size) => LADDER_TARGETS.map(([a, b, target]) => ({ s: series(size, a, b, runs, [], undefined), target })));
+  const balance = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, [], undefined));
+  const passive = SIZES.flatMap((size) => LEVELS.map((level) => series(size, level, 'passive', runs, [], undefined)));
+  // Part 5: with vs without builds (REQ-N4.14) and with all types vs shipyards only (Leitfrage 1).
+  const upgrade = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, ['b'], undefined));
+  const shipyards = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, [], { types: ['shipyard'], sides: ['b'] }));
   const seconds = Math.round((Date.now() - t0) / 1000);
-  const all = [...pairs.map((p) => p.s), ...balance, ...upgrade, ...hardUpgrade, ...passive];
+  const all = [...pairs.map((p) => p.s), ...balance, ...upgrade, ...shipyards, ...passive];
 
   const check = (ok: boolean) => (ok ? 'erfüllt' : 'verfehlt');
+  const pc = (x: number) => `${Math.round(x * 100)} %`;
+  const mixRow = (s: SeriesSummary, side: 0 | 1, who: string) => {
+    const m = s.upgrade.builtShare[side];
+    const low = Math.min(m.shipyard, m.fortress, m.relay);
+    return `| ${SIZE[s.setup.size]} | ${who}: Werft / Festung / Relais | ${pc(m.shipyard)} / ${pc(m.fortress)} / ${pc(m.relay)} | je mind. 10 % | ${check(low >= 0.1)} |`;
+  };
   const md = [
     '# KI-Leiter',
     '',
-    `Datum: ${date} · Startseed ${seed} · ${runs} Partien je Paarung und Größe, ${runs * 2} für Mittel – Mittel (mit und ohne Ausbau) · Limit ${MAX_MINUTES} Minuten Spielzeit · Rechenzeit ${seconds} s`,
+    `Datum: ${date} · Startseed ${seed} · ${runs} Partien je Paarung und Größe, ${runs * 2} für Mittel – Mittel (Standard, ohne Ausbau, nur Werften) · Limit ${MAX_MINUTES} Minuten Spielzeit · Rechenzeit ${seconds} s`,
     '',
     settingsLine,
     '',
@@ -95,38 +127,32 @@ function ladder(): void {
     '',
     '| Größe | Paarung | Sieg A | Ziel | Ergebnis |',
     '| --- | --- | ---: | ---: | --- |',
-    ...pairs.map(({ s, target }) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – ${LEVEL[s.setup.b]} | ${Math.round(s.winRateA * 100)} % | ${Math.round(target * 100)} % | ${check(s.winRateA >= target)} |`),
+    ...pairs.map(({ s, target }) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – ${LEVEL[s.setup.b]} | ${pc(s.winRateA)} | ${pc(target)} | ${check(s.winRateA >= target)} |`),
     ...balance.map((s) => {
       const floor = DURATION_FLOOR[s.setup.size];
       return `| ${SIZE[s.setup.size]} | Mittel – Mittel: Median ${s.medianMinutes.toFixed(1).replace('.', ',')} min | – | mind. ${String(floor).replace('.', ',')} min | ${check(s.medianMinutes >= floor)} |`;
     }),
-    ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Ende in 20 min | ${Math.round((1 - s.overLimitShare) * 100)} % | 90 % | ${check(1 - s.overLimitShare >= 0.9)} |`),
-    ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Startplatz 1 | ${Math.round(s.winRateSeatPlayer * 100)} % | 40–60 % | ${check(s.winRateSeatPlayer >= 0.4 && s.winRateSeatPlayer <= 0.6)} |`),
-    ...passive.map((s) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv | ${Math.round(s.winRateA * 100)} % | 100 % | ${check(s.winRateA === 1)} |`),
-    ...upgrade.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel ohne Ausbau | ${Math.round(s.winRateA * 100)} % | 60 % | ${check(s.winRateA >= 0.6)} |`),
+    ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Ende in 20 min | ${pc(1 - s.overLimitShare)} | 90 % | ${check(1 - s.overLimitShare >= 0.9)} |`),
+    ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Startplatz 1 | ${pc(s.winRateSeatPlayer)} | 40–60 % | ${check(s.winRateSeatPlayer >= 0.4 && s.winRateSeatPlayer <= 0.6)} |`),
+    ...balance.filter((s) => s.setup.size === 'l').map((s) => `| Groß | Mittel – Mittel: Entscheidung bei | ${pc(s.decisionPointMedian)} | mind. ${pc(DECISION_FLOOR_L)} | ${check(s.decisionPointMedian >= DECISION_FLOOR_L)} |`),
+    ...passive.map((s) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv | ${pc(s.winRateA)} | 100 % | ${check(s.winRateA === 1)} |`),
+    ...upgrade.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel ohne Ausbau | ${pc(s.winRateA)} | 60 % | ${check(s.winRateA >= 0.6)} |`),
+    ...shipyards.map((s) =>
+      s.setup.size === 's'
+        ? `| Klein | Mittel – Mittel nur Werften | ${pc(s.winRateA)} | Beobachtung | – |`
+        : `| ${SIZE[s.setup.size]} | Mittel – Mittel nur Werften | ${pc(s.winRateA)} | 55 % | ${check(s.winRateA >= 0.55)} |`,
+    ),
     '',
-    '## Zielwerte Ausbau (REQ-N4.10, N4.11)',
+    '## Zielwerte Typen (REQ-N5.13, N5.14)',
     '',
     '| Größe | Prüfung | Wert | Ziel | Ergebnis |',
     '| --- | --- | ---: | ---: | --- |',
-    ...passive.map((s) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv: Hauptstadt | ${Math.round(s.upgrade.capitalShare[0] * 100)} % | 90 % | ${check(s.upgrade.capitalShare[0] >= 0.9)} |`),
-    ...passive.map((s) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv: Stufen je Partie (Median) | ${s.upgrade.levelsBuiltMedian[0]} | mind. 1 | ${check(s.upgrade.levelsBuiltMedian[0] >= 1)} |`),
-    ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Stufen je Partie (Median) A / B | ${s.upgrade.levelsBuiltMedian.join(' / ')} | mind. 1 | ${check(Math.min(...s.upgrade.levelsBuiltMedian) >= 1)} |`),
-    ...balance.map((s) => `| ${SIZE[s.setup.size]} | Mittel – Mittel: Schiffe in Ausbau A / B | ${s.upgrade.spentShare.map((x) => `${Math.round(x * 100)} %`).join(' / ')} | 5–40 % | ${check(s.upgrade.spentShare.every((x) => x >= 0.05 && x <= 0.4))} |`),
-    ...SIZES.map((size) => {
-      const of = (level: AiLevel) => passive.find((s) => s.setup.size === size && s.setup.a === level)!.upgrade.spentShare[0];
-      return `| ${SIZE[size]} | Schiffe in Ausbau gegen Passiv: Leicht / Mittel | ${Math.round(of('easy') * 100)} % / ${Math.round(of('normal') * 100)} % | Leicht < Mittel | ${check(of('easy') < of('normal'))} |`;
+    ...passive.map((s) => {
+      const level = s.upgrade.capitalMaxMedian[0];
+      return `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv: höchste Stufe des Hauptplaneten (Median) | ${level ?? '–'} | mind. 2 | ${check((level ?? 0) >= 2)} |`;
     }),
-    ...pairs.filter(({ s }) => s.setup.a === 'normal' && s.setup.b === 'easy').map(({ s }) =>
-      `| ${SIZE[s.setup.size]} | Mittel – Leicht: Schiffe in Ausbau Mittel / Leicht | ${Math.round(s.upgrade.spentShare[0] * 100)} % / ${Math.round(s.upgrade.spentShare[1] * 100)} % | Leicht < Mittel | ${check(s.upgrade.spentShare[1] < s.upgrade.spentShare[0])} |`),
-    ...pairs.filter(({ s }) => s.setup.a === 'hard' && s.setup.b === 'normal' && s.setup.size !== 's').map(({ s }) =>
-      `| ${SIZE[s.setup.size]} | Schwer – Mittel: Hauptstadt von Schwer auf dem Startplaneten | ${Math.round(s.upgrade.capitalOnStartShare[0] * 100)} % | unter 100 % | ${check(s.upgrade.capitalOnStartShare[0] < 1)} |`),
-    '',
-    '## Beobachtung Schwer – Schwer ohne Ausbau',
-    '',
-    '| Größe | Sieg mit Ausbau | Hinweis |',
-    '| --- | ---: | --- |',
-    ...hardUpgrade.map((s) => `| ${SIZE[s.setup.size]} | ${Math.round(s.winRateA * 100)} % | ${s.winRateA > 0.9 ? 'über 90 %: Ausbau möglicherweise zu stark' : '–'} |`),
+    ...balance.filter((s) => s.setup.size !== 's').flatMap((s) => [mixRow(s, 0, 'Mittel – Mittel, Seite A'), mixRow(s, 1, 'Mittel – Mittel, Seite B')]),
+    ...pairs.filter(({ s }) => s.setup.a === 'hard' && s.setup.b === 'normal' && s.setup.size !== 's').map(({ s }) => mixRow(s, 0, 'Schwer – Mittel, Schwer')),
     '',
     '## Kennzahlen',
     '',
@@ -136,14 +162,18 @@ function ladder(): void {
     '',
     terrainTable(all),
     '',
-    '## Ausbaukennzahlen',
+    '## Typkennzahlen',
     '',
     upgradeTable(all),
+    '',
+    '## Hauptplanet und vorgegebene Typen',
+    '',
+    capitalTable(all),
     '',
     'Führungswechsel und Entscheidungszeitpunkt messen den Schneeball (Gesamtschiffe, über 10 s geglättet). Sie sind Beobachtungswerte ohne Zielwert.',
     '',
   ].join('\n');
-  write(`${date}-leiter`, md, { date, seed, runs, seconds, pairs: pairs.map((p) => p.s), balance, upgrade, hardUpgrade, passive });
+  write(`${date}-leiter`, md, { date, seed, runs, seconds, pairs: pairs.map((p) => p.s), balance, upgrade, shipyards, passive });
 }
 
 if (flag('ladder')) {
@@ -153,6 +183,7 @@ if (flag('ladder')) {
   console.log(seriesTable(rows));
   console.log(terrainTable(rows));
   console.log(upgradeTable(rows));
+  console.log(capitalTable(rows));
   const bad = rows.reduce((s, r) => s + r.rejected, 0);
   if (bad > 0) {
     console.error(`${bad} ungültige KI-Befehle`);

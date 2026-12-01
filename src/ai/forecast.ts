@@ -43,7 +43,7 @@ function arrival(state: GameState, config: GameConfig, fleet: Fleet): { tick: nu
     if (!at || at.owner !== fleet.owner) break;
     const to = findPlanet(state, next);
     if (!to) break;
-    const perTick = legSpeed(config, fleet.owner, at, to, false) / config.tickRate / Math.hypot(to.x - at.x, to.y - at.y);
+    const perTick = legSpeed(state, config, fleet.owner, at, to, false) / config.tickRate / Math.hypot(to.x - at.x, to.y - at.y);
     ticks += Math.ceil((1 - EPSILON) / perTick);
     at = to;
   }
@@ -97,12 +97,12 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
     size: planet.size,
     ships: planet.ships,
     productionProgress: planet.productionProgress,
+    type: planet.type,
     level: planet.level,
-    capital: planet.capital,
     build: planet.build ? { ...planet.build } : null,
   };
   let siege: SiegeLike | null = running
-    ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round }
+    ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round, carry: running.carry ?? 0 }
     : null;
   const start = planet.owner;
   let fallsAt: number | null = null;
@@ -128,7 +128,7 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
       const r = siegeTick(local, siege, config);
       if (r.outcome === 'defended' || (r.outcome === 'captured' && siege.attackers.length === 0)) siege = null;
     }
-    buildTick(local, config);
+    buildTick(local);
     if (config.battle.siegeProduction || !siege) productionTick(local, config);
     if (fallsAt === null && local.owner !== start) {
       fallsAt = t;

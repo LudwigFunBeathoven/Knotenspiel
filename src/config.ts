@@ -85,27 +85,53 @@ export interface AiLevelSpec {
   superiority: number;
 }
 
-/** Upgrades and capital (part 4, REQ-N4.01–N4.05). */
+/** Builds (part 5, REQ-N5.02, N5.03, N5.07). */
 export interface UpgradeConfig {
-  /** Highest upgrade level. */
-  maxLevel: number;
-  /** Multiplier per level on production and cap: m = 1 + levelBonus × level (+ capitalBonus). */
-  levelBonus: number;
-  capitalBonus: number;
-  /** Base cost per planet size for level 1, 2, … (index = level − 1). */
+  /** Base cost per planet size for level 1 and 2 of shipyard, fortress, relay; type choice and change cost level 1. */
   cost: number[];
-  /** Cost surcharge per level the faction holds or builds at the start of a build. */
-  escalation: number;
-  /** Build time in seconds; the capital takes capitalTimeFactor times as long. */
+  /** Capital level 1, 2, 3 per planet size. */
+  capitalCost: number[];
+  /** Relocation and re-election of the capital per size of the target planet. */
+  relocateCost: number;
+  reelectCost: number;
+  /** Cost surcharge per planet the faction holds beyond the first, at the start of a build (E55). */
+  escalationPerPlanet: number;
+  /** Build time in seconds; type change and capital relocation take slowFactor times as long. */
   buildTime: number;
-  capitalTimeFactor: number;
-  /** Levels lost on capture: 1, or 'all' (back to level 0; measurement only). */
-  levelLoss: 1 | 'all';
-  /** Capital cost per planet size. */
-  capitalCost: number;
-  /** After losing the finished capital: 'final' (no new choice) or 'rebuild' (new choice at rebuildCostFactor × cost). */
-  capitalLoss: 'final' | 'rebuild';
-  rebuildCostFactor: number;
+  slowFactor: number;
+}
+
+/** Effect of a type per level on production and cap: × (1 + production × level), × (1 + cap × level). */
+export interface TypeEconomy {
+  maxLevel: number;
+  production: number;
+  cap: number;
+}
+
+/** Planet types (part 5, REQ-N5.01, N5.04–N5.06, N5.09). */
+export interface TypesConfig {
+  shipyard: TypeEconomy;
+  fortress: TypeEconomy & {
+    /** Defender strength per level (index = level − 1): the attacker loses this many ships per exchange. */
+    strength: number[];
+    /** Tower range in world units and shots per second, per level. */
+    towerRange: number[];
+    towerRate: number[];
+  };
+  relay: TypeEconomy & {
+    /** Speed factor on boosted own routes. */
+    factor: number;
+  };
+  capital: TypeEconomy;
+  /** Preset types on generated maps (REQ-N5.09). */
+  preset: {
+    /** Share of the planets apart from the start planets. */
+    share: number;
+    /** Mix of fortress, relay, shipyard. */
+    mix: { fortress: number; relay: number; shipyard: number };
+    /** Extra garrison per planet size. */
+    garrisonPerSize: number;
+  };
 }
 
 /** All gameplay values live here. Simulation code receives a config object and never hard-codes values. */
@@ -138,6 +164,7 @@ export interface GameConfig {
     siegeProduction: boolean;
   };
   upgrade: UpgradeConfig;
+  types: TypesConfig;
   /** Fleet speed in world units per second. */
   fleetSpeed: number;
   routes: {
@@ -249,25 +276,29 @@ export const defaultConfig: GameConfig = {
   capBySize: { 1: 20, 2: 40, 3: 60 },
   charge: { min: 0.1, time: 2.0, marks: [0.25, 0.5, 0.75], detent: 0.2 },
   upgrade: {
-    maxLevel: 2,
-    levelBonus: 0.5,
-    capitalBonus: 1,
     cost: [10, 20],
-    escalation: 0.2,
+    capitalCost: [10, 20, 30],
+    relocateCost: 20,
+    reelectCost: 40,
+    escalationPerPlanet: 0.05,
     buildTime: 3,
-    capitalTimeFactor: 2,
-    levelLoss: 1,
-    // 15 proposed; 10 lifts Mittel with vs without upgrades on Mittel/Groß from 55–59 % to 69 % (N4.4).
-    capitalCost: 10,
-    capitalLoss: 'final',
-    rebuildCostFactor: 2,
+    slowFactor: 2,
   },
+  types: {
+    shipyard: { maxLevel: 2, production: 0.5, cap: 0.5 },
+    fortress: { maxLevel: 2, production: 0.1, cap: 0.1, strength: [1.25, 1.5], towerRange: [100, 140], towerRate: [0.5, 1] },
+    relay: { maxLevel: 2, production: 0.1, cap: 0.1, factor: 1.5 },
+    capital: { maxLevel: 3, production: 0.5, cap: 1 },
+    preset: { share: 0.2, mix: { fortress: 0.4, relay: 0.4, shipyard: 0.2 }, garrisonPerSize: 10 },
+  },
+
   // 20 vs 20 lasts about 3.3 s, 30 vs 10 about 1.7 s, 100 vs 100 about 4.5 s.
   battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.
   fleetSpeed: 140,
   // Fast in the own network, slow through open space. 0.2 holds the AI ladder (REQ-N3.02, N3.4).
-  routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.2 },
+  // Own network ×1.5 (E54, part 5; part 3 used 1.6).
+  routes: { ownFactor: 1.5, normalFactor: 1, spaceFactor: 0.2 },
   enemyProduces: true,
   input: { minHitRadiusPx: 20, hitTolerance: 8, clickMs: 300 },
   fx: { enabled: true },

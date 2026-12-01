@@ -6,6 +6,7 @@ import type { MapDef, Owner, PlanetDef, World } from '../sim/types';
 import { STAR_NAMES } from './names';
 import { buildClusterRoutes, placeClusterSector } from './clusters';
 import { PlacementError, placeSector, type SectorPlanet } from './place';
+import { assignPresets } from './presets';
 import { checkRules } from './rules';
 import { rotations } from './symmetry';
 import { worldFor } from './world';
@@ -61,7 +62,7 @@ function assignValues(planets: RotatedPlanet[], sector: SectorPlanet[], rng: Rng
   }));
 }
 
-/** One pass of the pipeline: placement → rotation → values → routes → checks. Throws on any violation. */
+/** One pass of the pipeline: placement → rotation → values → routes → preset types → checks. Throws on any violation. */
 function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const rng = createRng(seed);
   const world = worldFor(size, config);
@@ -75,6 +76,8 @@ function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const clusterOf = rotated.map((p) => (p.cluster === undefined ? '' : p.cluster < 0 ? 'centre' : `${p.cluster}/${p.image}`));
   const routes = spec.clusters ? buildClusterRoutes(planets, clusterOf) : buildRoutes(planets);
   const map: MapDef = { name: `${size}-${seed}`, world, planets, routes };
+  // Stage 3b: preset types at chokepoints, cluster links and neutral clusters (REQ-N5.09).
+  assignPresets(map, clusterOf, config);
   validateMap(map, config);
   const violations = checkRules(map, spec, config);
   if (violations.length > 0) throw new MapError(violations.join('; '));

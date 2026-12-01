@@ -2,7 +2,7 @@ import type { AiLevel, AiLevelSpec, GameConfig } from '../config';
 import { createRng, type Rng } from '../sim/rng';
 import { totalShips } from '../sim/state';
 import { capOf, rateOf } from '../sim/upgrade';
-import type { Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
+import type { BuildableType, Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
 import { committed, expectedGarrison, siegeNeed, strikePotential, threats, type Threat } from './estimate';
 import { defend } from './defend';
 import { forecast, forecastThreats, surplus, type PlanetForecast } from './forecast';
@@ -72,6 +72,8 @@ export class AiController {
     private readonly config: GameConfig,
     /** Whether this AI may upgrade and build a capital (REQ-N4.14 compares with and without). */
     readonly upgrades = true,
+    /** Types this AI may build; null = all (REQ-N5.16 compares with shipyards only). */
+    readonly allowedTypes: readonly BuildableType[] | null = null,
   ) {
     this.spec = config.ai.levels[level];
     this.rng = createRng(seed);

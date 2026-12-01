@@ -6,7 +6,8 @@ export const LEVEL: Record<string, string> = { easy: 'Leicht', normal: 'Mittel',
 export const SIZE: Record<string, string> = { s: 'Klein', m: 'Mittel', l: 'Groß' };
 
 export function pairing(s: SeriesSummary): string {
-  const tag = (side: 'a' | 'b') => (s.setup.noUpgrade?.includes(side) ? ' ohne Ausbau' : '');
+  const tag = (side: 'a' | 'b') =>
+    s.setup.noUpgrade?.includes(side) ? ' ohne Ausbau' : s.setup.typesOnly?.sides.includes(side) ? ' nur Werften' : '';
   return `${LEVEL[s.setup.a]}${tag('a')} – ${LEVEL[s.setup.b]}${tag('b')}`;
 }
 
@@ -35,16 +36,33 @@ export function terrainTable(rows: readonly SeriesSummary[]): string {
   return [head, ...lines].join('\n');
 }
 
-/** Upgrade figures (REQ-N4.06); values for A / B. */
+/** Type figures (REQ-N5.10); values for A / B. */
 export function upgradeTable(rows: readonly SeriesSummary[]): string {
   const ab = ([a, b]: [number, number], f: (x: number) => string) => `${f(a)} / ${f(b)}`;
-  const sec = (x: number | null) => (x === null ? '–' : `${Math.round(x)} s`);
+  const opt = (x: number | null, f: (x: number) => string = String) => (x === null ? '–' : f(x));
+  const abOpt = ([a, b]: [number | null, number | null], f: (x: number) => string = String) => `${opt(a, f)} / ${opt(b, f)}`;
+  const mix = (m: Record<string, number>) => `${pct(m.shipyard)} W · ${pct(m.fortress)} F · ${pct(m.relay)} R`;
+  const fac = (x: number) => `×${x.toFixed(2).replace('.', ',')}`;
   const head =
-    '| Größe | Paarung | In Ausbau A / B | Bauten/min begonnen A / B | fertig A / B | abgebrochen A / B | Mittlere Stufe A / B | Stufen je Partie (Median) A / B | Hauptstadt A / B | Zeitpunkt (Median) A / B | auf Startplanet A / B | Größe A / B | an Gegnergrenze A / B | verloren A / B | Stufen verloren / übernommen pro min | Sieg erste Hauptstadt |\n' +
-    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+    '| Größe | Paarung | In Bauten A / B | Bauten/min A / B | Typen gebaut je Partie A / B | Typmix gebaut A | Typmix gebaut B | Typmix erobert A | Typwechsel/min A / B | Turmtreffer/min A / B | Verluste an Festungen A / B | Flugstrecke mit Relais A / B | Planeten Median A / B | Planeten Höchstwert A / B | Aufschlag Median A / B |\n' +
+    '| --- | --- | ---: | ---: | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
   const lines = rows.map((s) => {
     const u = s.upgrade;
-    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${ab(u.spentShare, pct)} | ${ab(u.startedPerMinute, min)} | ${ab(u.completedPerMinute, min)} | ${ab(u.abortedPerMinute, min)} | ${ab(u.meanLevel, (x) => x.toFixed(2).replace('.', ','))} | ${ab(u.levelsBuiltMedian, String)} | ${ab(u.capitalShare, pct)} | ${sec(u.capitalMedianAt[0])} / ${sec(u.capitalMedianAt[1])} | ${ab(u.capitalOnStartShare, pct)} | ${ab(u.capitalMeanSize, (x) => x.toFixed(1).replace('.', ','))} | ${ab(u.capitalAtBorderShare, pct)} | ${ab(u.capitalLostShare, pct)} | ${min(u.levelsLostPerMinute)} / ${min(u.levelsTakenPerMinute)} | ${u.firstCapitalWinRate === null ? '–' : pct(u.firstCapitalWinRate)} |`;
+    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${ab(u.spentShare, pct)} | ${ab(u.startedPerMinute, min)} | ${ab(u.builtCount, min)} | ${mix(u.builtShare[0])} | ${mix(u.builtShare[1])} | ${mix(u.capturedShare[0])} | ${ab(u.changesPerMinute, (x) => x.toFixed(2).replace('.', ','))} | ${ab(u.towerHitsPerMinute, min)} | ${ab(u.fortressLossShare, pct)} | ${ab(u.boostedShare, pct)} | ${abOpt(u.planetsMedian)} | ${ab(u.planetsMax, min)} | ${abOpt(u.escalationMedian, fac)} |`;
+  });
+  return [head, ...lines].join('\n');
+}
+
+/** Capital and preset types (REQ-N5.10); values for A / B. */
+export function capitalTable(rows: readonly SeriesSummary[]): string {
+  const ab = ([a, b]: [number, number], f: (x: number) => string) => `${f(a)} / ${f(b)}`;
+  const abOpt = ([a, b]: [number | null, number | null]) => `${a ?? '–'} / ${b ?? '–'}`;
+  const head =
+    '| Größe | Paarung | Hauptplanet Stufe Minute 3 A / B | Minute 8 A / B | Höchste Stufe (Median) A / B | Verlegung A / B | Verlust A / B | Neuwahlen je Partie A / B | Vorgegebene Typen erobert | erobert nach (Median) |\n' +
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+  const lines = rows.map((s) => {
+    const u = s.upgrade;
+    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${abOpt(u.capitalAt3Median)} | ${abOpt(u.capitalAt8Median)} | ${abOpt(u.capitalMaxMedian)} | ${ab(u.relocatedShare, pct)} | ${ab(u.capitalLostShare, pct)} | ${ab(u.reelectionsMean, min)} | ${u.presetCapturedShare === null ? '–' : pct(u.presetCapturedShare)} | ${u.presetCaptureMedian === null ? '–' : `${Math.round(u.presetCaptureMedian)} s`} |`;
   });
   return [head, ...lines].join('\n');
 }
@@ -63,6 +81,8 @@ export function seriesReport(s: SeriesSummary, date: string, settings = ''): str
     terrainTable([s]),
     '',
     upgradeTable([s]),
+    '',
+    capitalTable([s]),
     '',
   ].join('\n');
 }

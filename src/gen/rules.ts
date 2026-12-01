@@ -46,13 +46,15 @@ export function checkRules(map: MapDef, spec: MapSizeSpec, config: GameConfig): 
     }
   }
 
-  // Point symmetry: every planet has a counterpart mirrored through the centre with equal size and garrison.
+  // Point symmetry: every planet has a counterpart mirrored through the centre with equal size,
+  // garrison, preset type and level (REQ-N5.09).
   const swap: Record<Owner, Owner> = { player: 'enemy', enemy: 'player', neutral: 'neutral' };
   for (const p of planets) {
     const mx = world.width - p.x;
     const my = world.height - p.y;
     const twin = planets.find((q) => Math.hypot(q.x - mx, q.y - my) < 1e-6);
-    if (!twin || twin.size !== p.size || twin.ships !== p.ships || twin.owner !== swap[p.owner]) {
+    const same = twin && (twin.type ?? 'none') === (p.type ?? 'none') && (twin.level ?? 0) === (p.level ?? 0);
+    if (!twin || !same || twin.size !== p.size || twin.ships !== p.ships || twin.owner !== swap[p.owner]) {
       errors.push(`${p.id} has no symmetric twin`);
     }
   }

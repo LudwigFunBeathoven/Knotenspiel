@@ -18,7 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function parsePlanet(raw: unknown, index: number): PlanetDef {
   if (!isRecord(raw)) throw new MapError(`planet ${index}: not an object`);
-  const { id, name, x, y, size, owner, ships } = raw;
+  const { id, name, x, y, size, owner, ships, type, level } = raw;
   if (typeof id !== 'string' || id === '') throw new MapError(`planet ${index}: invalid id`);
   if (typeof name !== 'string') throw new MapError(`planet ${id}: invalid name`);
   if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) {
@@ -29,7 +29,16 @@ function parsePlanet(raw: unknown, index: number): PlanetDef {
   if (typeof ships !== 'number' || !Number.isInteger(ships) || ships < 0) {
     throw new MapError(`planet ${id}: ships must be a non-negative integer`);
   }
-  return { id, name, x, y, size: size as PlanetSize, owner: owner as Owner, ships };
+  const def: PlanetDef = { id, name, x, y, size: size as PlanetSize, owner: owner as Owner, ships };
+  if (type !== undefined) {
+    // Preset types (REQ-N5.09): shipyard, fortress or relay on level 1–2, neutral planets only.
+    if (type !== 'shipyard' && type !== 'fortress' && type !== 'relay') throw new MapError(`planet ${id}: invalid type`);
+    if (owner !== 'neutral') throw new MapError(`planet ${id}: only neutral planets have a preset type`);
+    if (level !== 1 && level !== 2) throw new MapError(`planet ${id}: preset level must be 1 or 2`);
+    def.type = type;
+    def.level = level;
+  }
+  return def;
 }
 
 /**

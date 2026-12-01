@@ -44,13 +44,14 @@ describe('forecast (REQ-N3.06)', () => {
     expect(compare(state, cfg, 15)).toBeLessThanOrEqual(1);
   });
 
-  it('matches the simulation with running builds (REQ-N4.12)', () => {
+  it('matches the simulation with running builds (REQ-N4.12, N5.01)', () => {
     const state = newGame();
     planet(state, 'home').ships = 38;
     planet(state, 'enemy').ships = 39;
-    step(state, cfg, [upgradeCmd('home', 'level'), upgradeCmd('enemy', 'capital', 'enemy')]);
+    Object.assign(planet(state, 'neutral-b'), { owner: 'enemy', ships: 50 });
+    step(state, cfg, [upgradeCmd('home', 'capital-level'), upgradeCmd('neutral-b', 'type', 'enemy', 'shipyard')]);
     expect(planet(state, 'home').build).not.toBeNull();
-    expect(planet(state, 'enemy').build?.kind).toBe('capital');
+    expect(planet(state, 'neutral-b').build?.kind).toBe('type');
     // Both builds end within the horizon; production and cap change at the build end.
     expect(compare(state, cfg, 10)).toBeLessThanOrEqual(1);
   });

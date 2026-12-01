@@ -1,6 +1,6 @@
 import type { GameConfig, MapSize } from '../config';
 import { generateMap } from '../gen/generate';
-import type { Faction } from '../sim/types';
+import type { BuildableType, Faction } from '../sim/types';
 import { createMatch, stepMatch, type Controller, type Match } from './match';
 
 export interface HeadlessSetup {
@@ -11,6 +11,7 @@ export interface HeadlessSetup {
   maxMinutes: number;
   /** Factions whose AI must not upgrade. */
   noUpgrade?: readonly Faction[];
+  typesOnly?: Partial<Record<Faction, readonly BuildableType[]>>;
 }
 
 export interface HeadlessResult {
@@ -24,7 +25,7 @@ export interface HeadlessResult {
 /** Plays a match without a browser until it ends or reaches the time limit. */
 export function playHeadless(setup: HeadlessSetup, config: GameConfig): HeadlessResult {
   const map = generateMap(setup.size, setup.seed, config);
-  const match = createMatch(map, config, setup.controllers, setup.seed, { noUpgrade: setup.noUpgrade });
+  const match = createMatch(map, config, setup.controllers, setup.seed, { noUpgrade: setup.noUpgrade, typesOnly: setup.typesOnly });
   const limit = setup.maxMinutes * 60 * config.tickRate;
   while (match.state.status === 'playing' && match.state.tick < limit) stepMatch(match);
   const timedOut = match.state.status === 'playing';

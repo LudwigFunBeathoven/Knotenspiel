@@ -7,7 +7,15 @@ export function createGame(map: MapDef): GameState {
     world: { ...map.world },
     routes: map.routes.map(([a, b]) => [a, b] as [string, string]),
     tick: 0,
-    planets: map.planets.map((p) => ({ ...p, productionProgress: 0, level: 0, capital: false, build: null })),
+    // Start planets are their faction's capital at level 0 (REQ-N5.07); neutral planets keep their preset type.
+    planets: map.planets.map((p) => ({
+      ...p,
+      productionProgress: 0,
+      type: p.owner === 'neutral' ? (p.type ?? 'none') : 'capital',
+      level: p.owner === 'neutral' ? (p.level ?? 0) : 0,
+      build: null,
+      towerProgress: 0,
+    })),
     fleets: [],
     battles: [],
     routeBattles: [],
@@ -20,7 +28,9 @@ export function createGame(map: MapDef): GameState {
     produced: { player: 0, enemy: 0 },
     lost: { player: 0, enemy: 0 },
     wasted: { player: 0, enemy: 0 },
-    capitalChoice: { player: 'open', enemy: 'open' },
+    relocation: { player: 'open', enemy: 'open' },
+    flown: { player: { all: 0, boosted: 0 }, enemy: { all: 0, boosted: 0 } },
+    version: 0,
     events: [],
   };
 }
