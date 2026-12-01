@@ -9,6 +9,8 @@ export interface HeadlessSetup {
   controllers: Record<Faction, Controller>;
   /** Game minutes after which the match counts as a draw. */
   maxMinutes: number;
+  /** Factions whose AI must not upgrade. */
+  noUpgrade?: readonly Faction[];
 }
 
 export interface HeadlessResult {
@@ -22,7 +24,7 @@ export interface HeadlessResult {
 /** Plays a match without a browser until it ends or reaches the time limit. */
 export function playHeadless(setup: HeadlessSetup, config: GameConfig): HeadlessResult {
   const map = generateMap(setup.size, setup.seed, config);
-  const match = createMatch(map, config, setup.controllers, setup.seed);
+  const match = createMatch(map, config, setup.controllers, setup.seed, { noUpgrade: setup.noUpgrade });
   const limit = setup.maxMinutes * 60 * config.tickRate;
   while (match.state.status === 'playing' && match.state.tick < limit) stepMatch(match);
   const timedOut = match.state.status === 'playing';

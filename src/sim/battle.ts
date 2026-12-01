@@ -1,6 +1,7 @@
 import type { GameConfig } from '../config';
 import { findBattle, findPlanet } from './state';
 import type { Battle, Fleet, GameState, Owner, Planet } from './types';
+import { captureLoss, onCaptured } from './upgrade';
 
 // Guards against float drift when summing per-tick fractions.
 const EPSILON = 1e-9;
@@ -35,6 +36,9 @@ export interface DefenderLike {
   owner: Owner;
   ships: number;
   productionProgress: number;
+  level?: number;
+  capital?: boolean;
+  build?: Planet['build'];
 }
 
 /** What a planet battle needs to know about the attackers; shared with the AI forecast. */
@@ -83,6 +87,8 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
     planet.owner = winner.owner;
     planet.ships = winner.ships;
     planet.productionProgress = 0;
+    // The capture costs upgrade levels, ends the capital and aborts a running build (REQ-N4.04).
+    captureLoss(planet, config);
     siege.attackers = siege.attackers.filter((a) => a !== winner);
     siege.progress = 0;
     return { losses, attackerLosses, defender, outcome: 'captured' };
@@ -94,6 +100,7 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
 function advanceBattle(state: GameState, config: GameConfig, battle: Battle): boolean {
   const planet = findPlanet(state, battle.planetId);
   if (!planet) return false;
+  const before = { level: planet.level, capital: planet.capital, build: planet.build };
   const tick = siegeTick(planet, battle, config);
   for (const [owner, n] of tick.attackerLosses) if (owner !== 'neutral') state.lost[owner] += n;
   if (tick.defender !== 'neutral') state.lost[tick.defender] += tick.losses;
@@ -103,6 +110,7 @@ function advanceBattle(state: GameState, config: GameConfig, battle: Battle): bo
     return false;
   }
   if (tick.outcome === 'captured') {
+    onCaptured(state, config, planet, tick.defender, before);
     state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'captured', owner: planet.owner });
     return battle.attackers.length > 0;
   }

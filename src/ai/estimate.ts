@@ -1,6 +1,7 @@
 import type { AiLevelSpec, GameConfig } from '../config';
 import { findBattle } from '../sim/state';
 import type { Faction, GameState, Planet } from '../sim/types';
+import { capOf, rateOf } from '../sim/upgrade';
 import { fleetEta } from './paths';
 import { terrain } from './situation';
 
@@ -9,9 +10,9 @@ import { terrain } from './situation';
 export function productionWithin(state: GameState, config: GameConfig, planet: Planet, seconds: number): number {
   if (planet.owner === 'neutral' || (planet.owner === 'enemy' && !config.enemyProduces)) return 0;
   if (!config.battle.siegeProduction && findBattle(state, planet.id)) return 0;
-  const room = config.capBySize[planet.size] - planet.ships;
+  const room = capOf(planet, config) - planet.ships;
   if (room <= 0) return 0;
-  return Math.min(room, Math.floor(config.productionPerSecondBySize[planet.size] * seconds));
+  return Math.min(room, Math.floor(rateOf(planet, config) * seconds));
 }
 
 /** Ships of `me` already committed to a planet: fleets on the way and attackers in a battle there. */
@@ -81,7 +82,7 @@ export function threats(state: GameState, config: GameConfig, me: Faction): Thre
  * `planet` produces while that strike is under way; plus hostile fleets already heading there.
  */
 export function strikePotential(state: GameState, config: GameConfig, me: Faction, planet: Planet): number {
-  const rate = planet.owner === 'neutral' ? 0 : config.productionPerSecondBySize[planet.size];
+  const rate = planet.owner === 'neutral' ? 0 : rateOf(planet, config);
   // Strike time from the map's precomputed route distances (normal route speed) or straight through
   // open space; cheaper than planning every hostile planet's way and close enough for an estimate.
   const { routeDistance } = terrain(state);

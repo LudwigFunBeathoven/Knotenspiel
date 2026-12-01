@@ -4,6 +4,7 @@ import { drawAiMarkers } from './debug';
 import type { DragState } from '../input/mouse';
 import type { Box } from '../input/selection';
 import { findPlanet } from '../sim/state';
+import { capOf } from '../sim/upgrade';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
 import { drawBattle, drawFleet, drawRouteBattle } from './fleets';
@@ -175,7 +176,7 @@ export class Renderer {
   private drawCapRing(p: Planet, r: number, color: string): void {
     const { ctx } = this;
     const ringR = r + theme.ringGap;
-    const fill = Math.min(1, p.ships / this.config.capBySize[p.size]);
+    const fill = Math.min(1, p.ships / capOf(p, this.config));
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);

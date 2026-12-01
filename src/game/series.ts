@@ -4,6 +4,7 @@ import type { Faction } from '../sim/types';
 import { playHeadless } from './headless';
 import type { Controller, Match } from './match';
 import { decisionPoint, leadChanges, quantile, smoothedLead } from './metrics';
+import { summarizeUpgrade, upgradeFigures, type UpgradeFigures, type UpgradeSummary } from './upgrade-stats';
 
 export interface SeriesSetup {
   size: MapSize;
@@ -13,6 +14,8 @@ export interface SeriesSetup {
   runs: number;
   seed: number;
   maxMinutes: number;
+  /** Sides whose AI does not upgrade (REQ-N4.14). */
+  noUpgrade?: readonly ('a' | 'b')[];
 }
 
 export interface GameRecord {
@@ -34,6 +37,7 @@ export interface GameRecord {
   wastedShare: [number, number];
   routeBattlesPerMinute: number;
   chokeCapturesPerMinute: number;
+  upgrade: UpgradeFigures;
 }
 
 export interface SeriesSummary {
@@ -57,6 +61,7 @@ export interface SeriesSummary {
   wastedShare: [number, number];
   routeBattlesPerMinute: number;
   chokeCapturesPerMinute: number;
+  upgrade: UpgradeSummary;
 }
 
 /** Smoothing window of the lead in seconds (REQ-N2.08). */
@@ -67,7 +72,8 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
   const seatA: Faction = index % 2 === 0 ? 'player' : 'enemy';
   const seatB: Faction = seatA === 'player' ? 'enemy' : 'player';
   const controllers = { [seatA]: setup.a, [seatB]: setup.b } as Record<Faction, Controller>;
-  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes }, config);
+  const noUpgrade = (setup.noUpgrade ?? []).map((side) => (side === 'a' ? seatA : seatB));
+  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade }, config);
   const winner = r.winner === null ? null : r.winner === seatA ? 'a' : 'b';
   const lead = r.winner ? smoothedLead(r.match.history, r.winner, r.winner === 'player' ? 'enemy' : 'player', LEAD_WINDOW) : [];
   return {
@@ -81,6 +87,7 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
     decisionPoint: r.winner ? decisionPoint(lead) : null,
     rejected: r.match.rejectedAi,
     ...terrainFigures(r.match, seatA, seatB, r.seconds),
+    upgrade: upgradeFigures(r.match.upgradeStats, r.match.state, seatA, seatB, r.seconds),
   };
 }
 
@@ -131,6 +138,7 @@ export function summarize(setup: SeriesSetup, games: readonly GameRecord[]): Ser
     wastedShare: meanPair(games, (g) => g.wastedShare),
     routeBattlesPerMinute: games.reduce((s, g) => s + g.routeBattlesPerMinute, 0) / n,
     chokeCapturesPerMinute: games.reduce((s, g) => s + g.chokeCapturesPerMinute, 0) / n,
+    upgrade: summarizeUpgrade(games),
   };
 }
 

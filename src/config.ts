@@ -70,6 +70,29 @@ export interface AiLevelSpec {
   superiority: number;
 }
 
+/** Upgrades and capital (part 4, REQ-N4.01–N4.05). */
+export interface UpgradeConfig {
+  /** Highest upgrade level. */
+  maxLevel: number;
+  /** Multiplier per level on production and cap: m = 1 + levelBonus × level (+ capitalBonus). */
+  levelBonus: number;
+  capitalBonus: number;
+  /** Base cost per planet size for level 1, 2, … (index = level − 1). */
+  cost: number[];
+  /** Cost surcharge per level the faction holds or builds at the start of a build. */
+  escalation: number;
+  /** Build time in seconds; the capital takes capitalTimeFactor times as long. */
+  buildTime: number;
+  capitalTimeFactor: number;
+  /** Levels lost on capture: 1, or 'all' (back to level 0; measurement only). */
+  levelLoss: 1 | 'all';
+  /** Capital cost per planet size. */
+  capitalCost: number;
+  /** After losing the finished capital: 'final' (no new choice) or 'rebuild' (new choice at rebuildCostFactor × cost). */
+  capitalLoss: 'final' | 'rebuild';
+  rebuildCostFactor: number;
+}
+
 /** All gameplay values live here. Simulation code receives a config object and never hard-codes values. */
 export interface GameConfig {
   /** Fixed simulation rate in ticks per second. */
@@ -99,6 +122,7 @@ export interface GameConfig {
     /** A besieged planet keeps producing (REQ-N3.04). false restores the rule of part 2 (measurement only). */
     siegeProduction: boolean;
   };
+  upgrade: UpgradeConfig;
   /** Fleet speed in world units per second. */
   fleetSpeed: number;
   routes: {
@@ -193,6 +217,19 @@ export const defaultConfig: GameConfig = {
   productionPerSecondBySize: { 1: 0.5, 2: 1, 3: 1.5 },
   capBySize: { 1: 20, 2: 40, 3: 60 },
   charge: { min: 0.1, time: 2.0, marks: [0.25, 0.5, 0.75], detent: 0.2 },
+  upgrade: {
+    maxLevel: 2,
+    levelBonus: 0.5,
+    capitalBonus: 1,
+    cost: [10, 20],
+    escalation: 0.2,
+    buildTime: 3,
+    capitalTimeFactor: 2,
+    levelLoss: 1,
+    capitalCost: 15,
+    capitalLoss: 'final',
+    rebuildCostFactor: 2,
+  },
   // 20 vs 20 lasts about 3.3 s, 30 vs 10 about 1.7 s, 100 vs 100 about 4.5 s.
   battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.

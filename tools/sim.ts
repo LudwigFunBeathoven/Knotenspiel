@@ -3,13 +3,14 @@
  *   npm run sim -- --size m --ai hard,easy --runs 100 --seed 1
  *   npm run sim:ladder            (all pairings and sizes, writes docs/sim/<date>-leiter.md)
  *   npm run sim -- --t2           (20 games Mittel–Mittel per size, console only)
- * Options: --space <factor>, --no-siege-production, --runs <n>, --seed <n>, --out <dir>
+ * Options: --space <factor>, --no-siege-production, --runs <n>, --seed <n>, --out <dir>,
+ *          --escalation <share>, --level-loss 1|all, --capital-loss final|rebuild, --build <s>, --no-upgrade a|b|ab
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { defaultConfig, type AiLevel, type MapSize } from '../src/config';
 import type { Controller } from '../src/game/match';
 import { runSeries, type SeriesSummary } from '../src/game/series';
-import { LEVEL, SIZE, seriesReport, seriesTable, terrainTable } from './report';
+import { LEVEL, SIZE, seriesReport, seriesTable, terrainTable, upgradeTable } from './report';
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -25,15 +26,26 @@ const OUT = opt('out', 'docs/sim');
 const date = new Date().toISOString().slice(0, 10);
 const seed = Number(opt('seed', '1'));
 // --space 0.2 overrides the open-space factor (REQ-N3.02); --no-siege-production restores the part 2 rule.
+// Part 4: --escalation <share>, --level-loss 1|all, --capital-loss final|rebuild, --build <s>, --no-upgrade a|b|ab.
+const levelLoss = opt('level-loss', String(defaultConfig.upgrade.levelLoss));
+const capitalLoss = opt('capital-loss', defaultConfig.upgrade.capitalLoss);
 const config = {
   ...defaultConfig,
   routes: { ...defaultConfig.routes, spaceFactor: Number(opt('space', String(defaultConfig.routes.spaceFactor))) },
   battle: { ...defaultConfig.battle, siegeProduction: !flag('no-siege-production') },
+  upgrade: {
+    ...defaultConfig.upgrade,
+    escalation: Number(opt('escalation', String(defaultConfig.upgrade.escalation))),
+    levelLoss: (levelLoss === 'all' ? 'all' : 1) as 1 | 'all',
+    capitalLoss: (capitalLoss === 'rebuild' ? 'rebuild' : 'final') as 'final' | 'rebuild',
+    buildTime: Number(opt('build', String(defaultConfig.upgrade.buildTime))),
+  },
 };
+const noUpgrade = [...opt('no-upgrade', '')].filter((c): c is 'a' | 'b' => c === 'a' || c === 'b');
 
-function series(size: MapSize, a: Controller, b: Controller, runs: number): SeriesSummary {
+function series(size: MapSize, a: Controller, b: Controller, runs: number, without: ('a' | 'b')[] = noUpgrade): SeriesSummary {
   const t0 = Date.now();
-  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES }, config);
+  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without }, config);
   console.log(`${size} ${a}-${b} x${runs}: A ${(summary.winRateA * 100).toFixed(0)} %, Median ${summary.medianMinutes.toFixed(1)} min, ${Date.now() - t0} ms`);
   return summary;
 }
@@ -45,7 +57,10 @@ function write(name: string, markdown: string, json: unknown): void {
   console.log(`geschrieben: ${OUT}/${name}.md`);
 }
 
-const settingsLine = `Raumfaktor ${String(config.routes.spaceFactor).replace('.', ',')} · Produktion unter Belagerung: ${config.battle.siegeProduction ? 'ja' : 'nein'}`;
+const u = config.upgrade;
+const settingsLine =
+  `Raumfaktor ${String(config.routes.spaceFactor).replace('.', ',')} · Produktion unter Belagerung: ${config.battle.siegeProduction ? 'ja' : 'nein'}` +
+  ` · Aufschlag ${Math.round(u.escalation * 100)} % · Stufenverlust ${u.levelLoss === 'all' ? 'alle' : u.levelLoss} · Hauptstadt ${u.capitalLoss} · Bauzeit ${String(u.buildTime).replace('.', ',')} s`;
 
 const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
   ['hard', 'easy', 0.8],
@@ -92,6 +107,10 @@ function ladder(): void {
     '',
     terrainTable([...pairs.map((p) => p.s), ...balance, ...passive]),
     '',
+    '## Ausbaukennzahlen',
+    '',
+    upgradeTable([...pairs.map((p) => p.s), ...balance, ...passive]),
+    '',
     'Führungswechsel und Entscheidungszeitpunkt messen den Schneeball (Gesamtschiffe, über 10 s geglättet). Sie sind Beobachtungswerte ohne Zielwert.',
     '',
   ].join('\n');
@@ -104,6 +123,7 @@ if (flag('ladder')) {
   const rows = SIZES.map((size) => series(size, 'normal', 'normal', 20));
   console.log(seriesTable(rows));
   console.log(terrainTable(rows));
+  console.log(upgradeTable(rows));
   const bad = rows.reduce((s, r) => s + r.rejected, 0);
   if (bad > 0) {
     console.error(`${bad} ungültige KI-Befehle`);

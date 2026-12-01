@@ -22,6 +22,10 @@ export function config(overrides: Partial<GameConfig> = {}): GameConfig {
     routes: { ownFactor: 1, normalFactor: 1, spaceFactor: 1 },
     charge: { min: 0.1, time: 1, marks: [0.25, 0.5, 0.75], detent: 0 },
     battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
+    upgrade: {
+      maxLevel: 2, levelBonus: 0.5, capitalBonus: 1, cost: [10, 20], escalation: 0.2, buildTime: 3,
+      capitalTimeFactor: 2, levelLoss: 1, capitalCost: 15, capitalLoss: 'final', rebuildCostFactor: 2,
+    },
     enemyProduces: true,
     ...overrides,
   };
@@ -41,4 +45,9 @@ export function seconds(s: number): number {
 /** Player send command; share 0.5 by default. */
 export function sendCmd(from: string, to: string, share = 0.5): Command {
   return { type: 'send', owner: 'player', sources: [from], target: to, share };
+}
+
+/** Player (or other owner) upgrade command. */
+export function upgradeCmd(planetId: string, kind: 'level' | 'capital' = 'level', owner: 'player' | 'enemy' = 'player'): Command {
+  return { type: 'upgrade', owner, planet: planetId, kind };
 }

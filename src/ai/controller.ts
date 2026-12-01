@@ -1,6 +1,7 @@
 import type { AiLevel, AiLevelSpec, GameConfig } from '../config';
 import { createRng, type Rng } from '../sim/rng';
 import { totalShips } from '../sim/state';
+import { capOf, rateOf } from '../sim/upgrade';
 import type { Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
 import { committed, expectedGarrison, strikePotential, threats, type Threat } from './estimate';
 import { forecast, forecastThreats, surplus, type PlanetForecast } from './forecast';
@@ -63,6 +64,8 @@ export class AiController {
     readonly level: AiLevel,
     seed: number,
     private readonly config: GameConfig,
+    /** Whether this AI may upgrade and build a capital (REQ-N4.14 compares with and without). */
+    readonly upgrades = true,
   ) {
     this.spec = config.ai.levels[level];
     this.rng = createRng(seed);
@@ -123,7 +126,7 @@ export class AiController {
       const i = d.state.planets.indexOf(planet);
       if (terrain(d.state).chokepoints.has(i)) keep = Math.max(keep, Math.ceil(planet.ships * this.config.ai.chokeReserve));
     }
-    keep = Math.min(keep, Math.floor(this.config.capBySize[planet.size] * this.config.ai.maxKeepOfCap));
+    keep = Math.min(keep, Math.floor(capOf(planet, this.config) * this.config.ai.maxKeepOfCap));
     let give = planet.ships - keep - (d.reserved.get(planet.id) ?? 0);
     // With a forecast: never give away more than the planet can spare without falling.
     const f = d.fc?.get(planet.id);
@@ -169,7 +172,7 @@ export class AiController {
     }
 
     // Full hinterland planets waste production: redistribute them before attacking.
-    const wasting = d.own.some((p) => d.sit.hinterland.has(p.id) && p.ships >= this.config.capBySize[p.size] * this.config.ai.waveFullShare);
+    const wasting = d.own.some((p) => d.sit.hinterland.has(p.id) && p.ships >= capOf(p, this.config) * this.config.ai.waveFullShare);
     if (wasting && budget > 0) order(this.redistribute(d));
 
     const options = this.rankTargets(d);
@@ -239,7 +242,7 @@ export class AiController {
     const hostile = state.factions.filter((f) => f !== this.faction).reduce((s, f) => s + totalShips(state, f), 0);
     const neutralsLeft = state.planets.some((p) => p.owner === 'neutral');
     // Stalemate breaker: when most own planets are full, production is being wasted; attack anyway.
-    const full = d.own.filter((p) => p.ships >= this.config.capBySize[p.size] * this.config.ai.waveFullShare).length;
+    const full = d.own.filter((p) => p.ships >= capOf(p, this.config) * this.config.ai.waveFullShare).length;
     const stalled = d.own.length > 0 && full / d.own.length >= this.config.ai.stalemateFullShare;
     const mayAttackHostile = !neutralsLeft || stalled || mine >= hostile * this.spec.superiority;
     for (const planet of state.planets) {
@@ -259,7 +262,7 @@ export class AiController {
       const baseNeed = Math.ceil(expected * (1 + this.spec.margin)) + 1 - committed(state, this.faction, planet.id);
       const need = baseNeed + hold;
       if (need <= 0) continue;
-      let value = this.config.productionPerSecondBySize[planet.size];
+      let value = rateOf(planet, this.config);
       if (planet.owner !== 'neutral') value *= 2;
       const since = this.weakenedAt.get(planet.id);
       if (this.spec.opportunism && since !== undefined && state.tick - since < this.ticks(this.config.ai.opportunityTime)) value *= 2;
@@ -297,7 +300,7 @@ export class AiController {
     if (planned.length > 0 || option.baseNeed >= option.need) return planned;
     // Stalemate breaker: when every own planet is full, production is being wasted, so attack
     // without the hold surcharge rather than not at all.
-    const allFull = own.every((p) => p.ships >= this.config.capBySize[p.size] * this.config.ai.waveFullShare);
+    const allFull = own.every((p) => p.ships >= capOf(p, this.config) * this.config.ai.waveFullShare);
     return allFull ? this.attackWith(d, option, option.baseNeed) : [];
   }
 
@@ -309,7 +312,7 @@ export class AiController {
       .map((s) => ({ p: s.p, give: s.give, time: s.plan!.seconds }))
       .sort((a, b) => a.time - b.time);
     const { minWaveShare, waveFullShare } = this.config.ai;
-    const full = (p: Planet) => p.ships >= this.config.capBySize[p.size] * waveFullShare;
+    const full = (p: Planet) => p.ships >= capOf(p, this.config) * waveFullShare;
     let chosen: typeof sources = [];
     if (this.spec.coordination === 'single') {
       // One source; if none covers the need, a full source may attack as a wave (later waves follow).

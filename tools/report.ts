@@ -6,7 +6,8 @@ export const LEVEL: Record<string, string> = { easy: 'Leicht', normal: 'Mittel',
 export const SIZE: Record<string, string> = { s: 'Klein', m: 'Mittel', l: 'Groß' };
 
 export function pairing(s: SeriesSummary): string {
-  return `${LEVEL[s.setup.a]} – ${LEVEL[s.setup.b]}`;
+  const tag = (side: 'a' | 'b') => (s.setup.noUpgrade?.includes(side) ? ' ohne Ausbau' : '');
+  return `${LEVEL[s.setup.a]}${tag('a')} – ${LEVEL[s.setup.b]}${tag('b')}`;
 }
 
 /** Markdown table of series summaries. */
@@ -34,6 +35,20 @@ export function terrainTable(rows: readonly SeriesSummary[]): string {
   return [head, ...lines].join('\n');
 }
 
+/** Upgrade figures (REQ-N4.06); values for A / B. */
+export function upgradeTable(rows: readonly SeriesSummary[]): string {
+  const ab = ([a, b]: [number, number], f: (x: number) => string) => `${f(a)} / ${f(b)}`;
+  const sec = (x: number | null) => (x === null ? '–' : `${Math.round(x)} s`);
+  const head =
+    '| Größe | Paarung | In Ausbau A / B | Bauten/min begonnen A / B | fertig A / B | abgebrochen A / B | Mittlere Stufe A / B | Hauptstadt A / B | Zeitpunkt (Median) A / B | auf Startplanet A / B | Größe A / B | an Gegnergrenze A / B | verloren A / B | Stufen verloren / übernommen pro min | Sieg erste Hauptstadt |\n' +
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+  const lines = rows.map((s) => {
+    const u = s.upgrade;
+    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${ab(u.spentShare, pct)} | ${ab(u.startedPerMinute, min)} | ${ab(u.completedPerMinute, min)} | ${ab(u.abortedPerMinute, min)} | ${ab(u.meanLevel, (x) => x.toFixed(2).replace('.', ','))} | ${ab(u.capitalShare, pct)} | ${sec(u.capitalMedianAt[0])} / ${sec(u.capitalMedianAt[1])} | ${ab(u.capitalOnStartShare, pct)} | ${ab(u.capitalMeanSize, (x) => x.toFixed(1).replace('.', ','))} | ${ab(u.capitalAtBorderShare, pct)} | ${ab(u.capitalLostShare, pct)} | ${min(u.levelsLostPerMinute)} / ${min(u.levelsTakenPerMinute)} | ${u.firstCapitalWinRate === null ? '–' : pct(u.firstCapitalWinRate)} |`;
+  });
+  return [head, ...lines].join('\n');
+}
+
 export function seriesReport(s: SeriesSummary, date: string, settings = ''): string {
   return [
     `# Bot-Lauf ${SIZE[s.setup.size]}: ${pairing(s)}`,
@@ -46,6 +61,8 @@ export function seriesReport(s: SeriesSummary, date: string, settings = ''): str
     seriesTable([s]),
     '',
     terrainTable([s]),
+    '',
+    upgradeTable([s]),
     '',
   ].join('\n');
 }

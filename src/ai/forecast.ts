@@ -2,6 +2,7 @@ import type { GameConfig } from '../config';
 import { siegeTick, type SiegeLike } from '../sim/battle';
 import { progressPerTick } from '../sim/fleet';
 import { producesFor, productionTick } from '../sim/production';
+import { capOf, rateOf } from '../sim/upgrade';
 import { legSpeed } from '../sim/routes';
 import { findBattle, findPlanet } from '../sim/state';
 import type { Fleet, GameState, Owner, Planet } from '../sim/types';
@@ -74,9 +75,9 @@ export function forecast(state: GameState, config: GameConfig, horizon: number):
  * (one ship each time the accumulated progress passes a whole number, until the cap).
  */
 function quietPlanet(config: GameConfig, planet: Planet, ticks: number): PlanetForecast {
-  const cap = config.capBySize[planet.size];
+  const cap = capOf(planet, config);
   const producing = producesFor(planet.owner, config) && planet.ships < cap;
-  const rate = config.productionPerSecondBySize[planet.size] / config.tickRate;
+  const rate = rateOf(planet, config) / config.tickRate;
   const at = (t: number) => (producing ? Math.min(cap, planet.ships + Math.floor(planet.productionProgress + rate * t + EPSILON)) : planet.ships);
   const shipsBySecond: number[] = [];
   const ownerBySecond: Owner[] = [];

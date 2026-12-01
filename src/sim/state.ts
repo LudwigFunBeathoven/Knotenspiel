@@ -7,7 +7,7 @@ export function createGame(map: MapDef): GameState {
     world: { ...map.world },
     routes: map.routes.map(([a, b]) => [a, b] as [string, string]),
     tick: 0,
-    planets: map.planets.map((p) => ({ ...p, productionProgress: 0 })),
+    planets: map.planets.map((p) => ({ ...p, productionProgress: 0, level: 0, capital: false, build: null })),
     fleets: [],
     battles: [],
     routeBattles: [],
@@ -20,6 +20,7 @@ export function createGame(map: MapDef): GameState {
     produced: { player: 0, enemy: 0 },
     lost: { player: 0, enemy: 0 },
     wasted: { player: 0, enemy: 0 },
+    capitalChoice: { player: 'open', enemy: 'open' },
     events: [],
   };
 }
