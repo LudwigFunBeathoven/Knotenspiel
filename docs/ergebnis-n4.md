@@ -112,15 +112,16 @@ Je 200 Partien Mittel – Mittel je Größe; Tabellen und Befunde in `docs/sim/n
 - Schwer – Schwer ohne Ausbau auf Groß: 10 Remis in 100 Partien (über 20 Minuten); die Seite mit Ausbau gewinnt 62 %. Unter der 90-%-Schwelle; der Ausbau ist nicht übermäßig stark.
 - Hauptstadt von Mittel in Mittel – Mittel: mittlere Planetengröße 1,6–1,8 auf Mittel und Groß, also oft ein mittelgroßer Hinterlandplanet statt des Startplaneten (Startplanet in 21 % auf Groß, 62 % auf Mittel).
 
-## Offene Fragen an den PO
+## Entscheidungen des PO zum Ergebnis (01.12.2026)
 
-Als Entscheidungen formuliert; die Abfrage folgt in der Sitzung.
+| Nr | Frage | Entscheidung |
+| --- | --- | --- |
+| E39 | Hauptstadtkosten | 10 × Größe (A1 übernommen) |
+| E40 | Stufenverlust bei Eroberung | Eine Stufe (Standard bleibt) |
+| E41 | Kostenaufschlag | 20 % beibehalten |
+| E42 | Ausbau auf Klein | Hinnehmen; Klein bleibt die schnelle Karte mit wenig Ausbau |
 
-1. Hauptstadtkosten 10 × Größe übernehmen (A1)?
-2. Stufenverlust 1 oder alle Stufen (E30, Wahl beim PO)?
-3. Kostenaufschlag 20 % beibehalten?
-4. Ausbau auf Klein: hinnehmen, dass er dort kaum stattfindet, oder für Teil 5 eine Regel suchen?
-5. Bauzeit: nach dem Spieltest (E29).
+Offen bleibt die Bauzeit; sie folgt aus dem Spieltest (E29, `docs/spieltest-n4.md`).
 
 ## Vorschlag für das Änderungsprotokoll im Konzept
 
