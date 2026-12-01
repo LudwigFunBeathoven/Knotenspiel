@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.4` · letztes Inkrement: **N4.4** · T3 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.4` · letztes Inkrement: **N4.5** · T3 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
 
@@ -12,7 +12,7 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 | N4.2 | fertig | Schaltflächen am Planeten, Anzeige von Stufe, Hauptstadt und Bau, Bauzeit per URL |
 | N4.3 | fertig | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
 | N4.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
-| N4.5 | offen | Hinweis auf der Übungskarte |
+| N4.5 | fertig | Hinweis auf der Übungskarte |
 
 ## Anforderungen Teil 4
 
@@ -34,7 +34,7 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 | N4.14 KI-Leiter | erfüllt bis auf eine Kennzahl (Mittel – Leicht auf Klein: Ausbauanteil Leicht 17 % > Mittel 15 %) | `docs/sim/n4/` |
 | N4.15 Messläufe | erfüllt; Rückfallregel greift nicht, `final` bleibt | `docs/sim/n4-aufschlag/`, `-stufenverlust/`, `-hauptstadt/` |
 | N4.16 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n4.md` |
-| N4.17 Hinweis | offen | – |
+| N4.17 Hinweis | umgesetzt (nach dem Routenhinweis 10 s, `Hud.showHints`) | Browser-Prüfung |
 
 ## Umsetzungsdetails N4.1
 

@@ -28,7 +28,10 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const config = applyUrlParams(defaultConfig, search);
 const practiceMap = parseMap(mapData, config);
 const clock = new GameClock(config.tickRate);
-const PRACTICE_HINT = 'Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.';
+const PRACTICE_HINTS = [
+  'Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.',
+  'Fahre über einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.',
+];
 
 function storage(): Storage | null {
   try {
@@ -96,7 +99,7 @@ function startGame(choice: Settings, mapSeed: number | null): void {
   input.enabled = true;
   paused = false;
   clock.reset();
-  hud.showHint(practice ? PRACTICE_HINT : null);
+  hud.showHints(practice ? PRACTICE_HINTS : []);
   running = true;
 }
 
