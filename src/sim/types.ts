@@ -1,5 +1,9 @@
 export type Owner = 'player' | 'enemy' | 'neutral';
 export type PlanetSize = 1 | 2 | 3;
+/** Planet type (REQ-N5.01): without type, shipyard, fortress, relay, or the faction's capital ("Hauptplanet"). */
+export type PlanetType = 'none' | 'shipyard' | 'fortress' | 'relay' | 'capital';
+/** Types a planet can be given or changed to (not the capital). */
+export type BuildableType = 'shipyard' | 'fortress' | 'relay';
 
 /** Static description of a planet as stored in a map file. */
 export interface PlanetDef {
@@ -10,6 +14,9 @@ export interface PlanetDef {
   size: PlanetSize;
   owner: Owner;
   ships: number;
+  /** Preset type and level (REQ-N5.09); absent = without type. */
+  type?: PlanetType;
+  level?: number;
 }
 
 export interface World {
@@ -27,9 +34,17 @@ export interface MapDef {
   routes: Route[];
 }
 
+/**
+ * What a build does (REQ-N5.02, N5.07): choose a type (level 1), next level, change the type,
+ * next capital level, or make the planet the capital (relocation or re-election).
+ */
+export type BuildKind = 'type' | 'level' | 'change' | 'capital-level' | 'relocate';
+
 /** A running build on a planet (REQ-N4.03). */
 export interface Build {
-  kind: 'level' | 'capital';
+  kind: BuildKind;
+  /** Target type for 'type' and 'change'. */
+  target?: BuildableType;
   /** Ticks until the build ends; the result applies in the tick after it reaches 0. */
   ticksLeft: number;
   totalTicks: number;
@@ -41,11 +56,12 @@ export interface Build {
 export interface Planet extends PlanetDef {
   /** Fraction of the next ship already produced (0..1). */
   productionProgress: number;
-  /** Upgrade level 0..maxLevel (REQ-N4.01). */
+  type: PlanetType;
+  /** Level of the type (REQ-N5.01): 0 without type, 1–2 for shipyard, fortress, relay, 0–3 for the capital. */
   level: number;
-  /** Capital of its owner (REQ-N4.05). */
-  capital: boolean;
   build: Build | null;
+  /** Fraction of the next tower shot (fortress, REQ-N5.05). */
+  towerProgress: number;
 }
 
 /** A group of ships in flight. Individual ships exist only in the renderer. */
@@ -99,6 +115,8 @@ export interface Battle {
   progress: number;
   /** Counter for round-robin exchanges among several attackers. */
   round: number;
+  /** Fraction of an attacker ship still owed from the fortress strength (REQ-N5.04). */
+  carry?: number;
 }
 
 export type GameStatus = 'playing' | 'over';
@@ -110,14 +128,15 @@ export type Faction = Exclude<Owner, 'neutral'>;
 export type SimEvent =
   | { type: 'launch'; fleetId: number; owner: Owner; sourceId: string; targetId: string; ships: number; space: boolean }
   | { type: 'arrival'; planetId: string; owner: Owner; outcome: 'reinforce' | 'engage' }
-  | { type: 'battle-loss'; planetId: string; losses: number }
+  | { type: 'battle-loss'; planetId: string; losses: number; attackers: Partial<Record<Owner, number>> }
   | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner }
   | { type: 'route-battle'; x: number; y: number; phase: 'start' | 'end'; owners: Owner[]; winner: Owner | null }
   | { type: 'route-battle-loss'; x: number; y: number; losses: number }
-  | { type: 'build-start'; planetId: string; owner: Owner; kind: Build['kind']; cost: number }
-  | { type: 'build-end'; planetId: string; owner: Owner; kind: Build['kind'] }
-  | { type: 'build-abort'; planetId: string; owner: Owner; kind: Build['kind'] }
-  | { type: 'level-capture'; planetId: string; from: Owner; to: Owner; lost: number; taken: number; capitalLost: boolean };
+  | { type: 'build-start'; planetId: string; owner: Owner; kind: BuildKind; target?: BuildableType; cost: number; escalation: number }
+  | { type: 'build-end'; planetId: string; owner: Owner; kind: BuildKind }
+  | { type: 'build-abort'; planetId: string; owner: Owner; kind: BuildKind }
+  | { type: 'type-capture'; planetId: string; from: Owner; to: Owner; planetType: PlanetType; lost: number; taken: number; capitalLost: boolean }
+  | { type: 'tower-hit'; planetId: string; owner: Owner; victim: Owner; x: number; y: number };
 
 export interface GameState {
   world: World;
@@ -141,8 +160,12 @@ export interface GameState {
   lost: Record<Faction, number>;
   /** Production lost because planets were full, in ships (REQ-N3.11). */
   wasted: Record<Faction, number>;
-  /** Capital choice per faction (REQ-N4.05): 'open', 'done' (finished capital stands or was lost for good), 'rebuild' (lost, new choice at higher cost). */
-  capitalChoice: Record<Faction, 'open' | 'done' | 'rebuild'>;
+  /** Whether the faction may still relocate its capital once (REQ-N5.07). */
+  relocation: Record<Faction, 'open' | 'used'>;
+  /** Flight distance of fleets per faction, all and on relay-boosted routes (REQ-N5.10). */
+  flown: Record<Faction, { all: number; boosted: number }>;
+  /** Raised whenever owners, types or levels change; caches of the relay network follow it (REQ-N5.06). */
+  version: number;
   /** Events of the most recent tick. Cleared at the start of each tick. */
   events: SimEvent[];
 }
@@ -156,12 +179,13 @@ export interface SendCommand {
   share: number;
 }
 
-/** Order to start an upgrade or the capital on an own planet (REQ-N4.02, N4.05). */
+/** Order to start a build on an own planet (REQ-N5.02). `target` names the type for 'type' and 'change'. */
 export interface UpgradeCommand {
   type: 'upgrade';
   owner: Owner;
   planet: string;
-  kind: Build['kind'];
+  kind: BuildKind;
+  target?: BuildableType;
 }
 
 export type Command = SendCommand | UpgradeCommand;

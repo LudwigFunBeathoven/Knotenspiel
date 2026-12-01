@@ -1,6 +1,6 @@
 import type { GameConfig, MapSize } from '../config';
 import { deriveSeed } from '../sim/rng';
-import type { Faction } from '../sim/types';
+import type { BuildableType, Faction } from '../sim/types';
 import { playHeadless } from './headless';
 import type { Controller, Match } from './match';
 import { decisionPoint, leadChanges, quantile, smoothedLead } from './metrics';
@@ -16,6 +16,10 @@ export interface SeriesSetup {
   maxMinutes: number;
   /** Sides whose AI does not upgrade (REQ-N4.14). */
   noUpgrade?: readonly ('a' | 'b')[];
+  /** Sides whose AI builds only these types (REQ-N5.16, `--types-only shipyard b`). */
+  typesOnly?: { sides: readonly ('a' | 'b')[]; types: readonly BuildableType[] };
+  /** Tall profile (REQ-N5.19, `--profile tall`): sides that conquer only up to `planets` own planets. */
+  tall?: { sides: readonly ('a' | 'b')[]; planets: number };
 }
 
 export interface GameRecord {
@@ -73,7 +77,9 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
   const seatB: Faction = seatA === 'player' ? 'enemy' : 'player';
   const controllers = { [seatA]: setup.a, [seatB]: setup.b } as Record<Faction, Controller>;
   const noUpgrade = (setup.noUpgrade ?? []).map((side) => (side === 'a' ? seatA : seatB));
-  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade }, config);
+  const typesOnly = Object.fromEntries((setup.typesOnly?.sides ?? []).map((side) => [side === 'a' ? seatA : seatB, setup.typesOnly!.types]));
+  const maxPlanets = Object.fromEntries((setup.tall?.sides ?? []).map((side) => [side === 'a' ? seatA : seatB, setup.tall!.planets]));
+  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade, typesOnly, maxPlanets }, config);
   const winner = r.winner === null ? null : r.winner === seatA ? 'a' : 'b';
   const lead = r.winner ? smoothedLead(r.match.history, r.winner, r.winner === 'player' ? 'enemy' : 'player', LEAD_WINDOW) : [];
   return {

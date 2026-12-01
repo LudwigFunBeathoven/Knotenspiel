@@ -2,10 +2,16 @@ import { defaultConfig, type GameConfig } from '../src/config';
 import mapData from '../src/data/map-01.json';
 import { parseMap } from '../src/sim/map';
 import { createGame, findPlanet } from '../src/sim/state';
-import type { Command, GameState, Planet } from '../src/sim/types';
+import type { BuildableType, BuildKind, Command, GameState, Planet } from '../src/sim/types';
 
+/**
+ * Practice map as in part 4: the preset fortress on neutral-b (REQ-N5.21) is removed, so rule tests
+ * start from planets without type; tests that need types set them.
+ */
 export function newGame(): GameState {
-  return createGame(parseMap(mapData, defaultConfig));
+  const state = createGame(parseMap(mapData, defaultConfig));
+  Object.assign(state.planets.find((p) => p.id === 'neutral-b')!, { type: 'none', level: 0, ships: 15 });
+  return state;
 }
 
 /**
@@ -22,9 +28,13 @@ export function config(overrides: Partial<GameConfig> = {}): GameConfig {
     routes: { ownFactor: 1, normalFactor: 1, spaceFactor: 1 },
     charge: { min: 0.1, time: 1, marks: [0.25, 0.5, 0.75], detent: 0 },
     battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
-    upgrade: {
-      maxLevel: 2, levelBonus: 0.5, capitalBonus: 1, cost: [10, 20], escalation: 0.2, buildTime: 3,
-      capitalTimeFactor: 2, levelLoss: 1, capitalCost: 15, capitalLoss: 'final', rebuildCostFactor: 2,
+    upgrade: { cost: [10, 20], capitalCost: [10, 20, 30], relocateCost: 20, reelectCost: 40, escalationPerPlanet: 0.05, buildTime: 3, slowFactor: 2 },
+    types: {
+      shipyard: { maxLevel: 2, production: 0.5, cap: 0.5 },
+      fortress: { maxLevel: 2, production: 0.1, cap: 0.1, strength: [1.25, 1.5], towerRange: [100, 140], towerRate: [0.5, 1] },
+      relay: { maxLevel: 2, production: 0.1, cap: 0.1, factor: 1.5 },
+      capital: { maxLevel: 3, production: 0.5, cap: 1 },
+      preset: { share: 0.2, mix: { fortress: 0.4, relay: 0.4, shipyard: 0.2 }, garrisonPerSize: 10 },
     },
     enemyProduces: true,
     ...overrides,
@@ -47,7 +57,12 @@ export function sendCmd(from: string, to: string, share = 0.5): Command {
   return { type: 'send', owner: 'player', sources: [from], target: to, share };
 }
 
-/** Player (or other owner) upgrade command. */
-export function upgradeCmd(planetId: string, kind: 'level' | 'capital' = 'level', owner: 'player' | 'enemy' = 'player'): Command {
-  return { type: 'upgrade', owner, planet: planetId, kind };
+/** Player (or other owner) build command (REQ-N5.02). */
+export function upgradeCmd(planetId: string, kind: BuildKind = 'level', owner: 'player' | 'enemy' = 'player', target?: BuildableType): Command {
+  return { type: 'upgrade', owner, planet: planetId, kind, ...(target ? { target } : {}) };
+}
+
+/** Marks owners, types or levels changed directly in a test (relay caches follow `state.version`). */
+export function touched(state: GameState): void {
+  state.version += 1;
 }

@@ -3,6 +3,7 @@ import { joinBattle } from './battle';
 import { legSpeed } from './routes';
 import { joinRouteBattle, openRouteBattle, placeAt, posOn, routeOf } from './route-battle';
 import { findPlanet } from './state';
+import { relayFactor } from './types-effects';
 import type { Fleet, GameState } from './types';
 
 // Guards against float drift when summing per-tick progress such as 1/120.
@@ -14,8 +15,20 @@ export function progressPerTick(state: GameState, config: GameConfig, fleet: Fle
   const to = findPlanet(state, fleet.toId);
   if (!from || !to) return 1;
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
-  const speed = legSpeed(config, fleet.owner, from, to, fleet.space);
+  const speed = legSpeed(state, config, fleet.owner, from, to, fleet.space);
   return distance > 0 ? speed / config.tickRate / distance : 1;
+}
+
+/** Flight distance per faction, and the part on relay-boosted routes (REQ-N5.10). */
+function recordFlight(state: GameState, config: GameConfig, fleet: Fleet, progress: number): void {
+  if (fleet.owner === 'neutral' || progress <= 0) return;
+  const from = findPlanet(state, fleet.fromId);
+  const to = findPlanet(state, fleet.toId);
+  if (!from || !to) return;
+  const distance = progress * Math.hypot(to.x - from.x, to.y - from.y);
+  const flown = state.flown[fleet.owner];
+  flown.all += distance;
+  if (!fleet.space && from.owner === fleet.owner && to.owner === fleet.owner && relayFactor(state, config, from.id, to.id) > 1) flown.boosted += distance;
 }
 
 /** True if `pos` lies on the way from `before` to `after` (inclusive at the far end). */
@@ -37,7 +50,9 @@ export function moveFleets(state: GameState, config: GameConfig): void {
     if (fleet.battleId !== null) continue;
     const route = fleet.space ? null : routeOf(state, fleet.fromId, fleet.toId);
     const start = route ? posOn(fleet, route[0]) : 0;
+    const was = fleet.progress;
     fleet.progress = Math.min(1, fleet.progress + progressPerTick(state, config, fleet));
+    recordFlight(state, config, fleet, fleet.progress - was);
     if (!route) continue;
     const end = posOn(fleet, route[0]);
     const blocking = state.routeBattles

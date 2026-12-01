@@ -6,41 +6,66 @@ import { config, newGame, planet } from './helpers';
 
 const cfg = config();
 
-describe('upgrade buttons (REQ-N4.07)', () => {
-  it('appear only for own planets: next level and capital with costs', () => {
+const acts = (bs: { action: string; target?: string }[]) => bs.map((b) => (b.target ? `${b.action}:${b.target}` : b.action));
+
+describe('build menu buttons (REQ-N5.11)', () => {
+  it('appear only for own planets; the capital offers its next level', () => {
     const state = newGame();
     planet(state, 'home').ships = 50;
     const b = upgradeButtons(state, cfg, 'home', 'player', 48, 20);
-    expect(b.map((x) => [x.kind, x.cost, x.enabled])).toEqual([['level', 20, true], ['capital', 30, true]]);
+    expect(b.map((x) => [x.action, x.cost, x.enabled, x.nextLevel])).toEqual([['capital-level', 20, true, 1]]);
     expect(upgradeButtons(state, cfg, 'enemy', 'player', 48, 20)).toEqual([]);
     expect(upgradeButtons(state, cfg, 'neutral-a', 'player', 48, 20)).toEqual([]);
   });
 
+  it('a planet without type offers shipyard, fortress, relay and, while open, the relocation', () => {
+    const state = newGame();
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 100 });
+    const b = upgradeButtons(state, cfg, 'neutral-b', 'player', 48, 20);
+    expect(acts(b)).toEqual(['type:shipyard', 'type:fortress', 'type:relay', 'relocate']);
+    expect(b.map((x) => x.cost)).toEqual([32, 32, 32, 63]);
+    state.relocation.player = 'used';
+    expect(acts(upgradeButtons(state, cfg, 'neutral-b', 'player', 48, 20))).toEqual(['type:shipyard', 'type:fortress', 'type:relay']);
+  });
+
+  it('a typed planet offers its next level and the change submenu with the two other types', () => {
+    const state = newGame();
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 100, type: 'fortress', level: 1 });
+    state.relocation.player = 'used';
+    expect(acts(upgradeButtons(state, cfg, 'neutral-b', 'player', 48, 20))).toEqual(['level:fortress', 'open-change:fortress']);
+    const sub = upgradeButtons(state, cfg, 'neutral-b', 'player', 48, 20, true);
+    expect(acts(sub)).toEqual(['change:shipyard', 'change:relay']);
+    expect(commandFor(sub[1], 'player')).toEqual({ type: 'upgrade', owner: 'player', planet: 'neutral-b', kind: 'change', target: 'relay' });
+    planet(state, 'neutral-b').level = 2;
+    expect(acts(upgradeButtons(state, cfg, 'neutral-b', 'player', 48, 20))).toEqual(['open-change:fortress']);
+  });
+
+  it('after losing the capital every own planet offers the re-election', () => {
+    const state = newGame();
+    planet(state, 'home').owner = 'enemy';
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 200, type: 'shipyard', level: 1 });
+    state.relocation.player = 'used';
+    expect(acts(upgradeButtons(state, cfg, 'neutral-b', 'player', 48, 20))).toEqual(['level:shipyard', 'open-change:shipyard', 'relocate']);
+  });
+
   it('lie outside the planet hit area, so pressing the planet still sends', () => {
     const state = newGame();
-    planet(state, 'home').ships = 50;
-    for (const b of upgradeButtons(state, cfg, 'home', 'player', 48, 20)) {
-      expect(planetAt(state.planets, cfg, b.x, b.y, 8, 0)?.id).not.toBe('home');
-      expect(Math.hypot(b.x - 200, b.y - 450)).toBeGreaterThanOrEqual(48 + 20);
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 100 });
+    const b = planet(state, 'neutral-b');
+    for (const x of upgradeButtons(state, cfg, 'neutral-b', 'player', 62, 20)) {
+      expect(planetAt(state.planets, cfg, x.x, x.y, 8, 0)?.id).not.toBe('neutral-b');
+      expect(Math.hypot(x.x - b.x, x.y - b.y)).toBeGreaterThanOrEqual(62 + 20);
     }
   });
 
-  it('are greyed out when the stock is too small, and show progress while building', () => {
+  it('are greyed out when the stock is too small; while building only the running build shows, with progress', () => {
     const state = newGame();
     planet(state, 'home').ships = 25;
-    let b = upgradeButtons(state, cfg, 'home', 'player', 48, 20);
-    expect(b.find((x) => x.kind === 'capital')?.enabled).toBe(false);
-    orderUpgrade(state, cfg, 'player', 'home', 'level');
-    b = upgradeButtons(state, cfg, 'home', 'player', 48, 20);
-    expect(b.find((x) => x.kind === 'level')).toMatchObject({ enabled: false, progress: 0 });
-    expect(b.find((x) => x.kind === 'capital')?.enabled).toBe(false);
-  });
-
-  it('the capital button disappears once the faction has a capital', () => {
-    const state = newGame();
-    planet(state, 'home').capital = true;
-    state.capitalChoice.player = 'done';
-    expect(upgradeButtons(state, cfg, 'home', 'player', 48, 20).map((x) => x.kind)).toEqual(['level']);
+    orderUpgrade(state, cfg, 'player', 'home', 'capital-level');
+    const b = upgradeButtons(state, cfg, 'home', 'player', 48, 20);
+    expect(b).toHaveLength(1);
+    expect(b[0]).toMatchObject({ action: 'capital-level', enabled: false, progress: 0, cost: 20 });
+    expect(commandFor(b[0], 'player')).toBeNull();
   });
 
   it('a click on a greyed-out button gives no order', () => {
@@ -50,7 +75,7 @@ describe('upgrade buttons (REQ-N4.07)', () => {
     expect(commandFor(level, 'player')).toBeNull();
     planet(state, 'home').ships = 50;
     const [ready] = upgradeButtons(state, cfg, 'home', 'player', 48, 20);
-    expect(commandFor(ready, 'player')).toEqual({ type: 'upgrade', owner: 'player', planet: 'home', kind: 'level' });
+    expect(commandFor(ready, 'player')).toEqual({ type: 'upgrade', owner: 'player', planet: 'home', kind: 'capital-level' });
   });
 
   it('hit test on buttons', () => {

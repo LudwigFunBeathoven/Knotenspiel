@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { joinBattle, resolveBattles } from '../src/sim/battle';
 import { produce } from '../src/sim/production';
 import { step } from '../src/sim/step';
-import { capitalAvailable, capOf, heldLevels, levelCost, multiplier, orderUpgrade, rateOf } from '../src/sim/upgrade';
-import type { Fleet, GameState } from '../src/sim/types';
+import { capitalOf, capOf, escalationOf, orderUpgrade, rateOf, upgradeCostOf } from '../src/sim/upgrade';
+import type { Fleet, GameState, Owner } from '../src/sim/types';
 import { config, newGame, planet, upgradeCmd } from './helpers';
 
 const cfg = config();
@@ -13,61 +13,81 @@ function fleet(owner: Fleet['owner'], ships: number): Fleet {
   return { id: 99, owner, ships, fromId: 'home', toId: 'x', progress: 1, targetId: 'x', route: [], space: false, battleId: null };
 }
 
-/** Steps until no battle is running at the planet. */
+/** Resolves battles until none is running. */
 function fight(state: GameState): void {
   let guard = 0;
-  while (state.battles.length > 0 && guard++ < 5000) {
+  while (state.battles.length > 0 && guard++ < 20000) {
     state.events = [];
     resolveBattles(state, cfg);
   }
 }
 
-describe('levels (REQ-N4.01)', () => {
-  it('multiply production and cap; the cap is rounded down', () => {
-    const p = { size: 3 as const, level: 0, capital: false };
-    expect([0, 1, 2].map((level) => multiplier({ ...p, level }, cfg))).toEqual([1, 1.5, 2]);
-    expect(rateOf({ ...p, level: 2 }, cfg)).toBe(1.5);
-    expect(capOf({ size: 1, level: 1 }, cfg)).toBe(30);
-    expect(capOf({ size: 3, level: 2, capital: true }, cfg)).toBe(180);
-    expect(multiplier({ size: 1, level: 0, capital: true }, cfg)).toBe(2);
+/** `by` takes the planet with a large attack. */
+function capture(state: GameState, id: string, by: Owner): void {
+  const p = planet(state, id);
+  p.ships = 1;
+  joinBattle(state, p, fleet(by, 50), 0);
+  fight(state);
+  expect(p.owner).toBe(by);
+}
+
+/** Steps until all builds are applied. */
+function finishBuilds(state: GameState, seconds = 7): void {
+  for (let i = 0; i < ticks(seconds); i++) step(state, cfg);
+}
+
+describe('types and levels (REQ-N5.01)', () => {
+  it('production and cap per type, level and size; the cap is rounded down', () => {
+    expect(rateOf({ size: 3, type: 'shipyard', level: 2 }, cfg)).toBeCloseTo(1.5);
+    expect(capOf({ size: 3, type: 'shipyard', level: 2 }, cfg)).toBe(120);
+    expect(rateOf({ size: 2, type: 'fortress', level: 1 }, cfg)).toBeCloseTo(0.55);
+    expect(capOf({ size: 2, type: 'fortress', level: 1 }, cfg)).toBe(44);
+    expect(capOf({ size: 1, type: 'relay', level: 2 }, cfg)).toBe(24);
+    expect(rateOf({ size: 3, type: 'capital', level: 3 }, cfg)).toBeCloseTo(1.875);
+    expect(capOf({ size: 3, type: 'capital', level: 3 }, cfg)).toBe(240);
+    expect(capOf({ size: 2, type: 'capital', level: 0 }, cfg)).toBe(40);
+    expect(rateOf({ size: 2, type: 'none', level: 0 }, cfg)).toBe(0.5);
   });
 
-  it('production follows the level', () => {
+  it('production follows type and level', () => {
     const state = newGame();
     const home = planet(state, 'home'); // size 2, 0.5/s in the test config
-    home.ships = 0;
-    home.level = 2;
+    Object.assign(home, { ships: 0, level: 2 }); // capital level 2: ×2
     for (let i = 0; i < ticks(10); i++) produce(state, cfg);
     expect(home.ships).toBe(10);
   });
 
-  it('level 2 is the highest; neutral planets do not build', () => {
+  it('highest level per type; a planet without type has no level to build; neutral planets do not build', () => {
     const state = newGame();
-    const home = planet(state, 'home');
-    home.level = 2;
-    home.ships = 500;
-    expect(orderUpgrade(state, cfg, 'player', 'home', 'level')).toEqual({ ok: false, error: 'max-level' });
-    planet(state, 'neutral-a').ships = 500;
-    expect(orderUpgrade(state, cfg, 'neutral', 'neutral-a', 'level')).toEqual({ ok: false, error: 'invalid-planet' });
+    const a = planet(state, 'neutral-a');
+    Object.assign(a, { owner: 'player', ships: 500, type: 'shipyard', level: 2 });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'level')).toEqual({ ok: false, error: 'max-level' });
+    Object.assign(planet(state, 'home'), { ships: 500, level: 3 });
+    expect(orderUpgrade(state, cfg, 'player', 'home', 'capital-level')).toEqual({ ok: false, error: 'max-level' });
+    Object.assign(a, { type: 'none', level: 0 });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'level')).toEqual({ ok: false, error: 'invalid-kind' });
+    planet(state, 'neutral-b').ships = 500;
+    expect(orderUpgrade(state, cfg, 'neutral', 'neutral-b', 'type', 'shipyard')).toEqual({ ok: false, error: 'invalid-planet' });
   });
 
-  it('a siege of a fully upgraded size-3 capital ends, and a large enough attack takes it', () => {
+  it('a siege of a size-3 capital on level 3 ends, and a large enough attack takes it', () => {
     const strong = config({ productionPerSecondBySize: { 1: 0.5, 2: 1, 3: 1.5 } });
     const state = newGame();
     const b = planet(state, 'neutral-b');
-    Object.assign(b, { owner: 'enemy', level: 2, capital: true, ships: 30 });
-    expect(rateOf(b, strong)).toBe(4.5);
+    Object.assign(b, { owner: 'enemy', type: 'capital', level: 3, ships: 30 });
+    expect(rateOf(b, strong)).toBe(3.75);
+    expect(capOf(b, strong)).toBe(240);
     joinBattle(state, b, fleet('player', 20), 0);
-    let t = 0;
-    while (state.battles.length > 0 && t++ < 4000) {
+    let guard = 0;
+    while (state.battles.length > 0 && guard++ < 20000) {
       resolveBattles(state, strong);
       produce(state, strong);
     }
-    expect(state.battles).toHaveLength(0);
+    expect(state.battles).toEqual([]);
     expect(b.owner).toBe('enemy');
     joinBattle(state, b, fleet('player', 400), 0);
-    t = 0;
-    while (state.battles.length > 0 && t++ < 4000) {
+    guard = 0;
+    while (state.battles.length > 0 && guard++ < 20000) {
       resolveBattles(state, strong);
       produce(state, strong);
     }
@@ -75,187 +95,189 @@ describe('levels (REQ-N4.01)', () => {
   });
 });
 
-describe('costs (REQ-N4.02)', () => {
-  it('base cost is 10 / 20 × size', () => {
+describe('type choice and change (REQ-N5.02)', () => {
+  it('the first build chooses the type on level 1; the next build gives level 2', () => {
     const state = newGame();
-    expect(levelCost(state, cfg, planet(state, 'home'))).toBe(20);
-    planet(state, 'home').level = 1;
-    // holding one level: +20 % on 40
-    expect(levelCost(state, cfg, planet(state, 'home'))).toBe(48);
+    Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 60 });
+    step(state, cfg, [upgradeCmd('neutral-a', 'type', 'player', 'fortress')]);
+    expect(planet(state, 'neutral-a').build).toMatchObject({ kind: 'type', target: 'fortress' });
+    finishBuilds(state, 3.2);
+    expect(planet(state, 'neutral-a')).toMatchObject({ type: 'fortress', level: 1, build: null });
+    step(state, cfg, [upgradeCmd('neutral-a', 'level')]);
+    finishBuilds(state, 3.2);
+    expect(planet(state, 'neutral-a')).toMatchObject({ type: 'fortress', level: 2 });
   });
 
-  it('the surcharge counts held and running levels, not the capital, and is rounded up', () => {
+  it('a change costs like level 1, takes twice as long, loses a level (at least 1), and the old type works until it ends', () => {
     const state = newGame();
-    planet(state, 'neutral-a').owner = 'player';
-    planet(state, 'neutral-b').owner = 'player';
-    planet(state, 'neutral-a').level = 2;
-    planet(state, 'home').capital = true;
-    planet(state, 'neutral-b').build = { kind: 'level', ticksLeft: 10, totalTicks: 60, cost: 1 };
-    expect(heldLevels(state, 'player')).toBe(3);
-    // size 2, level 1: 20 × 1.6 = 32
-    expect(levelCost(state, cfg, planet(state, 'home'))).toBe(32);
-    planet(state, 'neutral-a').level = 1; // 2 levels → 20 × 1.4 = 28
-    expect(levelCost(state, cfg, planet(state, 'home'))).toBe(28);
+    const b = planet(state, 'neutral-b');
+    Object.assign(b, { owner: 'player', ships: 60, type: 'shipyard', level: 2 });
+    const cost = upgradeCostOf(state, cfg, b, 'change');
+    expect(cost).toBe(Math.ceil(10 * 3 * 1.05));
+    step(state, cfg, [upgradeCmd('neutral-b', 'change', 'player', 'relay')]);
+    expect(b.build?.totalTicks).toBe(ticks(6));
+    finishBuilds(state, 5.9);
+    expect(b).toMatchObject({ type: 'shipyard', level: 2 });
+    finishBuilds(state, 0.2);
+    expect(b).toMatchObject({ type: 'relay', level: 1, build: null });
+    step(state, cfg, [upgradeCmd('neutral-b', 'change', 'player', 'fortress')]);
+    finishBuilds(state, 6.2);
+    expect(b).toMatchObject({ type: 'fortress', level: 1 });
   });
 
-  it('pays at the start; too little stock is an invalid order', () => {
+  it('rejects changes of the capital, of a planet without type and to the same type, and a second type choice', () => {
     const state = newGame();
-    planet(state, 'home').ships = 19;
-    expect(orderUpgrade(state, cfg, 'player', 'home', 'level')).toEqual({ ok: false, error: 'too-expensive' });
-    planet(state, 'home').ships = 25;
-    expect(orderUpgrade(state, cfg, 'player', 'home', 'level')).toEqual({ ok: true, cost: 20 });
-    expect(planet(state, 'home').ships).toBe(5);
+    Object.assign(planet(state, 'home'), { ships: 100 });
+    Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 100 });
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 100, type: 'shipyard', level: 1 });
+    expect(orderUpgrade(state, cfg, 'player', 'home', 'change', 'shipyard')).toEqual({ ok: false, error: 'invalid-kind' });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'change', 'shipyard')).toEqual({ ok: false, error: 'invalid-kind' });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-b', 'change', 'shipyard')).toEqual({ ok: false, error: 'invalid-kind' });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-b', 'type', 'relay')).toEqual({ ok: false, error: 'invalid-kind' });
+    expect(orderUpgrade(state, cfg, 'player', 'home', 'type', 'relay')).toEqual({ ok: false, error: 'invalid-kind' });
   });
-});
 
-describe('build time (REQ-N4.03)', () => {
-  it('ends after the build time and applies in the next tick; production runs at the old rate meanwhile', () => {
+  it('one build per planet, none during a battle, the cost is paid at the start', () => {
     const state = newGame();
-    const home = planet(state, 'home');
-    home.ships = 20;
-    step(state, cfg, [upgradeCmd('home')]);
-    let endTick = -1;
-    for (let t = 0; t < ticks(4) && endTick < 0; t++) {
-      step(state, cfg);
-      if (state.events.some((e) => e.type === 'build-end')) endTick = state.tick;
-    }
-    expect(endTick).toBe(1 + ticks(3) - 1);
-    expect(home.level).toBe(0);
-    expect(home.ships).toBe(1); // 3 s at 0.5/s with the old rate, 1 ship
-    step(state, cfg);
-    expect(home.level).toBe(1);
-    expect(home.build).toBeNull();
-  });
-
-  it('the capital takes twice as long', () => {
-    const state = newGame();
-    planet(state, 'home').ships = 40;
-    step(state, cfg, [upgradeCmd('home', 'capital')]);
-    expect(planet(state, 'home').build?.totalTicks).toBe(ticks(6));
-  });
-
-  it('one build per planet; no start during a battle', () => {
-    const state = newGame();
-    const home = planet(state, 'home');
-    home.ships = 100;
-    expect(orderUpgrade(state, cfg, 'player', 'home', 'level').ok).toBe(true);
-    expect(orderUpgrade(state, cfg, 'player', 'home', 'capital')).toEqual({ ok: false, error: 'busy' });
-    const b = planet(state, 'neutral-a');
-    Object.assign(b, { owner: 'player', ships: 100 });
-    joinBattle(state, b, fleet('enemy', 50), 0);
-    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'level')).toEqual({ ok: false, error: 'in-battle' });
-  });
-});
-
-describe('loss on capture (REQ-N4.04)', () => {
-  function captured(level: number, c = cfg, capital = false, building = false) {
-    const state = newGame();
-    const e = planet(state, 'enemy');
-    Object.assign(e, { level, capital, ships: 5, build: building ? { kind: 'level', ticksLeft: 5, totalTicks: 60, cost: 40 } : null });
-    joinBattle(state, e, fleet('player', 30), 0);
-    planet(state, 'neutral-b').owner = 'enemy'; // keep the enemy alive
-    const events: GameState['events'] = [];
-    let guard = 0;
-    while (state.battles.length > 0 && guard++ < 1000) {
-      state.events = [];
-      resolveBattles(state, c);
-      events.push(...state.events);
-    }
-    return { state, e, events };
-  }
-
-  it('level 2 becomes 1 and level 1 becomes 0; the conqueror keeps the rest', () => {
-    expect(captured(2).e).toMatchObject({ owner: 'player', level: 1 });
-    expect(captured(1).e).toMatchObject({ owner: 'player', level: 0 });
-  });
-
-  it('the capital ends and a running build aborts with an event', () => {
-    const { e, events } = captured(1, cfg, true, true);
-    expect(e.capital).toBe(false);
-    expect(e.build).toBeNull();
-    expect(events.some((x) => x.type === 'build-abort')).toBe(true);
-    expect(events.find((x) => x.type === 'level-capture')).toMatchObject({ lost: 1, taken: 0, capitalLost: true });
-  });
-
-  it('the surcharge moves from the loser to the conqueror', () => {
-    const { state } = captured(2);
-    expect(heldLevels(state, 'player')).toBe(1);
-    expect(heldLevels(state, 'enemy')).toBe(0);
-  });
-
-  it('variant all: back to level 0', () => {
-    const all = config({ upgrade: { ...cfg.upgrade, levelLoss: 'all' } });
-    expect(captured(2, all).e.level).toBe(0);
-  });
-});
-
-describe('capital (REQ-N4.05)', () => {
-  it('one capital per faction; a second order is invalid', () => {
-    const state = newGame();
+    const a = planet(state, 'neutral-a');
+    Object.assign(a, { owner: 'player', ships: 60 });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'type', 'shipyard')).toMatchObject({ ok: true, cost: 11 });
+    expect(a.ships).toBe(49);
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'level')).toEqual({ ok: false, error: 'busy' });
+    joinBattle(state, planet(state, 'home'), fleet('enemy', 5), 0);
     planet(state, 'home').ships = 100;
+    expect(orderUpgrade(state, cfg, 'player', 'home', 'capital-level')).toEqual({ ok: false, error: 'in-battle' });
+    a.ships = 0;
+    a.build = null;
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'type', 'relay')).toEqual({ ok: false, error: 'too-expensive' });
+  });
+});
+
+describe('costs and surcharge per planet (REQ-N5.03)', () => {
+  it('base costs per build', () => {
+    const state = newGame(); // the player holds one planet: no surcharge
+    const home = planet(state, 'home');
+    expect([0, 1, 2].map((level) => upgradeCostOf(state, cfg, { ...home, level }, 'capital-level'))).toEqual([20, 40, 60]);
+    const shipyard = { ...home, type: 'shipyard' as const, level: 1 };
+    expect(upgradeCostOf(state, cfg, shipyard, 'level')).toBe(40);
+    expect(upgradeCostOf(state, cfg, { ...home, type: 'none' }, 'type')).toBe(20);
+    expect(upgradeCostOf(state, cfg, shipyard, 'change')).toBe(20);
+    expect(upgradeCostOf(state, cfg, { ...home, type: 'none' }, 'relocate')).toBe(40); // relocation while a capital stands
+    home.owner = 'enemy'; // no capital of the player left: re-election
+    const other = { ...planet(state, 'neutral-b'), owner: 'player' as const };
+    state.planets.push({ ...other, id: 'x' });
+    expect(upgradeCostOf(state, cfg, other, 'relocate')).toBe(120);
+  });
+
+  it('+5 % per planet held beyond the first, at the start of the build; it drops after losing planets', () => {
+    const state = newGame();
+    const extra = (n: number) => {
+      state.planets = state.planets.filter((p) => !p.id.startsWith('x'));
+      for (let i = 0; i < n; i++) state.planets.push({ ...planet(state, 'neutral-a'), id: `x${i}`, owner: 'player' });
+    };
+    const home = planet(state, 'home');
+    expect(escalationOf(state, cfg, 'player')).toBe(1);
+    extra(5);
+    expect(escalationOf(state, cfg, 'player')).toBeCloseTo(1.25);
+    expect(upgradeCostOf(state, cfg, home, 'capital-level')).toBe(25);
+    extra(14);
+    expect(escalationOf(state, cfg, 'player')).toBeCloseTo(1.7);
+    expect(upgradeCostOf(state, cfg, home, 'capital-level')).toBe(34);
+    extra(2); // three planets: × 1.1
+    expect(upgradeCostOf(state, cfg, home, 'capital-level')).toBe(22);
+  });
+});
+
+describe('capital (REQ-N5.07)', () => {
+  it('the start planets are the capitals on level 0 and can be built up from second 0', () => {
+    const state = newGame();
+    expect(capitalOf(state, 'player')).toMatchObject({ id: 'home', level: 0 });
+    expect(capitalOf(state, 'enemy')).toMatchObject({ id: 'enemy', level: 0 });
+    planet(state, 'home').ships = 200;
+    for (const level of [1, 2, 3]) {
+      step(state, cfg, [upgradeCmd('home', 'capital-level')]);
+      finishBuilds(state, 3.2);
+      expect(planet(state, 'home').level).toBe(level);
+    }
+  });
+
+  it('relocation: once, twice as long; the old capital keeps working until it ends, then loses its type, the target loses type and levels', () => {
+    const state = newGame();
+    const home = planet(state, 'home');
+    const b = planet(state, 'neutral-b');
+    Object.assign(home, { level: 2, ships: 10 });
+    Object.assign(b, { owner: 'player', ships: 100, type: 'shipyard', level: 2 });
+    step(state, cfg, [upgradeCmd('neutral-b', 'relocate')]);
+    expect(b.build).toMatchObject({ kind: 'relocate', totalTicks: ticks(6), cost: Math.ceil(20 * 3 * 1.05) });
+    finishBuilds(state, 5.5);
+    expect(capitalOf(state, 'player')?.id).toBe('home');
+    finishBuilds(state, 0.6);
+    expect(b).toMatchObject({ type: 'capital', level: 0 });
+    expect(home).toMatchObject({ type: 'none', level: 0 });
+    expect(state.relocation.player).toBe('used');
     planet(state, 'neutral-a').owner = 'player';
     planet(state, 'neutral-a').ships = 100;
-    expect(orderUpgrade(state, cfg, 'player', 'home', 'capital')).toEqual({ ok: true, cost: 30 });
-    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'capital')).toEqual({ ok: false, error: 'no-capital' });
-    for (let i = 0; i < ticks(7); i++) step(state, cfg);
-    expect(planet(state, 'home').capital).toBe(true);
-    expect(state.capitalChoice.player).toBe('done');
-    expect(capitalAvailable(state, 'player')).toBe(false);
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'relocate')).toEqual({ ok: false, error: 'no-relocation' });
   });
 
-  it('adds +1 to the multiplier at level 0 and level 2', () => {
-    expect(multiplier({ size: 2, level: 0, capital: true }, cfg)).toBe(2);
-    expect(multiplier({ size: 2, level: 2, capital: true }, cfg)).toBe(3);
-  });
-
-  function loseCapital(c = cfg, finished = true) {
+  it('re-election after every loss, at double cost; it does not use up the relocation', () => {
     const state = newGame();
-    const e = planet(state, 'enemy');
-    if (finished) {
-      e.capital = true;
-      state.capitalChoice.enemy = 'done';
-    } else {
-      e.build = { kind: 'capital', ticksLeft: 50, totalTicks: 120, cost: 30 };
-    }
-    e.ships = 5;
-    planet(state, 'neutral-b').owner = 'enemy';
-    planet(state, 'neutral-b').ships = 200;
-    joinBattle(state, e, fleet('player', 30), 0);
-    let guard = 0;
-    while (state.battles.length > 0 && guard++ < 1000) resolveBattles(state, c);
-    return state;
-  }
-
-  it('an aborted capital build leaves the choice open', () => {
-    const state = loseCapital(cfg, false);
-    expect(capitalAvailable(state, 'enemy')).toBe(true);
+    Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 100 });
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 200 });
+    capture(state, 'home', 'enemy');
+    expect(capitalOf(state, 'player')).toBeUndefined();
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-b', 'relocate')).toMatchObject({ ok: true, cost: Math.ceil(40 * 3 * 1.05) });
+    finishBuilds(state, 6.2);
+    expect(capitalOf(state, 'player')?.id).toBe('neutral-b');
+    expect(state.relocation.player).toBe('open');
+    capture(state, 'neutral-b', 'enemy');
+    planet(state, 'neutral-a').ships = 100;
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'relocate').ok).toBe(true);
   });
 
-  it('final: no new choice after losing the capital', () => {
-    const state = loseCapital();
-    expect(capitalAvailable(state, 'enemy')).toBe(false);
-    expect(orderUpgrade(state, cfg, 'enemy', 'neutral-b', 'capital')).toEqual({ ok: false, error: 'no-capital' });
-  });
-
-  it('rebuild: a new choice at double cost', () => {
-    const rebuild = config({ upgrade: { ...cfg.upgrade, capitalLoss: 'rebuild' } });
-    const state = loseCapital(rebuild);
-    expect(capitalAvailable(state, 'enemy')).toBe(true);
-    // neutral-b has size 3: 15 × 3 × 2
-    expect(orderUpgrade(state, rebuild, 'enemy', 'neutral-b', 'capital')).toEqual({ ok: true, cost: 90 });
+  it('only one capital build at a time', () => {
+    const state = newGame();
+    Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 100 });
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 200 });
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'relocate').ok).toBe(true);
+    expect(orderUpgrade(state, cfg, 'player', 'neutral-b', 'relocate')).toEqual({ ok: false, error: 'no-relocation' });
   });
 });
 
-describe('determinism with builds', () => {
-  it('same commands, same course', () => {
-    const run = () => {
-      const state = newGame();
-      planet(state, 'home').ships = 60;
-      step(state, cfg, [upgradeCmd('home')]);
-      for (let i = 0; i < 200; i++) step(state, cfg, i === 100 ? [upgradeCmd('home', 'capital')] : []);
-      fight(state);
-      return JSON.stringify(state);
-    };
-    expect(run()).toBe(run());
+describe('capture (REQ-N5.08)', () => {
+  it('shipyard, fortress, relay lose a level, at least level 1 stays; the conqueror keeps the type', () => {
+    const state = newGame();
+    Object.assign(planet(state, 'neutral-b'), { owner: 'enemy', type: 'shipyard', level: 2 });
+    capture(state, 'neutral-b', 'player');
+    expect(planet(state, 'neutral-b')).toMatchObject({ owner: 'player', type: 'shipyard', level: 1 });
+    capture(state, 'neutral-b', 'enemy');
+    expect(planet(state, 'neutral-b')).toMatchObject({ owner: 'enemy', type: 'shipyard', level: 1 });
+  });
+
+  it('a captured capital becomes a planet without type; a running build aborts with an event', () => {
+    const state = newGame();
+    const enemy = planet(state, 'enemy');
+    Object.assign(enemy, { level: 2, ships: 100 });
+    planet(state, 'neutral-b').owner = 'enemy'; // keeps the game running
+    orderUpgrade(state, cfg, 'enemy', 'enemy', 'capital-level');
+    enemy.ships = 1;
+    joinBattle(state, enemy, fleet('player', 50), 0);
+    state.events = [];
+    let events: GameState['events'] = [];
+    for (let i = 0; i < 2000 && state.battles.length > 0; i++) {
+      state.events = [];
+      resolveBattles(state, cfg);
+      events = events.concat(state.events);
+    }
+    expect(enemy).toMatchObject({ owner: 'player', type: 'none', level: 0, build: null });
+    expect(events.find((e) => e.type === 'build-abort')).toMatchObject({ planetId: 'enemy', owner: 'enemy', kind: 'capital-level' });
+    expect(events.find((e) => e.type === 'type-capture')).toMatchObject({ planetType: 'capital', capitalLost: true, lost: 2, taken: 0 });
+  });
+
+  it('a preset neutral type goes to the first conqueror without loss', () => {
+    const state = newGame();
+    Object.assign(planet(state, 'neutral-b'), { type: 'fortress', level: 1 });
+    capture(state, 'neutral-b', 'player');
+    expect(planet(state, 'neutral-b')).toMatchObject({ owner: 'player', type: 'fortress', level: 1 });
   });
 });

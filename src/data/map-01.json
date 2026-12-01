@@ -1,9 +1,43 @@
 {
   "name": "Erste Karte",
   "planets": [
-    { "id": "home", "name": "Heimat", "x": 200, "y": 450, "size": 2, "owner": "player", "ships": 10 },
-    { "id": "neutral-a", "name": "Neutral A", "x": 480, "y": 260, "size": 1, "owner": "neutral", "ships": 5 },
-    { "id": "neutral-b", "name": "Neutral B", "x": 820, "y": 700, "size": 3, "owner": "neutral", "ships": 15 },
-    { "id": "enemy", "name": "Gegner", "x": 1400, "y": 450, "size": 2, "owner": "enemy", "ships": 20 }
+    {
+      "id": "home",
+      "name": "Heimat",
+      "x": 200,
+      "y": 450,
+      "size": 2,
+      "owner": "player",
+      "ships": 10
+    },
+    {
+      "id": "neutral-a",
+      "name": "Neutral A",
+      "x": 480,
+      "y": 260,
+      "size": 1,
+      "owner": "neutral",
+      "ships": 5
+    },
+    {
+      "id": "neutral-b",
+      "name": "Neutral B",
+      "x": 820,
+      "y": 700,
+      "size": 3,
+      "owner": "neutral",
+      "ships": 45,
+      "type": "fortress",
+      "level": 1
+    },
+    {
+      "id": "enemy",
+      "name": "Gegner",
+      "x": 1400,
+      "y": 450,
+      "size": 2,
+      "owner": "enemy",
+      "ships": 20
+    }
   ]
 }

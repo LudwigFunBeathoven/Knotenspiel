@@ -2,6 +2,7 @@ import type { GameConfig } from '../config';
 import { siegeTick, type SiegeLike } from '../sim/battle';
 import { progressPerTick } from '../sim/fleet';
 import { producesFor, productionTick } from '../sim/production';
+import { towerOf } from '../sim/tower';
 import { buildTick, capOf, rateOf } from '../sim/upgrade';
 import { legSpeed } from '../sim/routes';
 import { findBattle, findPlanet } from '../sim/state';
@@ -43,7 +44,7 @@ function arrival(state: GameState, config: GameConfig, fleet: Fleet): { tick: nu
     if (!at || at.owner !== fleet.owner) break;
     const to = findPlanet(state, next);
     if (!to) break;
-    const perTick = legSpeed(config, fleet.owner, at, to, false) / config.tickRate / Math.hypot(to.x - at.x, to.y - at.y);
+    const perTick = legSpeed(state, config, fleet.owner, at, to, false) / config.tickRate / Math.hypot(to.x - at.x, to.y - at.y);
     ticks += Math.ceil((1 - EPSILON) / perTick);
     at = to;
   }
@@ -91,18 +92,20 @@ function quietPlanet(config: GameConfig, planet: Planet, ticks: number): PlanetF
 function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, arrivals: Arrival[], ticks: number): PlanetForecast {
   const running = findBattle(state, planet.id);
   if (!running && arrivals.length === 0 && !planet.build) return quietPlanet(config, planet, ticks);
+  // (A quiet fortress has nobody to shoot at.)
   // Local copy including upgrades and a running build (REQ-N4.12).
   const local = {
     owner: planet.owner,
     size: planet.size,
     ships: planet.ships,
     productionProgress: planet.productionProgress,
+    type: planet.type,
     level: planet.level,
-    capital: planet.capital,
     build: planet.build ? { ...planet.build } : null,
+    towerProgress: planet.towerProgress,
   };
   let siege: SiegeLike | null = running
-    ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round }
+    ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round, carry: running.carry ?? 0 }
     : null;
   const start = planet.owner;
   let fallsAt: number | null = null;
@@ -124,11 +127,23 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
         else siege.attackers.push({ owner: a.owner, ships: a.ships });
       }
     }
+    // The fortress's own tower shoots the besiegers (REQ-N5.15); fleets still on their way are left out.
+    const tower = towerOf(local, config);
+    if (tower && tower.rate > 0) {
+      local.towerProgress += tower.rate / config.tickRate;
+      while (local.towerProgress >= 1 - EPSILON && siege && siege.attackers.length > 0) {
+        local.towerProgress = Math.max(0, local.towerProgress - 1);
+        const side = siege.attackers.reduce((a, b) => (b.ships < a.ships ? b : a));
+        side.ships -= 1;
+        if (side.ships <= 0) siege.attackers = siege.attackers.filter((a) => a !== side);
+      }
+      local.towerProgress = Math.min(local.towerProgress, 1);
+    }
     if (siege) {
       const r = siegeTick(local, siege, config);
       if (r.outcome === 'defended' || (r.outcome === 'captured' && siege.attackers.length === 0)) siege = null;
     }
-    buildTick(local, config);
+    buildTick(local);
     if (config.battle.siegeProduction || !siege) productionTick(local, config);
     if (fallsAt === null && local.owner !== start) {
       fallsAt = t;

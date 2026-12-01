@@ -1,5 +1,6 @@
 import type { GameConfig } from '../config';
 import { findPlanet } from './state';
+import { relayFactor, relayFactorAt } from './types-effects';
 import type { Fleet, GameState, Owner, Planet, PlanetDef, Route } from './types';
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -37,11 +38,15 @@ export function hasRoute(state: GameState, a: string, b: string): boolean {
   return state.routes.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
 
-/** Speed in world units per second for a fleet of `owner` flying from `from` to `to`. */
-export function legSpeed(config: GameConfig, owner: Owner, from: Planet, to: Planet, space: boolean): number {
+/**
+ * Speed in world units per second for a fleet of `owner` flying from `from` to `to`: own network
+ * (×ownFactor, a relay adds its factor, REQ-N5.06), other routes, or open space.
+ */
+export function legSpeed(state: GameState, config: GameConfig, owner: Owner, from: Planet, to: Planet, space: boolean): number {
   if (space) return config.fleetSpeed * config.routes.spaceFactor;
   const own = from.owner === owner && to.owner === owner;
-  return config.fleetSpeed * (own ? config.routes.ownFactor : config.routes.normalFactor);
+  if (!own) return config.fleetSpeed * config.routes.normalFactor;
+  return config.fleetSpeed * config.routes.ownFactor * relayFactor(state, config, from.id, to.id);
 }
 
 export interface Plan {
@@ -112,7 +117,7 @@ export function planFrom(state: GameState, config: GameConfig, owner: Owner, sou
     const uOwn = planets[u].owner === owner;
     for (const v of adjacency[u]) {
       if (done[v]) continue;
-      const speed = uOwn && planets[v].owner === owner ? own : normal;
+      const speed = uOwn && planets[v].owner === owner ? own * relayFactorAt(state, config, u, v) : normal;
       const t = time[u] + length[u * n + v] / speed;
       if (t < time[v]) {
         time[v] = t;
@@ -145,12 +150,12 @@ export function fleetRemainingSeconds(state: GameState, config: GameConfig, flee
   let from = findPlanet(state, fleet.fromId);
   let to = findPlanet(state, fleet.toId);
   if (!from || !to) return 0;
-  let seconds = ((1 - fleet.progress) * dist(from, to)) / legSpeed(config, fleet.owner, from, to, fleet.space);
+  let seconds = ((1 - fleet.progress) * dist(from, to)) / legSpeed(state, config, fleet.owner, from, to, fleet.space);
   for (const id of fleet.route) {
     from = to;
     to = findPlanet(state, id);
     if (!from || !to) break;
-    seconds += dist(from, to) / legSpeed(config, fleet.owner, from, to, false);
+    seconds += dist(from, to) / legSpeed(state, config, fleet.owner, from, to, false);
   }
   return seconds;
 }

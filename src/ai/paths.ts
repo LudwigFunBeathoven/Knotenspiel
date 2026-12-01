@@ -1,5 +1,5 @@
 import type { GameConfig } from '../config';
-import { fleetRemainingSeconds, planFrom, type Plan } from '../sim/routes';
+import { fleetRemainingSeconds, legSpeed, planFrom, type Plan } from '../sim/routes';
 import type { Fleet, GameState, Owner, Planet } from '../sim/types';
 
 /** Plans per (tick, owner, source); a decision asks many targets from few sources. */
@@ -33,4 +33,58 @@ export function planOf(state: GameState, config: GameConfig, owner: Owner, from:
 /** Seconds until a fleet reaches its final target. */
 export function fleetEta(state: GameState, config: GameConfig, fleet: Fleet): number {
   return fleetRemainingSeconds(state, config, fleet);
+}
+
+/** Length of the part of segment a–b that lies within `r` of point c. */
+function insideLength(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }, r: number): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return 0;
+  // Solve |a + t (b − a) − c| = r for t in [0, 1].
+  const fx = a.x - c.x;
+  const fy = a.y - c.y;
+  const B = 2 * (fx * dx + fy * dy);
+  const C = fx * fx + fy * fy - r * r;
+  const disc = B * B - 4 * len2 * C;
+  if (disc <= 0) return 0;
+  const sq = Math.sqrt(disc);
+  const t0 = Math.max(0, (-B - sq) / (2 * len2));
+  const t1 = Math.min(1, (-B + sq) / (2 * len2));
+  return t1 > t0 ? (t1 - t0) * Math.sqrt(len2) : 0;
+}
+
+/**
+ * Ships a fleet of `owner` is expected to lose to hostile fortress towers on the way from `from` along
+ * `plan` (REQ-N5.15): seconds within each tower's range × its rate. The target itself is left out
+ * (its tower counts in the siege need). Also returns the fortresses passed.
+ */
+export function towerLoss(
+  state: GameState,
+  config: GameConfig,
+  owner: Owner,
+  from: Planet,
+  plan: Plan,
+  targetId: string,
+): { ships: number; towers: string[] } {
+  const forts = state.planets.filter((p) => p.type === 'fortress' && p.owner !== owner && p.id !== targetId);
+  if (forts.length === 0) return { ships: 0, towers: [] };
+  const f = config.types.fortress;
+  let ships = 0;
+  const towers = new Set<string>();
+  let at: Planet = from;
+  for (const id of plan.waypoints) {
+    const to = state.planets.find((p) => p.id === id);
+    if (!to) break;
+    const speed = legSpeed(state, config, owner, at, to, plan.space);
+    for (const fort of forts) {
+      const i = Math.min(Math.max(1, fort.level), f.towerRange.length) - 1;
+      const inside = insideLength(at, to, fort, f.towerRange[i]);
+      if (inside <= 0 || f.towerRate[i] <= 0) continue;
+      ships += (inside / speed) * f.towerRate[i];
+      towers.add(fort.id);
+    }
+    at = to;
+  }
+  return { ships, towers: [...towers] };
 }

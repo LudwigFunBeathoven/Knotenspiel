@@ -1,45 +1,42 @@
 import type { AiLevelSpec, GameConfig } from '../config';
 import type { Rng } from '../sim/rng';
-import { topology } from '../sim/routes';
-import { capitalAvailable, capOf, levelCost, rateOf, upgradeError } from '../sim/upgrade';
 import { sendCount } from '../sim/send';
-import type { Command, Faction, GameState, Planet, UpgradeCommand } from '../sim/types';
-import { terrain } from './situation';
+import type { BuildableType, BuildKind, Command, Faction, GameState, Planet } from '../sim/types';
+import { capitalOf, capOf, captureLoss, rateOf, upgradeCostOf } from '../sim/upgrade';
+import { capitalLevelScore, orderable, planCapital } from './capital-plan';
+import { isChokepoint, nextBuild, changeFor, typeValue, typeValues, type BuildChoice, type TypeContext } from './type-choice';
 
-type Kind = UpgradeCommand['kind'];
+export { remainingSeconds } from './type-choice';
 
-/** One candidate as the debug view shows it (REQ-N4.13). */
+type Kind = BuildKind;
+
+/** One candidate as the debug view shows it (REQ-N4.13, N5.20). */
 export interface UpgradeCandidate {
   id: string;
   kind: Kind;
+  target?: BuildableType;
   cost: number;
-  /** Net production gain over the expected rest of the game per ship spent (capital: absolute, risk-weighted). */
+  /** Net gain over the expected rest of the game per ship spent (re-election: absolute, risk-weighted). */
   score: number;
+  /** Hard's value per type for a planet without type. */
+  values?: Partial<Record<BuildableType, number>>;
 }
 
 export interface UpgradeView {
   levels: UpgradeCandidate[];
   capital: UpgradeCandidate[];
   /** Orders of the last decision. */
-  ordered: { id: string; kind: Kind }[];
-  /** Hard saves for this capital candidate. */
+  ordered: { id: string; kind: Kind; target?: BuildableType }[];
+  /** The capital will go to this planet (saving or waiting). */
   waiting: string | null;
 }
 
 export const emptyUpgradeView = (): UpgradeView => ({ levels: [], capital: [], ordered: [], waiting: null });
 
 /** What the planner needs from the controller's decision. */
-export interface UpgradeContext {
-  state: GameState;
-  config: GameConfig;
-  spec: AiLevelSpec;
-  faction: Faction;
+export interface UpgradeContext extends TypeContext {
   rng: Rng;
   own: Planet[];
-  front: Set<string>;
-  hinterland: Set<string>;
-  /** Own planets bordering a hostile planet (decision E17). */
-  border: Set<string>;
   threatened: Set<string>;
   /** Foreign planets the forecast sees in own hands within the capital wait time (Hard: "erreichbar"). */
   soon: Planet[];
@@ -52,6 +49,7 @@ export interface UpgradeContext {
 export interface UpgradeOrder {
   planet: Planet;
   kind: Kind;
+  target?: BuildableType;
   cost: number;
 }
 
@@ -62,26 +60,12 @@ export interface UpgradeDecision {
   view: UpgradeView;
 }
 
-/** Seconds of game the AI still expects (payback horizon). */
-export function remainingSeconds(state: GameState, config: GameConfig): number {
-  return Math.max(config.ai.minRemaining, config.ai.expectedGame - state.tick / config.tickRate);
-}
-
-const gainOf = (p: Planet, config: GameConfig, kind: Kind) =>
-  rateOf(kind === 'level' ? { ...p, level: p.level + 1 } : { ...p, capital: true }, config) - rateOf(p, config);
-
-/** Whether the planet may take an order of this kind apart from its price. */
-function orderable(ctx: UpgradeContext, p: Planet, kind: Kind): boolean {
-  const error = upgradeError(ctx.state, ctx.config, ctx.faction, p.id, kind);
-  return error === null || error === 'too-expensive';
-}
-
 /** The trigger of REQ-N4.10: Easy waits for a full planet; Medium and Hard pay from the forecast surplus. */
 function triggered(ctx: UpgradeContext, p: Planet, cost: number): boolean {
   if (ctx.spec.upgradeTrigger !== 'full') return ctx.spare(p) >= cost;
-  // Easy (E33, "zurückhaltender"): only full planets, and it keeps its usual reserve after paying.
-  const full = p.ships >= capOf(p, ctx.config) * ctx.config.ai.upgradeFullShare;
-  return full && ctx.spare(p) - Math.ceil(p.ships * ctx.spec.reserve) >= cost;
+  // Easy (E33, "zurückhaltender"): only full planets. Part 4 also kept the reserve after paying; with
+  // the surcharge per planet (E55) Easy then hardly built at all (N5.3).
+  return p.ships >= capOf(p, ctx.config) * ctx.config.ai.upgradeFullShare && ctx.spare(p) >= cost;
 }
 
 function shuffle<T>(items: T[], rng: Rng): T[] {
@@ -92,72 +76,41 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
   return items;
 }
 
-/** Planets where levels may be built in this phase (REQ-N4.10, "Ort"). */
-function levelPlaces(ctx: UpgradeContext, phase: 'early' | 'late'): Planet[] {
+/**
+ * Planets where types and levels may be built in this phase (REQ-N4.10, N5.13): early the
+ * hinterland (Easy: every planet); late, after the attacks, the safe front chokepoints for Hard
+ * and for Medium's fortresses.
+ */
+function places(ctx: UpgradeContext, phase: 'early' | 'late'): Planet[] {
   const { spec, own, front, hinterland, threatened, state } = ctx;
   if (phase === 'early') return spec.upgradeWhere === 'all' ? own : own.filter((p) => hinterland.has(p.id));
-  if (spec.upgradeWhere !== 'hinterland-and-safe-chokepoints') return [];
-  const { chokepoints } = terrain(state);
-  return own.filter((p) => front.has(p.id) && !threatened.has(p.id) && chokepoints.has(state.planets.indexOf(p)));
+  if (spec.upgradeWhere !== 'hinterland-and-safe-chokepoints' && spec.typeChoice !== 'rules') return [];
+  return own.filter((p) => front.has(p.id) && !threatened.has(p.id) && isChokepoint(state, p));
 }
 
-/** Capital cost for this faction, also for a planet it does not own yet. */
-const capitalCostFor = ({ state, config, faction }: UpgradeContext, p: Planet) =>
-  config.upgrade.capitalCost * p.size * (state.capitalChoice[faction] === 'rebuild' ? config.upgrade.rebuildCostFactor : 1);
+/** Value of a build per ship spent (ordering of Hard, debug view). */
+function scoreOf(ctx: UpgradeContext, p: Planet, choice: BuildChoice, cost: number): number {
+  if (choice.kind === 'capital-level') return capitalLevelScore(ctx, p, cost);
+  const type = p.type === 'none' || p.type === 'capital' ? null : p.type;
+  const now = type ? typeValue(ctx, p, type, p.level) : 0;
+  let after = now;
+  if (choice.kind === 'type') after = typeValue(ctx, p, choice.target!, 1);
+  else if (choice.kind === 'level' && type) after = typeValue(ctx, p, type, p.level + 1);
+  else if (choice.kind === 'change') after = typeValue(ctx, p, choice.target!, Math.max(1, p.level - 1));
+  return (after - now - cost) / cost;
+}
 
-/** Capital choice (REQ-N4.11). */
-function chooseCapital(ctx: UpgradeContext, view: UpgradeView): UpgradeOrder | null {
-  // view.waiting names the planet the capital will go to; no level is built there meanwhile.
-  const { state, config, spec, faction } = ctx;
-  const none = null;
-  if (!capitalAvailable(state, faction) || state.tick / config.tickRate < spec.capitalEarliest) return none;
-  const remaining = remainingSeconds(state, config);
-  const { choke } = terrain(state);
-  const chokeOf = (p: Planet) => choke[state.planets.indexOf(p)];
-  let pool = ctx.own.filter((p) => orderable(ctx, p, 'capital') && !ctx.threatened.has(p.id));
-  if (spec.capitalChoice === 'largest-hinterland') pool = pool.filter((p) => ctx.hinterland.has(p.id));
-  const { adjacency } = topology(state);
-  const atBorder = (p: Planet) =>
-    p.owner === faction ? ctx.border.has(p.id) : adjacency[state.planets.indexOf(p)].some((j) => ![faction, 'neutral'].includes(state.planets[j].owner));
-  const risk = (p: Planet) => (atBorder(p) ? config.ai.capitalBorderRisk : ctx.front.has(p.id) || p.owner !== faction ? config.ai.capitalBorderRisk / 2 : 0);
-  const rate = (p: Planet) => {
-    const cost = capitalCostFor(ctx, p);
-    const score = gainOf(p, config, 'capital') * remaining * (1 - risk(p)) - cost;
-    return { p, cost, score };
-  };
-  const rated = pool.map(rate);
-  const soon = spec.capitalWait ? ctx.soon.map(rate) : [];
-  if (spec.capitalChoice === 'score') rated.sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id));
-  else rated.sort((a, b) => b.p.size - a.p.size || chokeOf(a.p) - chokeOf(b.p) || a.p.id.localeCompare(b.p.id));
-  soon.sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id));
-  view.capital = [...rated, ...soon].sort((a, b) => b.score - a.score).slice(0, 4).map((r) => ({ id: r.p.id, kind: 'capital', cost: r.cost, score: Math.round(r.score) }));
-  const best = rated[0];
-  // Hard: a planet about to be taken that is clearly better is worth waiting for.
-  if (soon[0] && (!best || soon[0].score * config.ai.capitalTolerance > best.score)) {
-    view.waiting = soon[0].p.id;
-    return none;
-  }
-  if (!best) return none;
-  const ready = (r: (typeof rated)[number]) => ctx.spare(r.p) >= r.cost;
-  const order = (r: (typeof rated)[number]): UpgradeOrder => ({ planet: r.p, kind: 'capital', cost: r.cost });
-  if (!spec.capitalWait) {
-    if (ready(best)) return order(best);
-    view.waiting = best.p.id;
-    return none;
-  }
-  // Hard: an affordable candidate nearly as good as the best is taken; a clearly better one is waited for
-  // while its stock and production can pay for it within the wait time. A much worse capital is never taken.
-  const good = rated.find((r) => r.score >= best.score * config.ai.capitalTolerance && ready(r));
-  if (good) return order(good);
-  const growth = Math.min(rateOf(best.p, config) * config.ai.capitalWaitTime, Math.max(0, capOf(best.p, config) - best.p.ships));
-  if (best.p.ships + growth >= best.cost) view.waiting = best.p.id;
-  return none;
+interface Candidate {
+  p: Planet;
+  choice: BuildChoice;
+  cost: number;
+  score: number;
 }
 
 /**
- * Upgrade plan of one decision (REQ-N4.10, N4.11). Phase 'early' (before redistribution and
- * attacks) handles the capital and levels in the hinterland, phase 'late' (after attacks) Hard's
- * safe front chokepoints, so those only get what the attacks left over.
+ * Build plan of one decision (REQ-N4.10, N5.13, N5.14). Phase 'early' (before redistribution and
+ * attacks) handles the capital (re-election, relocation, levels) and the hinterland; phase 'late'
+ * (after attacks) the safe front chokepoints, so those only get what the attacks left over.
  */
 export function planUpgrades(ctx: UpgradeContext, phase: 'early' | 'late', view: UpgradeView): UpgradeDecision {
   const { state, config, spec, own } = ctx;
@@ -167,41 +120,60 @@ export function planUpgrades(ctx: UpgradeContext, phase: 'early' | 'late', view:
   const orders: UpgradeOrder[] = [];
   let save: UpgradeDecision['save'] = null;
   if (phase === 'early') {
-    const capital = chooseCapital(ctx, view);
+    const capital = planCapital(ctx, view);
     if (capital && slots > 0) {
       orders.push(capital);
       slots -= 1;
     }
-    const target = view.waiting ? ctx.own.find((p) => p.id === view.waiting) : undefined;
-    if (target && !spec.capitalWait) save = { planet: target, ships: Math.min(target.ships, capitalCostFor(ctx, target)) };
+    const target = view.waiting ? own.find((p) => p.id === view.waiting) : undefined;
+    if (target && !spec.capitalWait) save = { planet: target, ships: Math.min(target.ships, upgradeCostOf(state, config, target, 'relocate')) };
   }
-  const remaining = remainingSeconds(state, config);
   const taken = new Set(orders.map((o) => o.planet.id));
   if (view.waiting) taken.add(view.waiting);
-  const candidates = levelPlaces(ctx, phase)
-    .filter((p) => !taken.has(p.id) && orderable(ctx, p, 'level'))
-    .map((p) => {
-      const cost = levelCost(state, config, p);
-      return { p, cost, score: (gainOf(p, config, 'level') * remaining - cost) / cost };
-    });
+  const candidates: Candidate[] = [];
+  for (const p of places(ctx, phase)) {
+    if (taken.has(p.id) || p.type === 'capital') continue;
+    const choice = changeFor(ctx, p) ?? nextBuild(ctx, p);
+    if (!choice || !orderable(ctx, p, choice.kind, choice.target)) continue;
+    const cost = upgradeCostOf(state, config, p, choice.kind);
+    candidates.push({ p, choice, cost, score: scoreOf(ctx, p, choice, cost) });
+  }
+  // The capital's next level: from `capitalEarliest`, wherever the capital lies.
+  const capital = capitalOf(state, ctx.faction);
+  let capitalCandidate: Candidate | null = null;
+  if (phase === 'early' && capital && !taken.has(capital.id) && state.tick / config.tickRate >= spec.capitalEarliest && orderable(ctx, capital, 'capital-level')) {
+    const cost = upgradeCostOf(state, config, capital, 'capital-level');
+    capitalCandidate = { p: capital, choice: { kind: 'capital-level' }, cost, score: capitalLevelScore(ctx, capital, cost) };
+    if (!spec.capitalPriority) candidates.push(capitalCandidate);
+  }
   if (spec.upgradeOrder === 'random') shuffle(candidates, ctx.rng);
   else if (spec.upgradeOrder === 'largest') candidates.sort((a, b) => b.p.size - a.p.size || a.p.id.localeCompare(b.p.id));
   else candidates.sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id));
+  // Medium builds its capital before other builds (REQ-N5.14).
+  if (spec.capitalPriority && capitalCandidate) candidates.unshift(capitalCandidate);
   if (phase === 'early' || view.levels.length === 0) {
-    view.levels = candidates.slice(0, 5).map((c) => ({ id: c.p.id, kind: 'level', cost: c.cost, score: Math.round(c.score * 10) / 10 }));
+    view.levels = candidates.slice(0, 5).map((c) => ({
+      id: c.p.id,
+      kind: c.choice.kind,
+      target: c.choice.target,
+      cost: c.cost,
+      score: Math.round(c.score * 10) / 10,
+      ...(spec.typeChoice === 'value' && c.choice.kind === 'type' ? { values: typeValues(ctx, c.p) } : {}),
+    }));
   }
-  let pending = view.ordered.filter((o) => o.kind === 'level').length;
   for (const c of candidates) {
     if (slots <= 0) break;
     if (spec.upgradeOrder === 'gain' && c.score <= 0) continue;
-    // Levels ordered in this decision raise the surcharge of the next one.
-    const cost = levelCost(state, config, c.p, pending);
-    if (!triggered(ctx, c.p, cost)) continue;
-    orders.push({ planet: c.p, kind: 'level', cost });
-    pending += 1;
+    if (!triggered(ctx, c.p, c.cost)) {
+      // The capital with priority saves for its next level once it lies in the hinterland: sends leave
+      // the cost there (REQ-N5.14). Saving on the start planet during the expansion cost too much (N5.3).
+      if (c === capitalCandidate && spec.capitalPriority && !save && ctx.hinterland.has(c.p.id)) save = { planet: c.p, ships: Math.min(c.p.ships, c.cost) };
+      continue;
+    }
+    orders.push({ planet: c.p, kind: c.choice.kind, target: c.choice.target, cost: c.cost });
     slots -= 1;
   }
-  for (const o of orders) view.ordered.push({ id: o.planet.id, kind: o.kind });
+  for (const o of orders) view.ordered.push({ id: o.planet.id, kind: o.kind, target: o.target });
   return { orders, save, view };
 }
 
@@ -220,23 +192,26 @@ export function affordableBuilds(owner: Faction, sends: readonly Command[], buil
   }
   return builds
     .filter((b) => (stock.get(b.planet.id) ?? 0) >= b.cost)
-    .map((b) => ({ type: 'upgrade', owner, planet: b.planet.id, kind: b.kind }));
+    .map((b) => ({ type: 'upgrade', owner, planet: b.planet.id, kind: b.kind, ...(b.target ? { target: b.target } : {}) }));
 }
 
 /**
- * Target value factor of a foreign planet (REQ-N4.12): its capture destroys a level and takes the
- * rest, so the value counts the production after capture, × (1 + bonus × level), × bonus for a capital.
+ * Target value of a foreign planet (REQ-N4.12, N5.15): the production it has after the capture
+ * (a level less, a capital becomes a planet without type), × (1 + bonus × level), × bonus for a capital.
  */
-export function upgradeTargetValue(planet: Planet, config: GameConfig): number {
-  const loss = config.upgrade.levelLoss === 'all' ? planet.level : Math.min(planet.level, config.upgrade.levelLoss);
-  const after = rateOf({ size: planet.size, level: planet.level - loss, capital: false }, config);
-  let value = after * (1 + config.ai.targetLevelBonus * planet.level);
-  if (planet.capital) value *= config.ai.targetCapitalBonus;
+export function upgradeTargetValue(planet: Planet, config: GameConfig, state?: GameState): number {
+  const after = { type: planet.type, level: planet.level };
+  captureLoss(after);
+  let value = rateOf({ size: planet.size, ...after }, config) * (1 + config.ai.targetLevelBonus * planet.level);
+  if (planet.type === 'capital') value *= config.ai.targetCapitalBonus;
+  // A fortress on a chokepoint blocks the way (REQ-N5.15).
+  if (state && planet.type === 'fortress' && isChokepoint(state, planet)) value *= config.ai.targetFortressChokeBonus;
   return value;
 }
 
-/** Extra ships Hard keeps on its own upgraded planets and on the capital (REQ-N4.12). */
+/** Extra ships Hard keeps on its own fortresses and on the capital at the hostile border (REQ-N4.12, N5.15). */
 export function upgradeKeep(planet: Planet, spec: AiLevelSpec): number {
-  const share = spec.upgradeReserve * planet.level + (planet.capital ? spec.capitalReserve : 0);
+  const share =
+    planet.type === 'capital' ? spec.capitalReserve + spec.upgradeReserve * planet.level : planet.type === 'fortress' ? spec.upgradeReserve * planet.level : 0;
   return Math.ceil(planet.ships * share);
 }

@@ -1,6 +1,7 @@
 import type { GameConfig } from '../config';
 import { findBattle, findPlanet } from './state';
-import type { Battle, Fleet, GameState, Owner, Planet } from './types';
+import { defenderStrength } from './types-effects';
+import type { Battle, Fleet, GameState, Owner, Planet, PlanetType } from './types';
 import { captureLoss, onCaptured } from './upgrade';
 
 // Guards against float drift when summing per-tick fractions.
@@ -36,8 +37,8 @@ export interface DefenderLike {
   owner: Owner;
   ships: number;
   productionProgress: number;
+  type?: PlanetType;
   level?: number;
-  capital?: boolean;
   build?: Planet['build'];
 }
 
@@ -46,6 +47,7 @@ export interface SiegeLike {
   attackers: { owner: Owner; ships: number }[];
   progress: number;
   round: number;
+  carry?: number;
 }
 
 export interface SiegeTick {
@@ -60,12 +62,14 @@ export interface SiegeTick {
 
 /**
  * One tick of a planet battle, without side effects beyond the two objects. Each exchange removes one
- * attacker ship and one defender ship; with several attacking factions the exchanges rotate among
- * them. When the garrison reaches zero, the strongest attacker (earliest on ties) takes the planet
- * with its remaining ships; other attackers keep fighting the new owner.
+ * defender ship and one attacker ship, at a fortress `strength` attacker ships (REQ-N5.04; fractions
+ * carry over to the next exchange). With several attacking factions the exchanges rotate among them.
+ * When the garrison reaches zero, the strongest attacker (earliest on ties) takes the planet with its
+ * remaining ships; other attackers keep fighting the new owner.
  */
 export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameConfig): SiegeTick {
   const defender = planet.owner;
+  const strength = defenderStrength(planet, config);
   const total = planet.ships + siege.attackers.reduce((s, a) => s + a.ships, 0);
   siege.progress += battleRate(total, config) / config.tickRate;
   const attackerLosses = new Map<Owner, number>();
@@ -74,10 +78,14 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
     siege.progress = Math.max(0, siege.progress - 1);
     const side = siege.attackers[siege.round % siege.attackers.length];
     siege.round += 1;
-    side.ships -= 1;
+    const owed = strength + (siege.carry ?? 0);
+    const loss = Math.floor(owed + EPSILON);
+    siege.carry = Math.max(0, owed - loss);
+    const taken = Math.min(side.ships, loss);
+    side.ships -= taken;
     planet.ships -= 1;
     losses += 1;
-    attackerLosses.set(side.owner, (attackerLosses.get(side.owner) ?? 0) + 1);
+    attackerLosses.set(side.owner, (attackerLosses.get(side.owner) ?? 0) + taken);
     siege.attackers = siege.attackers.filter((a) => a.ships > 0);
   }
   if (siege.attackers.length === 0) return { losses, attackerLosses, defender, outcome: 'defended' };
@@ -87,10 +95,11 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
     planet.owner = winner.owner;
     planet.ships = winner.ships;
     planet.productionProgress = 0;
-    // The capture costs upgrade levels, ends the capital and aborts a running build (REQ-N4.04).
-    captureLoss(planet, config);
+    // The capture costs a level, ends the capital and aborts a running build (REQ-N5.08).
+    if (planet.type !== undefined) captureLoss(planet as { type: PlanetType; level: number });
     siege.attackers = siege.attackers.filter((a) => a !== winner);
     siege.progress = 0;
+    siege.carry = 0;
     return { losses, attackerLosses, defender, outcome: 'captured' };
   }
   return { losses, attackerLosses, defender, outcome: 'ongoing' };
@@ -100,17 +109,17 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
 function advanceBattle(state: GameState, config: GameConfig, battle: Battle): boolean {
   const planet = findPlanet(state, battle.planetId);
   if (!planet) return false;
-  const before = { level: planet.level, capital: planet.capital, build: planet.build };
+  const before = { type: planet.type, level: planet.level, build: planet.build };
   const tick = siegeTick(planet, battle, config);
   for (const [owner, n] of tick.attackerLosses) if (owner !== 'neutral') state.lost[owner] += n;
   if (tick.defender !== 'neutral') state.lost[tick.defender] += tick.losses;
-  if (tick.losses > 0) state.events.push({ type: 'battle-loss', planetId: planet.id, losses: tick.losses });
+  if (tick.losses > 0) state.events.push({ type: 'battle-loss', planetId: planet.id, losses: tick.losses, attackers: Object.fromEntries(tick.attackerLosses) });
   if (tick.outcome === 'defended') {
     state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'defended', owner: planet.owner });
     return false;
   }
   if (tick.outcome === 'captured') {
-    onCaptured(state, config, planet, tick.defender, before);
+    onCaptured(state, planet, tick.defender, before);
     state.events.push({ type: 'battle-end', planetId: planet.id, outcome: 'captured', owner: planet.owner });
     return battle.attackers.length > 0;
   }

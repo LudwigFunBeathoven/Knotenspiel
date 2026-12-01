@@ -2,6 +2,7 @@ import type { AiController } from '../ai/controller';
 import { terrain } from '../ai/situation';
 import type { GameConfig } from '../config';
 import { findPlanet } from '../sim/state';
+import { towerOf } from '../sim/tower';
 import type { GameState } from '../sim/types';
 import { theme } from './theme';
 
@@ -30,6 +31,19 @@ export function drawAiMarkers(ctx: CanvasRenderingContext2D, state: GameState, c
       ctx.lineWidth = 2 / scale;
       ctx.beginPath();
       ctx.arc(target.x, target.y, config.radiusBySize[target.size] + 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // Tower ranges on the AI's attack ways (REQ-N5.20).
+    for (const id of ai.intent.towers) {
+      const p = findPlanet(state, id);
+      const tower = p ? towerOf(p, config) : null;
+      if (!p || !tower) continue;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3 / scale;
+      ctx.setLineDash([10 / scale, 6 / scale]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, tower.range, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }

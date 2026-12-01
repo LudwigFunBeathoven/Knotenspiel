@@ -38,6 +38,10 @@ export class MouseInput {
   private box: (Box & { sx: number; sy: number; ex: number; ey: number }) | null = null;
   /** Own planet whose build menu is open (REQ-N4.07). */
   private menuId: string | null = null;
+  /** The type-change submenu of the open menu is shown (REQ-N5.11). */
+  private changeMenu = false;
+  /** Menu button under the pointer, for the effect sentence (REQ-N5.11). */
+  private hoverButton: { planetId: string; action: string; target?: string } | null = null;
   enabled = true;
 
   constructor(
@@ -80,7 +84,14 @@ export class MouseInput {
     const scale = this.getView().scale;
     const { minHitRadiusPx, hitTolerance } = this.config.input;
     const hit = Math.max(this.config.radiusBySize[planet.size] + hitTolerance, minHitRadiusPx / scale);
-    return upgradeButtons(this.getState(), this.config, planet.id, 'player', hit, minHitRadiusPx / scale);
+    return upgradeButtons(this.getState(), this.config, planet.id, 'player', hit, minHitRadiusPx / scale, this.changeMenu);
+  }
+
+  /** The menu button under the pointer, if the menu still shows it. */
+  getHoverButton(): UpgradeButton | null {
+    const h = this.hoverButton;
+    if (!h) return null;
+    return this.getButtons().find((b) => b.planetId === h.planetId && b.action === h.action && b.target === h.target) ?? null;
   }
 
   /** Keeps the selection in line with the state (lost planets drop out). */
@@ -127,12 +138,20 @@ export class MouseInput {
     // Menu buttons take precedence where they are shown; a greyed-out button does nothing.
     const button = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y);
     if (button) {
+      if (button.action === 'open-change' && button.enabled) {
+        this.changeMenu = true;
+        return;
+      }
       const command = commandFor(button, 'player');
-      if (command) this.onCommand(command);
+      if (command) {
+        this.onCommand(command);
+        this.changeMenu = false;
+      }
       return;
     }
     // A press anywhere else closes the menu, except on its own planet (a click there toggles it on release).
     if (planet?.id !== this.menuId) this.menuId = null;
+    this.changeMenu = false;
     if (planet?.owner === 'player') {
       if (!this.selection.has(planet.id)) this.selection.clear();
       this.gesture.press(planet.id, true, performance.now());
@@ -147,7 +166,12 @@ export class MouseInput {
   }
 
   private onMove(e: PointerEvent): void {
-    if (this.pointerId === null) return;
+    if (this.pointerId === null) {
+      this.planetUnder(e);
+      const b = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y);
+      this.hoverButton = b ? { planetId: b.planetId, action: b.action, target: b.target } : null;
+      return;
+    }
     if (e.pointerId !== this.pointerId) return;
     if (e.button === 2) {
       this.cancel();

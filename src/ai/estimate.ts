@@ -1,6 +1,8 @@
 import type { AiLevelSpec, GameConfig } from '../config';
 import { findBattle } from '../sim/state';
 import type { Faction, GameState, Planet } from '../sim/types';
+import { towerOf } from '../sim/tower';
+import { defenderStrength } from '../sim/types-effects';
 import { capOf, rateOf } from '../sim/upgrade';
 import { fleetEta } from './paths';
 import { terrain } from './situation';
@@ -51,15 +53,21 @@ export function expectedGarrison(
 
 /**
  * Smallest attack that takes a garrison which keeps producing `rate` ships/s during the siege
- * (siege production, REQ-N2.04): attackers ≥ garrison + rate × duration, with the duration from the
- * battle rate at the mean total. Higher upgrade levels make this matter (REQ-N4.12).
+ * (siege production, REQ-N2.04): attackers ≥ strength × (garrison + rate × duration) + tower losses,
+ * with the duration from the battle rate at the mean total. A fortress adds its strength and its
+ * tower shooting `towerRate` ships/s during the approach (`approach` seconds in range) and the battle
+ * (REQ-N5.15). Upgraded planets produce a lot (REQ-N4.12).
  */
-export function siegeNeed(garrison: number, rate: number, config: GameConfig): number {
-  if (!(rate > 0) || !(garrison > 0) || !Number.isFinite(garrison) || !config.battle.siegeProduction) return garrison;
+export function siegeNeed(garrison: number, rate: number, config: GameConfig, strength = 1, towerRate = 0, approach = 0): number {
+  if (!(garrison > 0) || !Number.isFinite(garrison)) return garrison;
+  const prod = config.battle.siegeProduction && rate > 0 ? rate : 0;
+  if (prod === 0 && strength === 1 && towerRate === 0) return garrison;
   const { baseRate, perShip } = config.battle;
   const enough = (a: number) => {
     const speed = baseRate + (perShip * (a + garrison)) / 2;
-    return speed > rate && a >= garrison + (rate * garrison) / (speed - rate);
+    if (speed <= prod) return false;
+    const seconds = garrison / (speed - prod);
+    return a >= strength * (garrison + prod * seconds) + towerRate * (seconds + approach);
   };
   let lo = garrison;
   let hi = garrison * 2 + 1;
@@ -70,6 +78,18 @@ export function siegeNeed(garrison: number, rate: number, config: GameConfig): n
     else lo = mid;
   }
   return hi;
+}
+
+/**
+ * Ships an attack on `planet` needs for an expected garrison: siege production of an owned planet;
+ * with `towerAware` also a fortress's strength and its tower during approach and battle (REQ-N5.15).
+ */
+export function targetNeed(planet: Planet, expected: number, config: GameConfig, towerAware: boolean): number {
+  const tower = towerAware ? towerOf(planet, config) : null;
+  const strength = towerAware ? defenderStrength(planet, config) : 1;
+  const approach = tower ? tower.range / config.fleetSpeed : 0;
+  const rate = planet.owner === 'neutral' ? 0 : rateOf(planet, config);
+  return siegeNeed(expected, rate, config, strength, tower?.rate ?? 0, approach);
 }
 
 export interface Threat {

@@ -1,86 +1,97 @@
 # Stand Knotenspiel
 
-Branch `proto-0.4` · letztes Inkrement: **N4.6** (Quickfix Baumenü) · T2 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.5` · letztes Inkrement: **N5.5** · T2 grün, T3 in N5.4 (222 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
-Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Ergebnis: `docs/ergebnis-n4.md`. Spieltest: `docs/spieltest-n4.md` (offen). PO-Entscheidungen zum Ergebnis: E39–E42 (Hauptstadt 10 × Größe, Verlust einer Stufe, Aufschlag 20 %, Klein hinnehmen). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
+Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Ergebnis: `docs/ergebnis-n5.md` (PO-Entscheidungen E63–E66). Spieltest: `docs/spieltest-n5.md` (offen). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
 
-## Inkremente Teil 4
+## Inkremente Teil 5
 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
-| N4.1 | fertig | Ausbaustufen, Kosten mit Aufschlag, Bauzeit, Verlust bei Eroberung, Hauptstadt, Kennzahlen; Bot-Runner-Optionen |
-| N4.2 | fertig | Schaltflächen am Planeten, Anzeige von Stufe, Hauptstadt und Bau, Bauzeit per URL |
-| N4.3 | fertig | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
-| N4.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
-| N4.5 | fertig | Hinweis auf der Übungskarte |
-| N4.6 | fertig | Quickfix des PO: Baumenü per Klick statt beim Überfahren |
+| N5.1 | fertig | Typen, Stufen, Kosten, Festung (Kampfkraft, Turm), Relais, Hauptplanet, Eroberung, vorgegebene Typen, Kennzahlen; KI-Übergangsregel; Bot-Runner-Optionen |
+| N5.2 | fertig | Bedienung und Anzeige |
+| N5.3 | fertig | KI mit Typen, Debug |
+| N5.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
+| N5.5 | fertig | Tall-Profil, Hinweis auf der Übungskarte |
 
-## Anforderungen Teil 4
+## Anforderungen Teil 5
 
 | REQ | Stand | Prüfung |
 | --- | --- | --- |
-| N4.01 Ausbaustufen | umgesetzt (`rateOf`, `capOf`) | `upgrade.test.ts` |
-| N4.02 Kosten mit Aufschlag | umgesetzt | `upgrade.test.ts` |
-| N4.03 Bauzeit | umgesetzt | `upgrade.test.ts`, `clock.test.ts` |
-| N4.04 Verlust bei Eroberung | umgesetzt (`captureLoss` in `siegeTick`) | `upgrade.test.ts` |
-| N4.05 Hauptstadt | umgesetzt (`final`, `rebuild`) | `upgrade.test.ts` |
-| N4.06 Kennzahlen | umgesetzt (Bot-Bericht „Ausbaukennzahlen“) | `upgrade-stats.test.ts` |
-| N4.07 Bedienung | umgesetzt (`src/input/upgrade-buttons.ts`) | `upgrade-buttons.test.ts` |
-| N4.08 Anzeige | umgesetzt (`src/render/upgrades.ts`) | – |
-| N4.09 Bauzeit per URL | umgesetzt (`?build=2…5`, Endbildschirm nennt die Bauzeit) | `params.test.ts` |
-| N4.10 KI-Ausbau | umgesetzt (`src/ai/upgrade-plan.ts`) | `upgrade-plan.test.ts`; Kennzahlen im Bot-Bericht |
-| N4.11 KI-Hauptstadt | umgesetzt | `upgrade-plan.test.ts` |
-| N4.12 Ziele und Zeitleiste | umgesetzt (Zeitleiste mit Bau, Zielwert, Reserve, Belagerungsbedarf) | `forecast.test.ts`, `upgrade-plan.test.ts` |
-| N4.13 Debug | umgesetzt (Kandidaten, Hauptstadt, nächster Bau) | – |
-| N4.14 KI-Leiter | erfüllt bis auf eine Kennzahl (Mittel – Leicht auf Klein: Ausbauanteil Leicht 17 % > Mittel 15 %) | `docs/sim/n4/` |
-| N4.15 Messläufe | erfüllt; Rückfallregel greift nicht, `final` bleibt | `docs/sim/n4-aufschlag/`, `-stufenverlust/`, `-hauptstadt/` |
-| N4.16 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n4.md` |
-| N4.17 Hinweis | umgesetzt (nach dem Routenhinweis 10 s, `Hud.showHints`) | Browser-Prüfung |
+| N5.01 Typen, Stufen, Wirtschaft | umgesetzt (`rateOf`, `capOf`, `config.types`) | `upgrade.test.ts` |
+| N5.02 Typwahl und Typwechsel | umgesetzt (`orderUpgrade`, Bauarten `type`, `level`, `change`, `capital-level`, `relocate`) | `upgrade.test.ts` |
+| N5.03 Kosten und Aufschlag je Planet | umgesetzt (`escalationOf`) | `upgrade.test.ts` |
+| N5.04 Festung: Kampfkraft | umgesetzt (`defenderStrength` in `siegeTick`, Übertrag `battle.carry`) | `fortress.test.ts` |
+| N5.05 Festung: Turm | umgesetzt (`src/sim/tower.ts`) | `fortress.test.ts` |
+| N5.06 Relais und Grundtempo | umgesetzt (`boostedRoutes`, `legSpeed`, `planFrom`; eigenes Netz ×1,5) | `relay.test.ts` |
+| N5.07 Hauptplanet | umgesetzt | `upgrade.test.ts` |
+| N5.08 Eroberung | umgesetzt (`captureLoss`, Ereignis `type-capture`) | `upgrade.test.ts` |
+| N5.09 Vorgegebene Typen | umgesetzt (`src/gen/presets.ts`, Symmetrieprüfung in `src/gen/rules.ts`) | `gen.test.ts` |
+| N5.10 Kennzahlen | umgesetzt (Bot-Bericht „Typkennzahlen“, „Hauptplanet und vorgegebene Typen“) | `upgrade-stats.test.ts` |
+| N5.11 Bedienung | umgesetzt (Baumenü, Untermenü Typwechsel, „Hauptplanet hierher“, Wirkungssatz) | `upgrade-buttons.test.ts`, `effect-text.test.ts` |
+| N5.12 Anzeige | umgesetzt (Typplakette, Stufenpunkte, Turmradius, Turmstrahl, hellere Relaisrouten) | Browser-Prüfung |
+| N5.13 KI: Typwahl, Ausbau, Wechsel | umgesetzt (`src/ai/type-choice.ts`) | `type-choice.test.ts`; Typmix in der Leiter |
+| N5.14 KI: Hauptplanet | umgesetzt (`src/ai/capital-plan.ts`) | `type-choice.test.ts`, `upgrade-plan.test.ts` |
+| N5.15 KI: Angriff und Verteidigung | umgesetzt (`targetNeed`, `towerLoss`, Zielwert, Reserve, Zeitleiste mit Turm) | `type-choice.test.ts` |
+| N5.20 Debug | umgesetzt (Bauplan mit Typbewertung, Hauptplanet, Türme auf Angriffswegen) | Browser-Prüfung |
+| N5.16 Leiter | teilweise erfüllt (siehe unten) | `docs/sim/n5/` |
+| N5.17 Messläufe | erfüllt | `docs/sim/n5-aufschlag/`, `-festung/`, `-grundtempo/` |
+| N5.18 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n5.md` |
+| N5.19 Tall-Profil | umgesetzt (`--profile tall`, `--tall-probe`) | `type-choice.test.ts`, `docs/sim/n5-tall/` |
+| N5.21 Hinweis | umgesetzt (Hinweistext, vorgegebene Festung auf Neutral B) | Browser-Prüfung |
 
-## Umsetzungsdetails N4.1
+## Umsetzungsdetails N5.1
 
-- `src/sim/upgrade.ts`: Multiplikator m = 1 + 0,5 × Stufe (+1 Hauptstadt); `rateOf`/`capOf` ersetzen alle direkten Zugriffe auf Rate und Obergrenze nach Größe (Simulation, Zeitleiste, KI, Anzeige).
-- Befehl `{ type: 'upgrade', owner, planet, kind: 'level' | 'capital' }`, ausgeführt über `orderUpgrade` mit Prüfung (eigener Planet, kein laufender Bau, kein Gefecht, höchste Stufe, Hauptstadt verfügbar, Bestand deckt Kosten).
-- Aufschlag: +20 % je gehaltener oder im Bau befindlicher Stufe der Fraktion (Hauptstadt zählt nicht), aufgerundet.
-- Bau: Ende nach `buildTime` × 20 Ticks (Hauptstadt doppelt); Ereignis `build-end` im Tick, in dem der Zähler 0 erreicht; die neue Stufe gilt ab dem folgenden Tick. Ablauf je Tick: Befehle → Bewegen → Begegnungen → Abschnittsenden → Routengefechte → Planetengefechte → Bau → Produktion.
-- Eroberung: `captureLoss` in `siegeTick` (gemeinsam mit der Zeitleiste): Stufe −1 (oder alle), Hauptstadt erlischt, Bau bricht ab; Ereignisse `build-abort`, `level-capture`. Hauptstadtwahl je Fraktion: `open`, `done` (fertig oder bei `final` verloren), `rebuild` (verloren, neue Wahl zu doppelten Kosten).
-- Kennzahlen (`src/game/upgrade-stats.ts`): Anteil der Produktion in Ausbau, Bauten pro Minute, mittlere Stufe, Hauptstadt (Anteil, Zeitpunkt, Startplanet, Größe, Gegnergrenze, Verlust), Stufen verloren/übernommen, Sieg der ersten Hauptstadt.
-- Bot-Runner: `--escalation`, `--level-loss`, `--capital-loss`, `--build`, `--no-upgrade a|b|ab`. Die KI baut bis N4.3 nicht aus.
+- Datenmodell: `Planet.type` (`none`, `shipyard`, `fortress`, `relay`, `capital`) und `level`; die Hauptstadt aus Teil 4 (`capital`, `capitalChoice`) entfällt. Startplaneten sind Hauptplaneten auf Stufe 0. `GameState.relocation` (Verlegung offen/verbraucht), `flown` (Flugstrecke, davon mit Relais), `version` (steigt bei Eroberung und Bauende).
+- Bau: Typwahl und Stufe 3 s, Typwechsel und Verlegung/Neuwahl 6 s. Während eines Baus wirkt der alte Typ. Verlegung: Der alte Hauptplanet wird mit dem Bauende ein Planet ohne Typ. Ist er inzwischen verloren, zählt der Bau als Neuwahl und verbraucht die Verlegung nicht. Neuwahl nur ohne Hauptplanet; nur ein Hauptplaneten-Bau zur Zeit.
+- Kosten: `cost` [10, 20], `capitalCost` [10, 20, 30], Verlegung 20, Neuwahl 40, jeweils × Größe × (1 + 5 % je gehaltenem Planeten über den ersten), aufgerundet.
+- Festung: Je Austausch verliert der Verteidiger ein Schiff, der Angreifer `strength` Schiffe; der Bruchteil wird in `battle.carry` übertragen (1,5 → 1, 2, 1, 2 …). Die Zeitleiste nutzt dieselbe Funktion.
+- Turm: nach der Bewegung, vor den Gefechten. Ziele sind Flotten (im Flug, im freien Raum, in Routengefechten) und Angreifer belagerter Planeten im Radius; die kleinste, bei Gleichstand die nächste. Ohne Ziel hält ein Turm höchstens einen Schuss bereit.
+- Relais: beschleunigte Routen werden je `state.version` neu bestimmt (Breitensuche über alle Routen, nur Routen mit beiden Enden beim Besitzer). Wegplanung (`planFrom`) und Flugzeiten (`legSpeed`) rechnen sie ein.
+- Generator: Anzahl = 20 % der Planeten ohne Startplaneten, gerundet; bei ungerader Zahl wird der Mittelplanet eine Festung, sonst Paare. Mischung je Seite nach größtem Rest (Gleichstand: Festung, Relais, Werft). Festung nach Engpasswert, Relais an Clusterverbindungen (Klein: höchster Grad), Werft im neutralen Cluster (größter Planet). Ohne geeigneten Planeten verwirft der Generator den Entwurf und versucht einen neuen.
+- Messwerte über 200 Karten je Größe: Anteil vorgegebener Typen Mittel 18–20 %, Groß 19–21 %, Klein 25–33 % (Mindestens ein Typ je Seite bei 6–8 Planeten ohne Startplaneten; Widerspruch zur Spanne 15–25 %, im Ergebnis vermerkt). Festungen im Median auf dem höchsten Engpasswert. Große Karte höchstens 4 ms.
+- KI-Übergangsregel: Jeder Ausbau ist eine Werft (Typwahl, dann Stufe); eroberte Typen werden weiter ausgebaut. Der Hauptplanet wird ab `capitalEarliest` vorrangig ausgebaut. Ohne Hauptplanet wählt die KI einen neuen wie in Teil 4 (Neuwahl).
+- Baumenü (Logik für N5.11 bereits vollständig): Planet ohne Typ → drei Typen; typisierter Planet → nächste Stufe und „Typ wechseln“ (Untermenü); Hauptplanet → nächste Stufe; „Hauptplanet hierher“, solange Verlegung oder Neuwahl offen ist. Zeichen: Zahnrad, Schild, Antenne, Krone.
+- Bot-Runner: `--types-only shipyard b`, `--escalation-per-planet`, `--no-tower`, `--no-strength`, `--own-factor`. Entfallen: `--escalation`, `--level-loss`, `--capital-loss`.
 
-## Umsetzungsdetails N4.2
+## Umsetzungsdetails N5.2
 
-- Schaltflächen: Beim Überfahren eines eigenen Planeten erscheinen oben rechts „St. n“ mit Kosten und oben links ein Stern mit den Hauptstadtkosten (solange die Fraktion keine Hauptstadt hat). Abstand = Trefferradius des Planeten + Radius der Schaltfläche; Radius = `input.minHitRadiusPx`. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, und verschwinden während des Ladens. Ausgegraut, wenn der Befehl ungültig wäre (Bestand, Bau, Gefecht); ein Klick darauf gibt keinen Befehl. Während des Baus zeigen sie den Fortschritt.
-- Anzeige für alle Fraktionen: goldene Punkte über dem Planeten je Stufe, Stern für die Hauptstadt, goldener Fortschrittsring während des Baus; Bauende mit goldener Welle, Abbruch mit grauem Aufblitzen. Der Füllstandsring folgt der Obergrenze mit Multiplikator.
-- `?build=<s>` setzt die Bauzeit zwischen 2 und 5 s; der Endbildschirm nennt sie.
+- Baumenü wie in N4.6 per Klick; Schaltflächen auf einem Bogen über dem Planeten. „⇄“ öffnet das Untermenü mit den zwei anderen Typen; ein Klick daneben oder auf den Planeten schließt das Menü.
+- Wirkungssatz beim Überfahren einer Schaltfläche (`src/ui/effect-text.ts`), in einem Kasten über der Schaltfläche, z. B. „Festung St. 1: Verteidiger kämpfen ×1,25, Turm 0,5 Schiffe/s im Radius 100“.
+- Typzeichen als goldene Plakette oben links am Planetenrand (Zahnrad, Schild, Antenne, Krone), für alle Fraktionen und für vorgegebene neutrale Typen; Stufen als Punkte über dem Planeten.
+- Turmradius jeder Festung als gestrichelter Kreis in der Besitzerfarbe (neutral grau); Treffer als kurzer Strahl (200 ms) aus dem Ereignis `tower-hit`.
+- Vom Relais beschleunigte eigene Routen: doppelt so dick und fast deckend in der Besitzerfarbe.
 
-## Umsetzungsdetails N4.3
+## Umsetzungsdetails N5.3
 
-- `src/ai/upgrade-plan.ts`: Planer je Entscheidung in zwei Phasen. „Früh“ (nach der Verteidigung, vor Umverteilung und Angriffen): Hauptstadt und Stufen im Hinterland, bei Leicht auf allen Planeten. „Spät“ (nach den Angriffen): nur Schwer, auf Engpässen an der Front ohne Bedrohung. Angriffe ziehen bei Mittel und Schwer nur von Frontplaneten; das Hinterland zahlt den Ausbau also aus Schiffen, die sonst an die Front verlegt würden.
-- Bezahlbar ist ein Bau, wenn der Bestand abzüglich Reservierungen der Entscheidung die Kosten deckt, mit Zeitleiste höchstens bis zum Überschuss. Leicht verlangt zusätzlich einen vollen Planeten (≥ 90 % der Obergrenze). Jeder Bau ist ein Befehl im Budget; Bauaufträge stehen in der Befehlsliste hinter den Sendungen.
-- Reihenfolge: Leicht Zufall, Mittel größter Planet, Schwer Produktionsgewinn × Restspielzeit (angenommen 480 s, mindestens 90 s) abzüglich Kosten je Schiff; Schwer baut nur, was sich bis Spielende auszahlt. Der Aufschlag eigener Aufträge derselben Entscheidung ist eingerechnet.
-- Hauptstadt: Leicht ab 60 s größter Planet; Mittel ab 20 s größter Hinterlandplanet (Gleichstand: kleinerer Engpasswert). Beide sparen auf dem gewählten Planeten (Sendungen lassen die Kosten dort liegen) und bauen dort keine Stufe. Schwer ab 0 s: Wert = Produktionsgewinn × Restspielzeit × (1 − Risiko) − Kosten; Risiko 50 % an der Gegnergrenze, 25 % an der Front. Schwer nimmt einen bezahlbaren Kandidaten mit mindestens 80 % des besten Werts; sonst wartet es auf den besten, wenn Bestand und Produktion ihn in 20 s bezahlen, oder auf einen Planeten, den die Zeitleiste in 20 s in eigener Hand sieht. Ein Ansparen mit Sendesperre hat Schwer im Probelauf geschwächt (Schwer – Mittel 33–53 %) und entfällt bei Schwer.
-- Ziele (Mittel, Schwer): Wert = Produktion nach der Eroberung (eine Stufe weniger) × (1 + 0,25 × Stufe), Hauptstadt × 1,5. Schwer hält auf eigenen ausgebauten Planeten an der Gegnergrenze 10 % je Stufe und 20 % für die Hauptstadt zusätzlich zurück; im Hinterland nicht (Probelauf: Reserve überall kostete Schwer 15–30 Prozentpunkte gegen Mittel).
-- Belagerungsbedarf (`siegeNeed`, Mittel und Schwer): Ein produzierender Verteidiger wächst während der Belagerung. Ohne diese Schätzung griffen die KIs ausgebaute Planeten mit zu kleinen Wellen an; Schwer – Leicht endete auf Klein und Mittel in 8–9 von 40 Partien im Patt.
-- Zeitleiste: laufende Bauten mit Bauende und neuem Multiplikator (gemeinsame Funktion `buildTick`).
-- Debug: je KI Ausbaukandidaten und Hauptstadtkandidaten mit Kosten und Wert, nächster Bau oder Sparziel.
-- Verteidigung nach `src/ai/defend.ts` ausgelagert (Dateigröße des Controllers).
-- Kennzahl „Stufen je Partie (Median)“ ergänzt.
+- Typwahl (`src/ai/type-choice.ts`): Leicht zieht 60/20/20 % (Werft/Festung/Relais). Mittel: Werft im Hinterland, Relais auf einem Hinterlandplaneten mit mindestens drei eigenen Routen ohne eigenes Relais im Umkreis von zwei Knoten, Festung auf Engpässen **an der Gegnergrenze** (Abweichung: die weite Front E16 schließt Planeten an Neutralen ein; Festungen dort kosteten Mittel gegen „nur Werften“ 38–47 % statt 53–55 %). Schwer bewertet je Typ in Schiffen über die Restspielzeit: Produktionsgewinn; Festung zusätzlich Angriffsdrohung × Engpass × (Kampfkraft − 1 + Turmrate) je Minute × 0,3; Relais zusätzlich eingesparte Flugzeit × Produktion der Planeten in Reichweite je Minute × 3.
+- Typwechsel: Mittel macht eine Festung nach 60 s im Hinterland zur Werft; Schwer wechselt, wenn ein anderer Typ mindestens 50 % mehr wert ist.
+- Hauptplanet (`src/ai/capital-plan.ts`): Stufen ab 60/20/0 s; Mittel mit Vorrang vor anderen Bauten und Ansparen, sobald der Hauptplanet im Hinterland liegt (Ansparen auf dem Startplaneten während der Ausbreitung kostete Mittel gegen Schwer 20–30 Prozentpunkte). Verlegung: Mittel bei Hauptplanet an der Gegnergrenze auf den größten Hinterlandplaneten der Größe 3; Schwer nach Bewertung. Neuwahl wie die Hauptstadtwahl aus Teil 4.
+- Leicht baut nur volle Planeten, aber ohne die Reservebedingung aus Teil 4 (mit dem Aufschlag je Planet baute Leicht sonst fast nichts).
+- Angriffe: Belagerungsbedarf mit Kampfkraft, Turm (Anflug und Gefecht) und Produktion (`targetNeed`); Quellen, deren Weg durch einen feindlichen Turmradius führt, gelten als 20 % länger, und die erwarteten Turmverluste werden zusätzlich gesendet (`towerLoss`). Zielwert: Festung auf einem Engpass × 1,25. Schwer hält Reserve nur auf Festungen und dem Hauptplaneten an der Gegnergrenze.
+- Zeitleiste: Der Turm einer belagerten Festung trifft die Belagerer (Flotten im Anflug bleiben außen vor).
+- Bauanbindung aus dem Controller ausgelagert (`src/ai/builder.ts`).
+- Probeläufe (40–100 Partien): Schwer – Mittel 62 % / 58 % (Mittel/Groß); Mittel – Mittel nur Werften 55 % / 54 %; Typmix Mittel etwa 80/8/12 %, Schwer auf Mittel 86/6/8 %, auf Groß 67/20/12 %. Hauptplanet gegen Passiv im Median: Leicht 1/2/2, Mittel 3/3/2, Schwer 1/1/1.
 
-## Umsetzungsdetails N4.4
+## Umsetzungsdetails N5.4
 
-- Abstimmung: Hauptstadtkosten 10 × Größe statt 15 (Mittel mit gegen ohne Ausbau auf Mittel/Groß 55–59 % → 67/65 %); Leicht behält beim Ausbau seine übliche Reserve (40 %), damit sein Ausbauanteil unter dem von Mittel liegt (E33 „zurückhaltender“). Übrige Werte wie vorgeschlagen.
-- Schlussprüfung der Bauaufträge (`affordableBuilds`): Eine Sendung nimmt mindestens den Mindestanteil und kann mehr Schiffe nehmen als reserviert; ein Bau, den der Bestand danach nicht mehr deckt, entfällt (T2 fand einen ungültigen Befehl).
-- Leiter (`docs/sim/n4/`, 256 s Rechenzeit): alle Zielwerte aus REQ-N3.09 erfüllt; Mittel – Mittel ohne Ausbau 60 / 67 / 65 %; Schwer – Schwer ohne Ausbau 59 / 69 / 62 % (unter 90 %); Hauptstadt gegen Passiv 100 % auf allen Stufen; Schwer baut die Hauptstadt in Schwer – Mittel auf Mittel/Groß in 48 / 40 % der Partien auf dem Startplaneten.
-- Messläufe je 200 Partien (`docs/sim/n4-*/README.md`): Groß „Entscheidung bei“ 27 % (Ausgangsstand 26 %), Führungswechsel 4,9 (4,1).
-- Bot-Runner: `--name <Zusatz>` für den Dateinamen; Leiter mit Ausbau-Zielwerten und Beobachtung Schwer – Schwer ohne Ausbau.
-- Testlauf im Takt-Test endet jetzt mit dem Spielende (Endlosschleife, als Mittel den Skriptspieler schneller schlug).
+- Abstimmung: Hauptplanet-Stufen 5 / 10 / 20 × Größe statt 10 / 20 / 30 (mit den Vorschlagswerten schlug Mittel mit Ausbau Mittel ohne Ausbau nur 49 / 43 / 56 %; jetzt 62 / 66 / 74 %).
+- Leiter (`docs/sim/n5/`, Rechenzeit 500 s, Soll 420 s verfehlt): REQ-N3.09 erfüllt außer Schwer – Mittel auf Mittel (57 %) und Groß (58 %); Startplatz 1 auf Klein 39 % (Spanne 40–60 %). Mittel – Mittel nur Werften 51 / 54 / 36 % (Ziel 55 % auf Mittel und Groß verfehlt). Typmix: Festung und Relais bei Mittel je 5–14 %, bei Schwer auf Mittel 7 / 9 %, auf Groß erfüllt. Hauptplanet gegen Passiv mindestens Stufe 2 außer Leicht auf Klein (1). Entscheidung bei auf Groß 36 % (Ausgangsstand 27 %).
+- Messläufe (je 200 Partien): Aufschlag 0/5/10 %, Festung ohne Turm bzw. ohne Kampfkraft, Grundtempo ×1,5/×1,6 – alle Unterschiede wenige Prozentpunkte; Befunde in den `README.md` der Ordner.
+- `docs/spieltest-n5.md` angelegt, `docs/spieltest-n4.md` als ersetzt markiert.
 
-## Umsetzungsdetails N4.6 (Quickfix)
+## Umsetzungsdetails N5.5
 
-- Rückmeldung des PO: Das Bauen über die Schaltflächen beim Überfahren funktionierte nicht zuverlässig. Wahrscheinliche Ursache: Zwischen Planetenrand und Schaltfläche lag eine Lücke von etwa 5 Pixeln; auf dem Weg dorthin verlor der Zeiger den Planeten, und die Schaltflächen verschwanden.
-- Neu (Vorschlag des PO): Ein kurzer Klick (unter `input.clickMs` = 300 ms, ohne den Planeten zu verlassen) auf einen eigenen Planeten öffnet das Baumenü mit denselben Schaltflächen. Es bleibt offen, bis man daneben klickt, rechts klickt, denselben Planeten erneut anklickt oder den Planeten verliert. Halten und Ziehen bleibt die Sendegeste; beim Laden verschwindet das Menü.
-- Hinweis auf der Übungskarte entsprechend: „Klicke kurz auf einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.“
+- Tall-Profil: Ein KI-Controller mit `maxPlanets` greift ab dieser Zahl eigener Planeten nur noch Planeten an, die er schon einmal besaß (Rückeroberung), und baut dann auf allen eigenen Planeten aus. Bot-Runner: `--profile tall a --tall-planets 5`, Probe mit `--tall-probe` (Mittel-Tall gegen Mittel, Grenzen 3/5/7, auf Groß zusätzlich 5 und 9).
+- Ergebnis der Probe: 0 % Siege für „tall“ auf allen Größen und Grenzen (`docs/sim/n5-tall/README.md`).
+- Übungskarte: Neutral B ist eine vorgegebene Festung (Stufe 1, Garnison 15 + 30). Hinweis: „Klicke kurz auf einen eigenen Planeten, um ihm einen Typ zu geben oder ihn auszubauen.“ Die Regeltests nehmen die Übungskarte weiter ohne diese Festung (`tests/helpers.ts`).
+
+## Vorgemerkt für die nächste Anforderungsrunde (PO)
+
+- E63: Festung und Relais über die Sonderwirkung stärken (z. B. höhere Feuerrate der Festung auf Stufe 2); Stufen steigern die Obergrenze, nicht die Produktion.
+- Bauzeit steigt mit jeder Stufe eines Ausbaus (Wunsch des PO vom 01.12.2026). Heute gilt je Bau die feste Bauzeit von 3 s (Typwechsel und Verlegung 6 s). Offen: Form der Steigerung (z. B. 3 / 4,5 / 6 s oder Faktor je Stufe) und ob sie auch für den Hauptplaneten gilt; Zusammenspiel mit der Bauzeit aus dem Spieltest (E29).
 
 ## Hinweise
 
 - Kein Deployment; der Workflow testet und baut nur.
+- `docs/entscheidungen-n5.md` liegt nicht im Repository; maßgeblich ist die Entscheidungstabelle in `docs/anforderungen-n5.md`.
