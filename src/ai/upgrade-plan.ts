@@ -128,7 +128,9 @@ export function planUpgrades(ctx: UpgradeContext, phase: 'early' | 'late', view:
     const target = view.waiting ? own.find((p) => p.id === view.waiting) : undefined;
     if (target && !spec.capitalWait) save = { planet: target, ships: Math.min(target.ships, upgradeCostOf(state, config, target, 'relocate')) };
   }
-  const taken = new Set(orders.map((o) => o.planet.id));
+  // Planets ordered earlier in this decision (the other phase) are taken: with `upgradeWhere: 'all'`
+  // (tall profile) a front chokepoint is a place of both phases (N6.4).
+  const taken = new Set([...orders.map((o) => o.planet.id), ...view.ordered.map((o) => o.id)]);
   if (view.waiting) taken.add(view.waiting);
   const candidates: Candidate[] = [];
   for (const p of places(ctx, phase)) {

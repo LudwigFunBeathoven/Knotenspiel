@@ -207,6 +207,12 @@ export function advanceBuilds(state: GameState, config: GameConfig): void {
       if (old) {
         old.type = 'none';
         old.level = 0;
+        // A build still running on the old capital ends without effect, as on capture (N6.4: it
+        // left a planet without type on level 1).
+        if (old.build) {
+          state.events.push({ type: 'build-abort', planetId: old.id, owner: old.owner, kind: old.build.kind });
+          old.build = null;
+        }
         state.relocation[planet.owner] = 'used';
       }
     }

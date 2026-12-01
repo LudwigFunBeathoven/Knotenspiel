@@ -1,5 +1,6 @@
 import type { AiLevel } from '../config';
 import { AI_LABELS, parseSeed, randomSeed, SIZE_LABELS, type Settings, type SizeChoice } from './settings';
+import { VERSION } from './version';
 import { button, injectStyle } from './style';
 
 /** Start screen: map size, difficulty and seed (REQ-N2.04). */
@@ -22,7 +23,7 @@ export class StartScreen {
     title.textContent = 'Knotenspiel';
     const sub = document.createElement('p');
     sub.className = 'sub';
-    sub.textContent = 'Erobere alle gegnerischen Planeten.';
+    sub.textContent = `Erobere alle gegnerischen Planeten. · ${VERSION}`;
 
     const sizeSeg = this.segment(Object.keys(SIZE_LABELS) as SizeChoice[], SIZE_LABELS, this.sizeButtons, (v) => {
       this.settings.size = v;

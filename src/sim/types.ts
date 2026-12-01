@@ -62,6 +62,8 @@ export interface Planet extends PlanetDef {
   build: Build | null;
   /** Fraction of the next tower shot (fortress, REQ-N5.05). */
   towerProgress: number;
+  /** Shots fired so far; rotates the target on full ties (REQ-N6.13). */
+  towerShots: number;
 }
 
 /** A group of ships in flight. Individual ships exist only in the renderer. */

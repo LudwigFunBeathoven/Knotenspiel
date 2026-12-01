@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { GameConfig } from '../src/config';
-import { runSeries, summarize, type GameRecord, type SeriesSetup, type SeriesSummary } from '../src/game/series';
+import { runSeries, summarizeRecords, type GameError, type GameRecord, type SeriesSetup, type SeriesSummary } from '../src/game/series';
 
 /** Default worker count: number of cores − 1, at least 1. */
 export const defaultWorkers = (): number => Math.max(1, cpus().length - 1);
@@ -35,12 +35,12 @@ export async function runSeriesParallel(setup: SeriesSetup, config: GameConfig, 
         return runWorker(input, join(dir, `out-${w}.json`));
       }),
     );
-    const games: GameRecord[] = new Array(setup.runs);
+    const games: (GameRecord | GameError)[] = new Array(setup.runs);
     chunks.forEach((indices, w) => {
-      const records = JSON.parse(readFileSync(join(dir, `out-${w}.json`), 'utf8')) as GameRecord[];
+      const records = JSON.parse(readFileSync(join(dir, `out-${w}.json`), 'utf8')) as (GameRecord | GameError)[];
       indices.forEach((i, k) => (games[i] = records[k]));
     });
-    return { summary: summarize(setup, games), games };
+    return summarizeRecords(setup, games);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -15,6 +15,7 @@ export function createGame(map: MapDef): GameState {
       level: p.owner === 'neutral' ? (p.level ?? 0) : 0,
       build: null,
       towerProgress: 0,
+      towerShots: 0,
     })),
     fleets: [],
     battles: [],

@@ -33,7 +33,8 @@ const seed = Number(opt('seed', '1'));
 // --space 0.2 overrides the open-space factor (REQ-N3.02); --no-siege-production restores the part 2 rule.
 // Part 5 (REQ-N5.17): --escalation-per-planet, --no-tower (fortress without tower), --no-strength (strength ×1),
 // --own-factor (speed in the own network), --types-only shipyard a|b|ab (sides that build shipyards only).
-// Part 6 (REQ-N6.05): --workers <n>, --tower-rate <s1>,<s2>, --relay-variant own|staging|fast, --build-scaling flat|linear.
+// Part 6 (REQ-N6.05): --workers <n>, --tower-rate <s1>,<s2>, --relay-variant own|staging|fast, --build-scaling flat|linear;
+// --no-presets (no preset neutral types, REQ-N6.13), --check (invariants after every tick, REQ-N6.12).
 const fortress = defaultConfig.types.fortress;
 const relay = defaultConfig.types.relay;
 const towerRate = opt('tower-rate', '') ? opt('tower-rate', '').split(',').map(Number) : fortress.towerRate;
@@ -63,6 +64,7 @@ const config = {
       strength: flag('no-strength') ? fortress.strength.map(() => 1) : fortress.strength,
     },
     relay: { ...relay, ...relayVariant },
+    preset: flag('no-presets') ? { ...defaultConfig.types.preset, share: 0 } : defaultConfig.types.preset,
   },
 };
 const sides = (text: string) => [...text].filter((c): c is 'a' | 'b' => c === 'a' || c === 'b');
@@ -88,8 +90,8 @@ async function series(
   tall: SeriesSetup['tall'] = tallFor(size),
 ): Promise<SeriesSummary> {
   const t0 = Date.now();
-  const { summary } = await runSeriesParallel({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only, tall }, config, workers);
-  console.log(`${size} ${a}-${b} x${runs}: A ${(summary.winRateA * 100).toFixed(0)} %, Median ${summary.medianMinutes.toFixed(1)} min, ${Date.now() - t0} ms`);
+  const { summary } = await runSeriesParallel({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only, tall, check: flag('check') }, config, workers);
+  console.log(`${size} ${a}-${b} x${runs}: A ${(summary.winRateA * 100).toFixed(0)} %, Median ${summary.medianMinutes.toFixed(1)} min, ${Date.now() - t0} ms${flag('check') ? `, ${summary.violations} Verstöße, ${summary.errors.length} Ausnahmen` : ''}`);
   return summary;
 }
 

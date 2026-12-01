@@ -39,6 +39,23 @@ export function boostedRoutes(state: GameState): Set<string> {
 function relayNet(state: GameState): RelayCache {
   const cached = relayCache.get(state);
   if (cached && cached.version === state.version && cached.routes === state.routes) return cached;
+  const net = computeRelayNet(state);
+  relayCache.set(state, net);
+  return net;
+}
+
+/**
+ * Invariant (REQ-N6.12): the cached relay network matches one computed from the current owners and
+ * types. False means someone changed owner, type or level without raising `state.version`.
+ */
+export function relayNetConsistent(state: GameState): boolean {
+  const cached = relayNet(state);
+  const fresh = computeRelayNet(state);
+  const same = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
+  return same(cached.boosted, fresh.boosted) && same(cached.staging, fresh.staging);
+}
+
+function computeRelayNet(state: GameState): RelayCache {
   const { adjacency } = topology(state);
   const boosted = new Set<string>();
   const staging = new Set<string>();
@@ -70,9 +87,7 @@ function relayNet(state: GameState): RelayCache {
       }
     }
   });
-  const net = { version: state.version, routes: state.routes, boosted, staging };
-  relayCache.set(state, net);
-  return net;
+  return { version: state.version, routes: state.routes, boosted, staging };
 }
 
 /**

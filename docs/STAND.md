@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.6` · letztes Inkrement: **N6.3** · T3 grün (241 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.6` · letztes Inkrement: **N6.4** · **Halt für den Spieltest** · T3 gelaufen (246 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind in `main` (Pull Requests #1–#5). Ausgangsstand: Leiter `docs/sim/n5/`. Ergebnis Teil 5: `docs/ergebnis-n5.md`.
 
@@ -11,7 +11,7 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | N6.1 | fertig | Festung und Relais neu (E68, Varianten), Bauzeit je Stufe, vorgegebene Typen auf Klein, paralleler Bot-Runner |
 | N6.2 | fertig | KI-Typbewertung Schwer, Anzeige, Kennzahlen |
 | N6.3 | fertig | Leiter, Messläufe, Variantenwahl, Tall-Beobachtung (T3) |
-| N6.4 | offen | Invarianten, Dauertest, Startplatz Klein, Code-Hygiene, Spieltestbogen (T3, **Halt**) |
+| N6.4 | fertig | Invarianten, Dauertest, Startplatz Klein, Code-Hygiene, Spieltestbogen (T3, **Halt**) |
 | N6.5 | offen | Korrekturen aus dem Spieltest, Dokumentation, Grundbauzeit (T3) |
 | N6.6 | offen | Übernahme nach `main`, Tag v0.6.0 (nach Freigabe) |
 
@@ -27,10 +27,14 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | N6.06 Typbewertung Schwer | umgesetzt: Wert aus Verkehr der letzten 60 s (`src/ai/traffic.ts`); Festung: Ertrag + vermiedene Verluste + erwartete Turmtreffer; Relais: Ertrag + eingesparte Schiffssekunden; Gewichte `ai.fortressHitValue`, `ai.relayShipValue` (Abstimmung N6.3) | `type-choice.test.ts`, `traffic.test.ts` |
 | N6.07 Anzeige Bauzeit | umgesetzt: Schaltfläche „Kosten · Sekunden“, während des Baus „noch n s“; Restsekunden am Planeten; Relais-Wirkungstext nennt Angriffsrouten | `upgrade-buttons.test.ts`, `effect-text.test.ts` |
 | N6.08 Kennzahlen | umgesetzt: Spielzeit mit Bau, Flugstrecke auf Angriffsrouten, Turmtreffer je Festung und Minute (Tabelle „Bauzeit, Angriffsrouten, Turm“) | `upgrade-stats.test.ts` |
-| N6.09 Leiter | umgesetzt (Ziele Teil 6); verfehlt: Schwer – Mittel auf Mittel 56 %, nur Werften Mittel 55 % (knapp) / Groß 44 %, ohne Ausbau Klein 54 % | `docs/sim/2026-12-01-leiter.md` |
+| N6.09 Leiter | umgesetzt; Stand N6.4: verfehlt nur Werften auf Groß 46 % (Ziel 55) und ohne Ausbau auf Klein 55 % (Ziel 60); Schwer – Mittel 76 / 60 / 64 % | `docs/sim/2026-12-01-leiter.md` |
 | N6.10 Messläufe | umgesetzt: `n6-festung`, `n6-relais`, `n6-bauzeit`, dazu `n6-hard` | READMEs mit Befund |
 | N6.11 Tall-Probe | umgesetzt: Tall 0 % wie in Teil 5 | `docs/sim/n6-tall/` |
-| N6.12 – N6.18 | offen | – |
+| N6.12 Invarianten, Dauertest | umgesetzt: `--check`, `tools/endurance.ts`, Zufallsbefehle, Prüfsumme, Rauchtest; 2 Fehler gefunden und behoben | `invariants.test.ts`, `clock.test.ts`, `docs/sim/n6-dauertest/` |
+| N6.13 Startplatz Klein | umgesetzt: 44–52 % in allen Läufen; drei Reihenfolgeeffekte behoben, keine Einzelursache belegt | `ties.test.ts`, `docs/sim/n6-startplatz/` |
+| N6.14 Code-Hygiene | umgesetzt: Dateien ≤ 400 Zeilen, keine ungenutzten Konfigurationswerte, Version 0.6.0 auf Start- und Endbildschirm, Build ohne Warnung; `npm audit`: 2 kritische Befunde in `tinypool` (nur Vitest) zurückgestellt, Behebung verlangt Vitest 5 ohne `vite-node` | – |
+| N6.15 Spieltest | Bogen `docs/spieltest-n6.md` angelegt; ältere Bögen markiert; **wartet auf den PO** | – |
+| N6.16 – N6.18 | offen (nach dem Spieltest) | – |
 
 ## Umsetzungsdetails N6.1
 
@@ -52,6 +56,13 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 - Festung F2 (Turm 1 / 3 Schiffe/s), Relais R1, Bauzeit `linear`, `ai.changeFactor` 2,5 (Schwer wechselte vorher gut einmal je Minute den Typ).
 - Leiter prüft neu: Schwer – Mittel mit 200 Partien, Schwer nur Werften als Vergleich (höchstens 3 Punkte Abstand), Entscheidung bei ≥ 33 %, Startplatz 1 auf allen Größen, Leicht auf Klein Hauptplanet ≥ 1, Typmix als Beobachtung.
 - Befund: Mit Typen spielt Mittel so stark wie ohne; der Vorschlag für E68 steht in `docs/sim/n6-festung/README.md`.
+
+## Umsetzungsdetails N6.4
+
+- Invarianten nach jedem Tick (`InvariantChecker`): Bestände, Obergrenze nur durch Zuzug überschritten, Typ und Stufe, ein Bau je Planet, ein Hauptplanet je Fraktion, Flotten auf Routen, Relaisnetz passend zu `state.version`.
+- Gleichstandsregeln (REQ-N6.13): Turm und Belagerung wählen in kanonischer Reihenfolge nach Besitzer, rotiert mit Tick; gleich starke Angreifer vernichten sich bei der Eroberung.
+- Behobene Fehler: abgebrochener Bau auf dem alten Hauptplaneten nach Verlegung; doppelte Bauaufträge im Tall-Profil.
+- Neu: `--no-presets`, `--check`; README; Bildschirmfotos `docs/screens/v0.6/` (dorthin auch `n52-*.png`).
 
 ## Hinweise
 

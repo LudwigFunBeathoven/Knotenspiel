@@ -1,5 +1,7 @@
 # Spieltest Teil 3: Mensch gegen Mittel
 
+> **Nicht durchgeführt, ersetzt** durch `docs/spieltest-n6.md` (REQ-N6.15). Der Bogen bleibt als Vorlage erhalten.
+
 Spieler: Nick · Stand: Prototyp v0.3 (Branch `proto-0.3`) · Geschwindigkeit: 1× · Schwierigkeit: Mittel
 
 Ziel (REQ-N3.10): Der Median der drei Partien je Größe liegt im Korridor Klein 3–5, Mittel 6–10, Groß 10–15 Minuten. Die Dauer steht auf dem Endbildschirm (Spielzeit).

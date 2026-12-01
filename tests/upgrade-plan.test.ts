@@ -83,6 +83,23 @@ describe('AI builds (REQ-N4.10, N5.13)', () => {
     expect(planUpgrades(ctx(state, 'hard', { front }), 'early', emptyUpgradeView()).orders).toEqual([]);
   });
 
+  it('the tall profile orders no planet twice in one decision (early and late phase, N6.4)', () => {
+    const state = at(newGame(), 400);
+    const chokes = [...terrain(state).chokepoints].map((i) => state.planets[i]).filter((p) => p.owner === 'neutral');
+    for (const p of state.planets) {
+      if (p.owner === 'neutral') p.owner = 'player';
+      p.ships = 300;
+    }
+    const front = state.planets.filter((p) => p.owner === 'player').map((p) => p.id);
+    const c = ctx(state, 'normal', { front, border: front });
+    const tall = { ...c, spec: { ...c.spec, upgradeWhere: 'all' as const, upgradeConcurrent: 0 } };
+    const view = emptyUpgradeView();
+    const ids = [...planUpgrades(tall, 'early', view).orders, ...planUpgrades(tall, 'late', view).orders].map((o) => o.planet.id);
+    expect(chokes.length).toBeGreaterThan(0);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('Hard skips builds that do not pay back in the remaining game', () => {
     const state = at(newGame(), 3600);
     Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 40, type: 'relay', level: 1 });

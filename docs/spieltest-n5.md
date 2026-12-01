@@ -1,5 +1,7 @@
 # Spieltest Teil 5: Mensch gegen Mittel mit Planetentypen
 
+> **Ersetzt durch `docs/spieltest-n6.md`** (Teil 6, REQ-N6.15). Nicht durchgeführt; der Bogen bleibt als Vorlage erhalten.
+
 Spieler: Nick · Stand: Prototyp v0.5 (Branch `proto-0.5`) · Geschwindigkeit: 1× · Schwierigkeit: Mittel
 
 Ersetzt `docs/spieltest-n4.md` (E59: der Spieltest von Teil 4 geht in diesem auf).

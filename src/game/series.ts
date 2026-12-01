@@ -20,6 +20,8 @@ export interface SeriesSetup {
   typesOnly?: { sides: readonly ('a' | 'b')[]; types: readonly BuildableType[] };
   /** Tall profile (REQ-N5.19, `--profile tall`): sides that conquer only up to `planets` own planets. */
   tall?: { sides: readonly ('a' | 'b')[]; planets: number };
+  /** Invariant check after every tick (REQ-N6.12, `--check`). */
+  check?: boolean;
 }
 
 export interface GameRecord {
@@ -34,6 +36,9 @@ export interface GameRecord {
   /** Share of the game after which the winner led for good (null without winner). */
   decisionPoint: number | null;
   rejected: number;
+  /** Invariant violations (with `check`), the first few as text. */
+  violations: number;
+  violationSamples: string[];
   /** Terrain figures (REQ-N3.11); A/B per controller. */
   spaceSendShare: [number, number];
   spaceShipShare: [number, number];
@@ -59,6 +64,10 @@ export interface SeriesSummary {
   leadChangesMean: number;
   decisionPointMedian: number;
   rejected: number;
+  violations: number;
+  violationSamples: string[];
+  /** Games that threw an exception (bot runner only; the game counts nowhere else). */
+  errors: string[];
   spaceSendShare: [number, number];
   spaceShipShare: [number, number];
   frontShare: [number, number];
@@ -79,7 +88,7 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
   const noUpgrade = (setup.noUpgrade ?? []).map((side) => (side === 'a' ? seatA : seatB));
   const typesOnly = Object.fromEntries((setup.typesOnly?.sides ?? []).map((side) => [side === 'a' ? seatA : seatB, setup.typesOnly!.types]));
   const maxPlanets = Object.fromEntries((setup.tall?.sides ?? []).map((side) => [side === 'a' ? seatA : seatB, setup.tall!.planets]));
-  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade, typesOnly, maxPlanets }, config);
+  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade, typesOnly, maxPlanets, check: setup.check }, config);
   const winner = r.winner === null ? null : r.winner === seatA ? 'a' : 'b';
   const lead = r.winner ? smoothedLead(r.match.history, r.winner, r.winner === 'player' ? 'enemy' : 'player', LEAD_WINDOW) : [];
   return {
@@ -92,6 +101,8 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
     leadChanges: leadChanges(smoothedLead(r.match.history, 'player', 'enemy', LEAD_WINDOW)),
     decisionPoint: r.winner ? decisionPoint(lead) : null,
     rejected: r.match.rejectedAi,
+    violations: r.match.checker?.violations.length ?? 0,
+    violationSamples: r.match.checker?.violations.slice(0, 3).map((v) => `Seed ${seed}: ${v}`) ?? [],
     ...terrainFigures(r.match, seatA, seatB, r.seconds),
     upgrade: upgradeFigures(r.match.upgradeStats, r.match.state, seatA, seatB, r.seconds),
   };
@@ -119,7 +130,7 @@ function meanPair(games: readonly GameRecord[], pick: (g: GameRecord) => [number
   return [games.reduce((s, g) => s + pick(g)[0], 0) / n, games.reduce((s, g) => s + pick(g)[1], 0) / n];
 }
 
-export function summarize(setup: SeriesSetup, games: readonly GameRecord[]): SeriesSummary {
+export function summarize(setup: SeriesSetup, games: readonly GameRecord[], errors: readonly string[] = []): SeriesSummary {
   const n = games.length || 1;
   const minutes = games.map((g) => g.seconds / 60);
   const seatPlayerWins = games.filter((g) => g.winner !== null && (g.winner === 'a') === (g.seatA === 'player')).length;
@@ -138,6 +149,9 @@ export function summarize(setup: SeriesSetup, games: readonly GameRecord[]): Ser
     leadChangesMean: games.reduce((s, g) => s + g.leadChanges, 0) / n,
     decisionPointMedian: quantile(decided, 0.5),
     rejected: games.reduce((s, g) => s + g.rejected, 0),
+    violations: games.reduce((s, g) => s + g.violations, 0),
+    violationSamples: games.flatMap((g) => g.violationSamples).slice(0, 10),
+    errors: [...errors],
     spaceSendShare: meanPair(games, (g) => g.spaceSendShare),
     spaceShipShare: meanPair(games, (g) => g.spaceShipShare),
     frontShare: meanPair(games, (g) => g.frontShare),
@@ -148,7 +162,27 @@ export function summarize(setup: SeriesSetup, games: readonly GameRecord[]): Ser
   };
 }
 
+/** A game that threw: with `check` the series records it and goes on (REQ-N6.12); otherwise it throws. */
+export interface GameError {
+  error: string;
+}
+
+export function playGameChecked(setup: SeriesSetup, index: number, config: GameConfig): GameRecord | GameError {
+  try {
+    return playGame(setup, index, config);
+  } catch (e) {
+    if (!setup.check) throw e;
+    return { error: `Seed ${deriveSeed(setup.seed, index)}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}` };
+  }
+}
+
+/** Summary over records and errors in game order. */
+export function summarizeRecords(setup: SeriesSetup, records: readonly (GameRecord | GameError)[]): { summary: SeriesSummary; games: GameRecord[] } {
+  const games = records.filter((r): r is GameRecord => !('error' in r));
+  const errors = records.filter((r): r is GameError => 'error' in r).map((r) => r.error);
+  return { summary: summarize(setup, games, errors), games };
+}
+
 export function runSeries(setup: SeriesSetup, config: GameConfig): { summary: SeriesSummary; games: GameRecord[] } {
-  const games = Array.from({ length: setup.runs }, (_, i) => playGame(setup, i, config));
-  return { summary: summarize(setup, games), games };
+  return summarizeRecords(setup, Array.from({ length: setup.runs }, (_, i) => playGameChecked(setup, i, config)));
 }
