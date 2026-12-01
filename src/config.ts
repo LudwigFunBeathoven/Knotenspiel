@@ -76,6 +76,19 @@ export interface AiLevelSpec {
   capitalReserve: number;
   /** Value hostile upgraded planets and capitals higher (REQ-N4.12). */
   targetUpgrades: boolean;
+  /**
+   * Type choice (REQ-N5.13): 'random' by `typeMix`; 'rules' (hinterland shipyard, relay at junctions,
+   * fortress on front chokepoints); 'value' (valuation per type). Changes: never; fortress → shipyard
+   * after `ai.hinterlandChange` seconds in the hinterland; by value.
+   */
+  typeChoice: 'random' | 'rules' | 'value';
+  typeMix: { shipyard: number; fortress: number; relay: number };
+  typeChange: 'never' | 'hinterland' | 'value';
+  /** Capital (REQ-N5.14): level builds first ('priority') or among the other builds; relocation rule. */
+  capitalPriority: boolean;
+  relocate: 'never' | 'border' | 'value';
+  /** Avoid hostile tower ranges and count tower losses in attacks (REQ-N5.15). */
+  towerAware: boolean;
   /** Probability of picking the second-best target. */
   errorRate: number;
   /**
@@ -233,6 +246,21 @@ export interface GameConfig {
     /** Target value: × (1 + perLevel × level) for upgraded hostile planets, × capital for a hostile capital (REQ-N4.12). */
     targetLevelBonus: number;
     targetCapitalBonus: number;
+    /** Target value of a fortress on a chokepoint (REQ-N5.15). */
+    targetFortressChokeBonus: number;
+    /** Medium changes a fortress to a shipyard after this many seconds in the hinterland (REQ-N5.13). */
+    hinterlandChange: number;
+    /** Medium builds a relay on a hinterland planet with at least this many own routes and no own relay within two nodes. */
+    relayMinRoutes: number;
+    /** Hard's valuation (REQ-N5.13): weight of threat × chokepoint for fortresses, of saved flight time for relays. */
+    fortressWeight: number;
+    relayWeight: number;
+    /** Hard changes type when the new type is worth at least this factor of the current one. */
+    changeFactor: number;
+    /** Hard's capital valuation: ships per unit of cap gained (holding value, REQ-N5.14). */
+    capitalHoldWeight: number;
+    /** A path whose detour around hostile towers is at most this share longer is preferred (REQ-N5.15). */
+    towerDetour: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
     maxKeepOfCap: number;
     /**
@@ -310,6 +338,7 @@ export const defaultConfig: GameConfig = {
         terrain: 'none', redistribute: 'none', avoidSpace: false, forecastHorizon: 0,
         upgradeTrigger: 'full', upgradeWhere: 'all', upgradeConcurrent: 1, upgradeOrder: 'random',
         capitalEarliest: 60, capitalChoice: 'largest', capitalWait: false, upgradeReserve: 0, capitalReserve: 0, targetUpgrades: false,
+        typeChoice: 'random', typeMix: { shipyard: 0.6, fortress: 0.2, relay: 0.2 }, typeChange: 'never', capitalPriority: false, relocate: 'never', towerAware: false,
       },
       normal: {
         startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
@@ -317,6 +346,7 @@ export const defaultConfig: GameConfig = {
         terrain: 'front', redistribute: 'nearest', avoidSpace: true, forecastHorizon: 10,
         upgradeTrigger: 'full-or-surplus', upgradeWhere: 'hinterland', upgradeConcurrent: 2, upgradeOrder: 'largest',
         capitalEarliest: 20, capitalChoice: 'largest-hinterland', capitalWait: false, upgradeReserve: 0, capitalReserve: 0, targetUpgrades: true,
+        typeChoice: 'rules', typeMix: { shipyard: 0.6, fortress: 0.2, relay: 0.2 }, typeChange: 'hinterland', capitalPriority: true, relocate: 'border', towerAware: true,
       },
       hard: {
         startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 0.6, holdFactor: 0.25,
@@ -324,6 +354,7 @@ export const defaultConfig: GameConfig = {
         terrain: 'full', redistribute: 'need', avoidSpace: true, forecastHorizon: 20,
         upgradeTrigger: 'surplus', upgradeWhere: 'hinterland-and-safe-chokepoints', upgradeConcurrent: 0, upgradeOrder: 'gain',
         capitalEarliest: 0, capitalChoice: 'score', capitalWait: true, upgradeReserve: 0.1, capitalReserve: 0.2, targetUpgrades: true,
+        typeChoice: 'value', typeMix: { shipyard: 0.6, fortress: 0.2, relay: 0.2 }, typeChange: 'value', capitalPriority: false, relocate: 'value', towerAware: true,
       },
     },
     arrivalWindow: 1.5,
@@ -348,6 +379,15 @@ export const defaultConfig: GameConfig = {
     capitalTolerance: 0.8,
     targetLevelBonus: 0.25,
     targetCapitalBonus: 1.5,
+    targetFortressChokeBonus: 1.25,
+    hinterlandChange: 60,
+    relayMinRoutes: 3,
+    // Tuned in N5.3: more weight on fortresses or relays made Hard build them in large numbers and lose.
+    fortressWeight: 0.3,
+    relayWeight: 3,
+    changeFactor: 1.5,
+    capitalHoldWeight: 0.5,
+    towerDetour: 0.2,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,
     waveFullShare: 0.9,

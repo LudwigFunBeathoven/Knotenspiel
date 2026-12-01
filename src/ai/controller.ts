@@ -3,14 +3,15 @@ import { createRng, type Rng } from '../sim/rng';
 import { totalShips } from '../sim/state';
 import { capOf, rateOf } from '../sim/upgrade';
 import type { BuildableType, Command, Faction, GameState, Planet, SimEvent } from '../sim/types';
-import { committed, expectedGarrison, siegeNeed, strikePotential, threats, type Threat } from './estimate';
+import { committed, expectedGarrison, strikePotential, targetNeed, threats, type Threat } from './estimate';
+import { Builder } from './builder';
 import { defend } from './defend';
 import { forecast, forecastThreats, surplus, type PlanetForecast } from './forecast';
 import { cutPlanets, hostileOnWay, spaceAllowed } from './network';
-import { planOf, travelSeconds } from './paths';
+import { planOf, towerLoss, travelSeconds } from './paths';
 import { plannedTransfers } from './redistribute';
 import { hostileBorder, situation, terrain, type Situation } from './situation';
-import { affordableBuilds, emptyUpgradeView, planUpgrades, type UpgradeOrder, upgradeKeep, upgradeTargetValue, type UpgradeView } from './upgrade-plan';
+import { affordableBuilds, emptyUpgradeView, type UpgradeOrder, upgradeKeep, upgradeTargetValue, type UpgradeView } from './upgrade-plan';
 
 /** Everything one decision works with; built once per decision. */
 interface Decision {
@@ -40,6 +41,8 @@ export interface AiIntent {
   transfers: { from: string; to: string; ships: number }[];
   /** Upgrade and capital candidates of the last decision (REQ-N4.13). */
   upgrade: UpgradeView;
+  /** Hostile fortresses on the ways of the last decision's attacks (avoided or counted, REQ-N5.20). */
+  towers: string[];
 }
 
 interface TargetOption {
@@ -56,9 +59,10 @@ interface TargetOption {
  * (applied via send()), and uses its own seeded generator for every random choice.
  */
 export class AiController {
-  intent: AiIntent = { targetId: null, planned: 0, expected: 0, threatIds: [], frontIds: [], transfers: [], upgrade: emptyUpgradeView() };
+  intent: AiIntent = { targetId: null, planned: 0, expected: 0, threatIds: [], frontIds: [], transfers: [], upgrade: emptyUpgradeView(), towers: [] };
   private readonly spec: AiLevelSpec;
   private readonly rng: Rng;
+  private readonly builder: Builder;
   private nextDecision: number;
   private orderTicks: number[] = [];
   private weakenedAt = new Map<string, number>();
@@ -77,6 +81,7 @@ export class AiController {
   ) {
     this.spec = config.ai.levels[level];
     this.rng = createRng(seed);
+    this.builder = new Builder(faction, this.spec, config, this.rng, allowedTypes);
     this.nextDecision = Math.round(this.spec.startDelay * config.tickRate);
   }
 
@@ -143,37 +148,14 @@ export class AiController {
     return Math.max(0, give);
   }
 
-  /**
-   * Ships a planet can pay for a build: its stock minus reservations, with a forecast at most its
-   * surplus (REQ-N4.10). No threat keep: the forecast covers real attacks, and a build raises the cap.
-   */
-  private spare(d: Decision, p: Planet): number {
-    if (d.threatened.has(p.id) && this.spec.defense !== 'none') return 0;
-    const reserved = d.reserved.get(p.id) ?? 0;
-    const f = d.fc?.get(p.id);
-    return Math.max(0, f ? Math.min(p.ships - reserved, surplus(f, reserved)) : p.ships - reserved);
-  }
-
-  /** Foreign planets the forecast sees in own hands within the capital wait time (REQ-N4.11). */
-  private soonOwned(d: Decision): Planet[] {
-    if (!d.fc || !this.spec.capitalWait) return [];
-    const k = Math.min(this.config.ai.capitalWaitTime, this.spec.forecastHorizon) - 1;
-    return d.state.planets.filter((p) => p.owner !== this.faction && d.fc!.get(p.id)?.ownerBySecond[k] === this.faction);
-  }
-
-  /** Builds of one phase (REQ-N4.10, N4.11); paid ships count as reserved, each build is one order. */
+  /** Builds of one phase (REQ-N4.10, N5.13); each build is one order. */
   private upgrade(d: Decision, phase: 'early' | 'late', maxOrders: number, out: UpgradeOrder[]): number {
-    if (!this.upgrades || maxOrders <= 0) return 0;
-    const { state } = d;
-    const reserve = (id: string, ships: number) => d.reserved.set(id, (d.reserved.get(id) ?? 0) + ships);
-    const ctx = { state, config: this.config, spec: this.spec, faction: this.faction, rng: this.rng, own: d.own, front: d.sit.front,
-      hinterland: d.sit.hinterland, border: d.border, threatened: new Set(d.threatened.keys()), spare: (p: Planet) => this.spare(d, p), maxOrders, soon: this.soonOwned(d) };
-    const { orders, save } = planUpgrades(ctx, phase, this.intent.upgrade);
-    if (save) reserve(save.planet.id, save.ships);
+    if (!this.upgrades) return 0;
+    if (phase === 'early') this.builder.observe(d);
+    const orders = this.builder.run({ ...d, strikeOf: (p) => this.strikeOf(d, p) }, phase, maxOrders, this.intent.upgrade);
     for (const o of orders) {
-      reserve(o.planet.id, o.cost);
       out.push(o);
-      this.orderTicks.push(state.tick);
+      this.orderTicks.push(d.state.tick);
     }
     return orders.length;
   }
@@ -207,7 +189,7 @@ export class AiController {
     };
     // The last target stays in the intent while own ships are still on the way or fighting there.
     const keep = this.intent.targetId !== null && committed(state, this.faction, this.intent.targetId) > 0;
-    const base = { threatIds: threatList.map((t) => t.planet.id), frontIds: [...d.sit.front], transfers: [], upgrade: emptyUpgradeView() };
+    const base = { threatIds: threatList.map((t) => t.planet.id), frontIds: [...d.sit.front], transfers: [], upgrade: emptyUpgradeView(), towers: [] };
     this.intent = keep ? { ...this.intent, ...base } : { targetId: null, planned: 0, expected: 0, ...base };
     let newTarget = false;
 
@@ -278,13 +260,13 @@ export class AiController {
         if (plan) expected += hostileOnWay(state, this.faction, nearestSource.id, plan);
       }
       // A producing garrison grows during the siege; upgraded planets produce a lot (REQ-N4.12).
-      if (this.spec.estimate !== 'current' && planet.owner !== 'neutral') expected = siegeNeed(expected, rateOf(planet, this.config), this.config);
+      if (this.spec.estimate !== 'current') expected = targetNeed(planet, expected, this.config, this.spec.towerAware);
       // Threat-aware levels bring enough to hold the planet against a counter-strike.
       const hold = this.spec.holdFactor > 0 ? Math.ceil(this.strikeOf(d, planet) * this.spec.holdFactor) : 0;
       const baseNeed = Math.ceil(expected * (1 + this.spec.margin)) + 1 - committed(state, this.faction, planet.id);
       const need = baseNeed + hold;
       if (need <= 0) continue;
-      let value = this.spec.targetUpgrades ? upgradeTargetValue(planet, this.config) : rateOf(planet, this.config);
+      let value = this.spec.targetUpgrades ? upgradeTargetValue(planet, this.config, state) : rateOf(planet, this.config);
       if (planet.owner !== 'neutral') value *= 2;
       const since = this.weakenedAt.get(planet.id);
       if (this.spec.opportunism && since !== undefined && state.tick - since < this.ticks(this.config.ai.opportunityTime)) value *= 2;
@@ -328,10 +310,19 @@ export class AiController {
 
   private attackWith(d: Decision, option: TargetOption, need: number): Command[] {
     const { state, reserved } = d;
+    // Tower-aware levels prefer sources whose way avoids hostile tower ranges unless the detour is
+    // more than `towerDetour` longer; the expected tower losses are sent on top (REQ-N5.15).
+    const detour = 1 + this.config.ai.towerDetour;
     const sources = this.sourcesOf(d)
       .map((p) => ({ p, give: this.available(d, p), plan: planOf(state, this.config, this.faction, p, option.planet) }))
       .filter((s) => s.give > 0 && s.plan && (!this.spec.avoidSpace || spaceAllowed(s.plan, this.config)))
-      .map((s) => ({ p: s.p, give: s.give, time: s.plan!.seconds }))
+      .map((s) => {
+        const loss = this.spec.towerAware ? towerLoss(state, this.config, this.faction, s.p, s.plan!, option.planet.id) : { ships: 0, towers: [] };
+        for (const t of loss.towers) if (!this.intent.towers.includes(t)) this.intent.towers.push(t);
+        const extra = Math.ceil(loss.ships);
+        return { p: s.p, give: Math.max(0, s.give - extra), extra, time: s.plan!.seconds * (extra > 0 ? detour : 1) };
+      })
+      .filter((s) => s.give > 0)
       .sort((a, b) => a.time - b.time);
     const { minWaveShare, waveFullShare } = this.config.ai;
     const full = (p: Planet) => p.ships >= capOf(p, this.config) * waveFullShare;
@@ -358,9 +349,10 @@ export class AiController {
     const commands: Command[] = [];
     let missing = Math.max(need, this.config.ai.minSend);
     for (const s of chosen) {
-      const ships = Math.min(s.give, missing);
-      if (ships < this.config.ai.minSend) continue;
-      missing -= ships;
+      const arriving = Math.min(s.give, missing);
+      const ships = arriving + s.extra;
+      if (arriving < this.config.ai.minSend) continue;
+      missing -= arriving;
       reserved.set(s.p.id, (reserved.get(s.p.id) ?? 0) + ships);
       const cmd = this.command(s.p, option.planet.id, ships);
       if (cmd) commands.push(cmd);

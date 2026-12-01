@@ -23,6 +23,9 @@ function ctx(state: GameState, level: AiLevel, sets: { front?: string[]; threate
     hinterland: new Set(own.filter((p) => !front.has(p.id)).map((p) => p.id)),
     border: new Set(sets.border ?? []), threatened: new Set(sets.threatened ?? []), spare: (p) => p.ships, maxOrders,
     soon: (sets.soon ?? []).map((id) => planet(state, id)),
+    strike: () => 0,
+    allowed: null,
+    hinterlandSince: new Map(),
   };
 }
 
@@ -34,13 +37,15 @@ const at = (state: GameState, s: number) => {
 const orders = (c: UpgradeContext, phase: 'early' | 'late' = 'early') =>
   planUpgrades(c, phase, emptyUpgradeView()).orders.map((o) => [o.planet.id, o.kind, o.target ?? '', o.cost]);
 
-describe('AI builds, transition rule until N5.3 (REQ-N4.10, part 5)', () => {
-  it('Easy builds only on a full planet: a planet without type becomes a shipyard; one build at a time', () => {
+describe('AI builds (REQ-N4.10, N5.13)', () => {
+  it('Easy builds only on a full planet, a random type; one build at a time', () => {
     const state = at(newGame(), 10);
     Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 40 }); // 67 % of the cap
     expect(orders(ctx(state, 'easy'))).toEqual([]);
     planet(state, 'neutral-b').ships = 58; // 97 %, and 40 % stays after paying 32
-    expect(orders(ctx(state, 'easy'))).toEqual([['neutral-b', 'type', 'shipyard', 32]]);
+    const [order] = orders(ctx(state, 'easy'));
+    expect(order.slice(0, 2)).toEqual(['neutral-b', 'type']);
+    expect(['shipyard', 'fortress', 'relay']).toContain(order[2]);
     planet(state, 'neutral-b').build = { kind: 'type', target: 'shipyard', ticksLeft: 10, totalTicks: 60, cost: 32 };
     Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 20 });
     expect(orders(ctx(state, 'easy'))).toEqual([]);
@@ -87,7 +92,7 @@ describe('AI builds, transition rule until N5.3 (REQ-N4.10, part 5)', () => {
   });
 });
 
-describe('AI capital, transition rule (REQ-N5.07)', () => {
+describe('AI capital (REQ-N5.07, N5.14)', () => {
   it('builds up the capital first, from 60 s on Easy, 20 s on Medium, 0 s on Hard', () => {
     const state = newGame();
     planet(state, 'home').ships = 40;

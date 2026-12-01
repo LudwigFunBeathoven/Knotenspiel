@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.5` · letztes Inkrement: **N5.2** · T2 grün (210 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.5` · letztes Inkrement: **N5.3** · T2 grün (220 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
 
@@ -10,7 +10,7 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | --- | --- | --- |
 | N5.1 | fertig | Typen, Stufen, Kosten, Festung (Kampfkraft, Turm), Relais, Hauptplanet, Eroberung, vorgegebene Typen, Kennzahlen; KI-Übergangsregel; Bot-Runner-Optionen |
 | N5.2 | fertig | Bedienung und Anzeige |
-| N5.3 | offen | KI mit Typen, Debug |
+| N5.3 | fertig | KI mit Typen, Debug |
 | N5.4 | offen | Leiter (T3), Messläufe, Spieltestbogen |
 | N5.5 | offen | Tall-Profil, Hinweis auf der Übungskarte |
 
@@ -30,7 +30,11 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | N5.10 Kennzahlen | umgesetzt (Bot-Bericht „Typkennzahlen“, „Hauptplanet und vorgegebene Typen“) | `upgrade-stats.test.ts` |
 | N5.11 Bedienung | umgesetzt (Baumenü, Untermenü Typwechsel, „Hauptplanet hierher“, Wirkungssatz) | `upgrade-buttons.test.ts`, `effect-text.test.ts` |
 | N5.12 Anzeige | umgesetzt (Typplakette, Stufenpunkte, Turmradius, Turmstrahl, hellere Relaisrouten) | Browser-Prüfung |
-| N5.13 – N5.21 | offen | – |
+| N5.13 KI: Typwahl, Ausbau, Wechsel | umgesetzt (`src/ai/type-choice.ts`) | `type-choice.test.ts`; Typmix in der Leiter |
+| N5.14 KI: Hauptplanet | umgesetzt (`src/ai/capital-plan.ts`) | `type-choice.test.ts`, `upgrade-plan.test.ts` |
+| N5.15 KI: Angriff und Verteidigung | umgesetzt (`targetNeed`, `towerLoss`, Zielwert, Reserve, Zeitleiste mit Turm) | `type-choice.test.ts` |
+| N5.20 Debug | umgesetzt (Bauplan mit Typbewertung, Hauptplanet, Türme auf Angriffswegen) | Browser-Prüfung |
+| N5.16 – N5.19, N5.21 | offen | – |
 
 ## Umsetzungsdetails N5.1
 
@@ -53,6 +57,17 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 - Typzeichen als goldene Plakette oben links am Planetenrand (Zahnrad, Schild, Antenne, Krone), für alle Fraktionen und für vorgegebene neutrale Typen; Stufen als Punkte über dem Planeten.
 - Turmradius jeder Festung als gestrichelter Kreis in der Besitzerfarbe (neutral grau); Treffer als kurzer Strahl (200 ms) aus dem Ereignis `tower-hit`.
 - Vom Relais beschleunigte eigene Routen: doppelt so dick und fast deckend in der Besitzerfarbe.
+
+## Umsetzungsdetails N5.3
+
+- Typwahl (`src/ai/type-choice.ts`): Leicht zieht 60/20/20 % (Werft/Festung/Relais). Mittel: Werft im Hinterland, Relais auf einem Hinterlandplaneten mit mindestens drei eigenen Routen ohne eigenes Relais im Umkreis von zwei Knoten, Festung auf Engpässen **an der Gegnergrenze** (Abweichung: die weite Front E16 schließt Planeten an Neutralen ein; Festungen dort kosteten Mittel gegen „nur Werften“ 38–47 % statt 53–55 %). Schwer bewertet je Typ in Schiffen über die Restspielzeit: Produktionsgewinn; Festung zusätzlich Angriffsdrohung × Engpass × (Kampfkraft − 1 + Turmrate) je Minute × 0,3; Relais zusätzlich eingesparte Flugzeit × Produktion der Planeten in Reichweite je Minute × 3.
+- Typwechsel: Mittel macht eine Festung nach 60 s im Hinterland zur Werft; Schwer wechselt, wenn ein anderer Typ mindestens 50 % mehr wert ist.
+- Hauptplanet (`src/ai/capital-plan.ts`): Stufen ab 60/20/0 s; Mittel mit Vorrang vor anderen Bauten und Ansparen, sobald der Hauptplanet im Hinterland liegt (Ansparen auf dem Startplaneten während der Ausbreitung kostete Mittel gegen Schwer 20–30 Prozentpunkte). Verlegung: Mittel bei Hauptplanet an der Gegnergrenze auf den größten Hinterlandplaneten der Größe 3; Schwer nach Bewertung. Neuwahl wie die Hauptstadtwahl aus Teil 4.
+- Leicht baut nur volle Planeten, aber ohne die Reservebedingung aus Teil 4 (mit dem Aufschlag je Planet baute Leicht sonst fast nichts).
+- Angriffe: Belagerungsbedarf mit Kampfkraft, Turm (Anflug und Gefecht) und Produktion (`targetNeed`); Quellen, deren Weg durch einen feindlichen Turmradius führt, gelten als 20 % länger, und die erwarteten Turmverluste werden zusätzlich gesendet (`towerLoss`). Zielwert: Festung auf einem Engpass × 1,25. Schwer hält Reserve nur auf Festungen und dem Hauptplaneten an der Gegnergrenze.
+- Zeitleiste: Der Turm einer belagerten Festung trifft die Belagerer (Flotten im Anflug bleiben außen vor).
+- Bauanbindung aus dem Controller ausgelagert (`src/ai/builder.ts`).
+- Probeläufe (40–100 Partien): Schwer – Mittel 62 % / 58 % (Mittel/Groß); Mittel – Mittel nur Werften 55 % / 54 %; Typmix Mittel etwa 80/8/12 %, Schwer auf Mittel 86/6/8 %, auf Groß 67/20/12 %. Hauptplanet gegen Passiv im Median: Leicht 1/2/2, Mittel 3/3/2, Schwer 1/1/1.
 
 ## Hinweise
 

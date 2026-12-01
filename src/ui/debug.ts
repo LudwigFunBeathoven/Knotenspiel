@@ -4,6 +4,8 @@ import { findPlanet } from '../sim/state';
 import { injectStyle } from './style';
 
 const LEVEL: Record<string, string> = { easy: 'Leicht', normal: 'Mittel', hard: 'Schwer' };
+const KIND: Record<string, string> = { type: 'Typ', level: 'Stufe', change: 'Wechsel zu', 'capital-level': 'Hauptplanet-Stufe', relocate: 'Hauptplanet hierher' };
+const TYPE: Record<string, string> = { shipyard: 'Werft', fortress: 'Festung', relay: 'Relais' };
 
 /** Text panel of the debug view: ticks per second, seed and each AI's current intent. */
 export class DebugPanel {
@@ -34,7 +36,7 @@ export class DebugPanel {
       `Seed ${seed ?? '–'}`,
       `Tick ${match.state.tick}`,
       'Gelber Ring: Engpasswert · Dreieck: Front · Pfeil: Umverteilung',
-      'Ausbau/Hauptstadt: Planet (Kosten/Wert)',
+      'Ausbau/Hauptplanet: Planet: Bau (Kosten/Wert je Schiff) [Wert je Typ, Schwer]',
     ];
     for (const ai of match.controllers) lines.push('', ...this.describe(match, ai));
     this.el.textContent = lines.join('\n');
@@ -42,13 +44,14 @@ export class DebugPanel {
 
   private describe(match: Match, ai: AiController): string[] {
     const name = (id: string | null) => (id ? findPlanet(match.state, id)?.name ?? id : '–');
-    const { targetId, planned, expected, threatIds, frontIds, transfers, upgrade } = ai.intent;
-    const list = (items: { id: string; cost: number; score: number }[]) =>
-      items.length ? items.map((c) => `${name(c.id)} (${c.cost}/${c.score})`).join(', ') : '–';
-    const kind = (k: string) => (k === 'capital' ? 'Hauptstadt' : 'Stufe');
+    const { targetId, planned, expected, threatIds, frontIds, transfers, upgrade, towers } = ai.intent;
+    const what = (c: { kind: string; target?: string }) => `${KIND[c.kind] ?? c.kind}${c.target ? ` ${TYPE[c.target]}` : ''}`;
+    const values = (v?: Partial<Record<string, number>>) => (v ? ` [${Object.entries(v).map(([t, x]) => `${TYPE[t]} ${x}`).join(' · ')}]` : '');
+    const list = (items: { id: string; kind: string; target?: string; cost: number; score: number; values?: Partial<Record<string, number>> }[]) =>
+      items.length ? items.map((c) => `${name(c.id)}: ${what(c)} (${c.cost}/${c.score})${values(c.values)}`).join(', ') : '–';
     const next = upgrade.ordered.length
-      ? upgrade.ordered.map((o) => `${kind(o.kind)} ${name(o.id)}`).join(', ')
-      : upgrade.waiting ? `spart für Hauptstadt ${name(upgrade.waiting)}` : upgrade.levels[0] ? `Stufe ${name(upgrade.levels[0].id)} (wartet)` : '–';
+      ? upgrade.ordered.map((o) => `${what(o)} ${name(o.id)}`).join(', ')
+      : upgrade.waiting ? `spart für Hauptplanet ${name(upgrade.waiting)}` : upgrade.levels[0] ? `${what(upgrade.levels[0])} ${name(upgrade.levels[0].id)} (wartet)` : '–';
     return [
       `KI ${ai.faction} (${LEVEL[ai.level]})`,
       `  Ziel      ${name(targetId)}`,
@@ -58,8 +61,9 @@ export class DebugPanel {
       `  Front     ${frontIds.length} Planeten`,
       `  Umverteilt ${transfers.length ? transfers.map((t) => `${name(t.from)}→${name(t.to)} ${t.ships}`).join(', ') : '–'}`,
       `  Ausbau    ${ai.upgrades ? list(upgrade.levels) : 'aus'}`,
-      `  Hauptst.  ${ai.upgrades ? list(upgrade.capital) : 'aus'}`,
+      `  Hauptpl.  ${ai.upgrades ? list(upgrade.capital) : 'aus'}`,
       `  Nächster  ${ai.upgrades ? next : '–'}`,
+      `  Türme     ${towers.length ? towers.map(name).join(', ') : '–'} (auf Angriffswegen: gemieden oder eingerechnet)`,
     ];
   }
 }

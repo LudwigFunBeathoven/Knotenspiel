@@ -2,6 +2,7 @@ import type { GameConfig } from '../config';
 import { siegeTick, type SiegeLike } from '../sim/battle';
 import { progressPerTick } from '../sim/fleet';
 import { producesFor, productionTick } from '../sim/production';
+import { towerOf } from '../sim/tower';
 import { buildTick, capOf, rateOf } from '../sim/upgrade';
 import { legSpeed } from '../sim/routes';
 import { findBattle, findPlanet } from '../sim/state';
@@ -91,6 +92,7 @@ function quietPlanet(config: GameConfig, planet: Planet, ticks: number): PlanetF
 function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, arrivals: Arrival[], ticks: number): PlanetForecast {
   const running = findBattle(state, planet.id);
   if (!running && arrivals.length === 0 && !planet.build) return quietPlanet(config, planet, ticks);
+  // (A quiet fortress has nobody to shoot at.)
   // Local copy including upgrades and a running build (REQ-N4.12).
   const local = {
     owner: planet.owner,
@@ -100,6 +102,7 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
     type: planet.type,
     level: planet.level,
     build: planet.build ? { ...planet.build } : null,
+    towerProgress: planet.towerProgress,
   };
   let siege: SiegeLike | null = running
     ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round, carry: running.carry ?? 0 }
@@ -123,6 +126,18 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
         if (side) side.ships += a.ships;
         else siege.attackers.push({ owner: a.owner, ships: a.ships });
       }
+    }
+    // The fortress's own tower shoots the besiegers (REQ-N5.15); fleets still on their way are left out.
+    const tower = towerOf(local, config);
+    if (tower && tower.rate > 0) {
+      local.towerProgress += tower.rate / config.tickRate;
+      while (local.towerProgress >= 1 - EPSILON && siege && siege.attackers.length > 0) {
+        local.towerProgress = Math.max(0, local.towerProgress - 1);
+        const side = siege.attackers.reduce((a, b) => (b.ships < a.ships ? b : a));
+        side.ships -= 1;
+        if (side.ships <= 0) siege.attackers = siege.attackers.filter((a) => a !== side);
+      }
+      local.towerProgress = Math.min(local.towerProgress, 1);
     }
     if (siege) {
       const r = siegeTick(local, siege, config);
