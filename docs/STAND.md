@@ -2,7 +2,7 @@
 
 Branch `proto-0.4` · letztes Inkrement: **N4.5** · T3 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
-Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
+Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Ergebnis: `docs/ergebnis-n4.md`. Spieltest: `docs/spieltest-n4.md` (offen). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
 
 ## Inkremente Teil 4
 
