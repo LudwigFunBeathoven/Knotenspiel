@@ -4,6 +4,7 @@ import { createRng, deriveSeed, shuffled, type Rng } from '../sim/rng';
 import { buildRoutes } from '../sim/routes';
 import type { MapDef, Owner, PlanetDef, World } from '../sim/types';
 import { STAR_NAMES } from './names';
+import { buildClusterRoutes, placeClusterSector } from './clusters';
 import { PlacementError, placeSector, type SectorPlanet } from './place';
 import { checkRules } from './rules';
 import { rotations } from './symmetry';
@@ -65,11 +66,15 @@ function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const rng = createRng(seed);
   const world = worldFor(size, config);
   const spec = config.mapGen.sizes[size];
-  const sector = placeSector(rng, spec, world, FACTIONS, config);
+  const sector = spec.clusters
+    ? placeClusterSector(rng, spec, spec.clusters, world, FACTIONS, config)
+    : placeSector(rng, spec, world, FACTIONS, config);
   const rotated = rotateSector(sector, world, FACTIONS);
   const planets = assignValues(rotated, sector, rng, config);
-  // Stage 4: route network.
-  const map: MapDef = { name: `${size}-${seed}`, world, planets, routes: buildRoutes(planets) };
+  // Stage 4: route network; cluster maps link clusters by few long routes.
+  const clusterOf = rotated.map((p) => (p.cluster === undefined ? '' : p.cluster < 0 ? 'centre' : `${p.cluster}/${p.image}`));
+  const routes = spec.clusters ? buildClusterRoutes(planets, clusterOf) : buildRoutes(planets);
+  const map: MapDef = { name: `${size}-${seed}`, world, planets, routes };
   validateMap(map, config);
   const violations = checkRules(map, spec, config);
   if (violations.length > 0) throw new MapError(violations.join('; '));
