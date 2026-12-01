@@ -255,7 +255,8 @@ export const defaultConfig: GameConfig = {
     buildTime: 3,
     capitalTimeFactor: 2,
     levelLoss: 1,
-    capitalCost: 15,
+    // 15 proposed; 10 lifts Mittel with vs without upgrades on Mittel/Groß from 55–59 % to 69 % (N4.4).
+    capitalCost: 10,
     capitalLoss: 'final',
     rebuildCostFactor: 2,
   },

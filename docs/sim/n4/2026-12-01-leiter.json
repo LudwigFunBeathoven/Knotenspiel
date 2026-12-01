@@ -1,0 +1,2566 @@
+{
+  "date": "2026-12-01",
+  "seed": 1,
+  "runs": 100,
+  "seconds": 256,
+  "pairs": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 0.98,
+      "winRateB": 0.01,
+      "draws": 1,
+      "winRateSeatPlayer": 0.48,
+      "medianMinutes": 2.1587500000000004,
+      "p90Minutes": 2.972833333333334,
+      "overLimitShare": 0.01,
+      "capturesPerMinute": 5.301564213714378,
+      "leadChangesMean": 1.98,
+      "decisionPointMedian": 0.42857142857142855,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.08594482421943336,
+        0.5475283133781766
+      ],
+      "spaceShipShare": [
+        0.08022516657034352,
+        0.5185232919213135
+      ],
+      "frontShare": [
+        0.18458509845589643,
+        0.4046257478237583
+      ],
+      "wastedShare": [
+        0.05264390629876343,
+        0.01982276364194359
+      ],
+      "routeBattlesPerMinute": 0.1357861868049949,
+      "chokeCapturesPerMinute": 1.4298003138688558,
+      "upgrade": {
+        "spentShare": [
+          0.18648089915479332,
+          0.179900803346735
+        ],
+        "startedPerMinute": [
+          2.351525305026412,
+          1.0030970756564435
+        ],
+        "completedPerMinute": [
+          2.2695094645760947,
+          0.8886363557134183
+        ],
+        "abortedPerMinute": [
+          0.012770671283466086,
+          0.12331027746514892
+        ],
+        "meanLevel": [
+          0.19571485045547932,
+          0.19330424838401908
+        ],
+        "levelsBuiltMedian": [
+          4,
+          1
+        ],
+        "capitalShare": [
+          0.97,
+          0.86
+        ],
+        "capitalMedianAt": [
+          29.45,
+          68.15
+        ],
+        "capitalOnStartShare": [
+          0.979381443298969,
+          0.9418604651162791
+        ],
+        "capitalMeanSize": [
+          2,
+          2.0348837209302326
+        ],
+        "capitalAtBorderShare": [
+          0.010309278350515464,
+          0.2558139534883721
+        ],
+        "capitalLostShare": [
+          0.010309278350515464,
+          0.9651162790697675
+        ],
+        "levelsLostPerMinute": 0.48329270034939253,
+        "levelsTakenPerMinute": 0.03261231884911617,
+        "firstCapitalWinRate": 0.8877551020408163
+      }
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 0.96,
+      "winRateB": 0.04,
+      "draws": 0,
+      "winRateSeatPlayer": 0.46,
+      "medianMinutes": 2.31,
+      "p90Minutes": 3.2597500000000004,
+      "overLimitShare": 0,
+      "capturesPerMinute": 5.321108108292954,
+      "leadChangesMean": 2.38,
+      "decisionPointMedian": 0.4120227038183695,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.08096873693218233,
+        0.4685195328836428
+      ],
+      "spaceShipShare": [
+        0.08332430908007199,
+        0.45110034682350986
+      ],
+      "frontShare": [
+        0.18830535793777858,
+        0.4245097227219774
+      ],
+      "wastedShare": [
+        0.061762531705974164,
+        0.016479324629315405
+      ],
+      "routeBattlesPerMinute": 0.23922333094796205,
+      "chokeCapturesPerMinute": 1.4345421582238493,
+      "upgrade": {
+        "spentShare": [
+          0.15073204814994645,
+          0.16873487299548995
+        ],
+        "startedPerMinute": [
+          1.8295356264112284,
+          1.1244454050163855
+        ],
+        "completedPerMinute": [
+          1.7071068632020996,
+          1.0383819965799461
+        ],
+        "abortedPerMinute": [
+          0,
+          0.08606340843643961
+        ],
+        "meanLevel": [
+          0.0967141800703871,
+          0.25313742408053214
+        ],
+        "levelsBuiltMedian": [
+          4,
+          1
+        ],
+        "capitalShare": [
+          0.88,
+          0.91
+        ],
+        "capitalMedianAt": [
+          75.1,
+          68.1
+        ],
+        "capitalOnStartShare": [
+          0.6590909090909091,
+          0.8901098901098901
+        ],
+        "capitalMeanSize": [
+          2.034090909090909,
+          2.065934065934066
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0.21978021978021978
+        ],
+        "capitalLostShare": [
+          0,
+          0.9560439560439561
+        ],
+        "levelsLostPerMinute": 0.5434821656541584,
+        "levelsTakenPerMinute": 0.06176950547440287,
+        "firstCapitalWinRate": 0.422680412371134
+      }
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "normal",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 0.74,
+      "winRateB": 0.26,
+      "draws": 0,
+      "winRateSeatPlayer": 0.46,
+      "medianMinutes": 2.03375,
+      "p90Minutes": 2.9172499999999997,
+      "overLimitShare": 0,
+      "capturesPerMinute": 5.692693938389186,
+      "leadChangesMean": 2.33,
+      "decisionPointMedian": 0.4738441804695778,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.1328421849978794,
+        0.20284614373675958
+      ],
+      "spaceShipShare": [
+        0.13451389474828834,
+        0.2143350711457835
+      ],
+      "frontShare": [
+        0.29438580988365187,
+        0.31467169446842846
+      ],
+      "wastedShare": [
+        0.012790119618432506,
+        0.017026429746579155
+      ],
+      "routeBattlesPerMinute": 0.1323819033948212,
+      "chokeCapturesPerMinute": 1.5385368227827811,
+      "upgrade": {
+        "spentShare": [
+          0.13390896986792564,
+          0.04408861514313222
+        ],
+        "startedPerMinute": [
+          1.5729060440360783,
+          0.5357093799671735
+        ],
+        "completedPerMinute": [
+          1.3799172059274343,
+          0.4979869623798645
+        ],
+        "abortedPerMinute": [
+          0.03145559531041559,
+          0
+        ],
+        "meanLevel": [
+          0.12566365470228408,
+          0.030521773829970837
+        ],
+        "levelsBuiltMedian": [
+          2,
+          0
+        ],
+        "capitalShare": [
+          0.89,
+          0.41
+        ],
+        "capitalMedianAt": [
+          25.05,
+          68
+        ],
+        "capitalOnStartShare": [
+          0.9550561797752809,
+          0.7804878048780488
+        ],
+        "capitalMeanSize": [
+          2,
+          1.9024390243902438
+        ],
+        "capitalAtBorderShare": [
+          0.011235955056179775,
+          0
+        ],
+        "capitalLostShare": [
+          0.24719101123595505,
+          0.4146341463414634
+        ],
+        "levelsLostPerMinute": 0.11348641735497067,
+        "levelsTakenPerMinute": 0.009787192559786415,
+        "firstCapitalWinRate": 0.7934782608695652
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 0.99,
+      "winRateB": 0,
+      "draws": 1,
+      "winRateSeatPlayer": 0.49,
+      "medianMinutes": 3.5949999999999998,
+      "p90Minutes": 4.918583333333334,
+      "overLimitShare": 0.01,
+      "capturesPerMinute": 6.885497713616205,
+      "leadChangesMean": 3.48,
+      "decisionPointMedian": 0.4329896907216495,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.1437502267945666,
+        0.5941801257092963
+      ],
+      "spaceShipShare": [
+        0.12915168954937503,
+        0.6028420565461056
+      ],
+      "frontShare": [
+        0.13789038539939802,
+        0.2739101271004757
+      ],
+      "wastedShare": [
+        0.09142923006449316,
+        0.13500094596134807
+      ],
+      "routeBattlesPerMinute": 0.15001957075359798,
+      "chokeCapturesPerMinute": 2.0202435931383174,
+      "upgrade": {
+        "spentShare": [
+          0.19894686262696537,
+          0.12210069253062258
+        ],
+        "startedPerMinute": [
+          2.976218412277553,
+          1.270828421882979
+        ],
+        "completedPerMinute": [
+          2.9377041633276026,
+          1.2585466640914942
+        ],
+        "abortedPerMinute": [
+          0.0065944271873532734,
+          0.01228175779148494
+        ],
+        "meanLevel": [
+          0.3230316957716788,
+          0.27846461166623226
+        ],
+        "levelsBuiltMedian": [
+          10,
+          4
+        ],
+        "capitalShare": [
+          1,
+          1
+        ],
+        "capitalMedianAt": [
+          80.5,
+          70
+        ],
+        "capitalOnStartShare": [
+          0.44,
+          0.83
+        ],
+        "capitalMeanSize": [
+          2.26,
+          2.05
+        ],
+        "capitalAtBorderShare": [
+          0.02,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0.99
+        ],
+        "levelsLostPerMinute": 0.8924370649158649,
+        "levelsTakenPerMinute": 0.11181150871692934,
+        "firstCapitalWinRate": 0.35
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 3.8154166666666667,
+      "p90Minutes": 4.602916666666666,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.800577884592595,
+      "leadChangesMean": 4.4,
+      "decisionPointMedian": 0.5823122187608168,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.11075880800916656,
+        0.5406952636878872
+      ],
+      "spaceShipShare": [
+        0.1054616588814929,
+        0.5464783606984529
+      ],
+      "frontShare": [
+        0.07787655237033822,
+        0.2752994275212442
+      ],
+      "wastedShare": [
+        0.09871397521409446,
+        0.13130905469814713
+      ],
+      "routeBattlesPerMinute": 0.4750100083466433,
+      "chokeCapturesPerMinute": 2.055827322146167,
+      "upgrade": {
+        "spentShare": [
+          0.16478095167188642,
+          0.11784138787923683
+        ],
+        "startedPerMinute": [
+          2.567712008603063,
+          1.2538898705819244
+        ],
+        "completedPerMinute": [
+          2.531264389523793,
+          1.2517163512919405
+        ],
+        "abortedPerMinute": [
+          0,
+          0.0021735192899836986
+        ],
+        "meanLevel": [
+          0.25165015177548156,
+          0.30953251677300453
+        ],
+        "levelsBuiltMedian": [
+          9,
+          4
+        ],
+        "capitalShare": [
+          1,
+          1
+        ],
+        "capitalMedianAt": [
+          71.1,
+          70.4
+        ],
+        "capitalOnStartShare": [
+          0.55,
+          0.83
+        ],
+        "capitalMeanSize": [
+          1.79,
+          2.05
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0.03
+        ],
+        "capitalLostShare": [
+          0,
+          1
+        ],
+        "levelsLostPerMinute": 0.8438802137291597,
+        "levelsTakenPerMinute": 0.14857290320273464,
+        "firstCapitalWinRate": 0.5
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "normal",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 0.71,
+      "winRateB": 0.29,
+      "draws": 0,
+      "winRateSeatPlayer": 0.61,
+      "medianMinutes": 4.0008333333333335,
+      "p90Minutes": 5.8320000000000025,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.490927161226306,
+      "leadChangesMean": 3.63,
+      "decisionPointMedian": 0.3786510454804328,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.17740914006169972,
+        0.24618095989325248
+      ],
+      "spaceShipShare": [
+        0.17392118930461067,
+        0.2531802630166102
+      ],
+      "frontShare": [
+        0.17635139720498313,
+        0.2110319504532017
+      ],
+      "wastedShare": [
+        0.0657925578913187,
+        0.04474616801968276
+      ],
+      "routeBattlesPerMinute": 0.16680542571463605,
+      "chokeCapturesPerMinute": 1.9964123619530705,
+      "upgrade": {
+        "spentShare": [
+          0.11874782075579442,
+          0.07522402105821419
+        ],
+        "startedPerMinute": [
+          1.9825343997472182,
+          1.3004719150945154
+        ],
+        "completedPerMinute": [
+          1.9193619136552116,
+          1.288817210567578
+        ],
+        "abortedPerMinute": [
+          0.01289923213770547,
+          0
+        ],
+        "meanLevel": [
+          0.32144044758752705,
+          0.2707871747187748
+        ],
+        "levelsBuiltMedian": [
+          7,
+          4
+        ],
+        "capitalShare": [
+          0.99,
+          0.98
+        ],
+        "capitalMedianAt": [
+          83.8,
+          75.55
+        ],
+        "capitalOnStartShare": [
+          0.48484848484848486,
+          0.5612244897959183
+        ],
+        "capitalMeanSize": [
+          2.2525252525252526,
+          1.7244897959183674
+        ],
+        "capitalAtBorderShare": [
+          0.010101010101010102,
+          0
+        ],
+        "capitalLostShare": [
+          0.2828282828282828,
+          0.7040816326530612
+        ],
+        "levelsLostPerMinute": 0.7943542404014012,
+        "levelsTakenPerMinute": 0.09056990883049114,
+        "firstCapitalWinRate": 0.5
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 4.727083333333333,
+      "p90Minutes": 6.288833333333333,
+      "overLimitShare": 0,
+      "capturesPerMinute": 10.260479656913185,
+      "leadChangesMean": 3.2,
+      "decisionPointMedian": 0.3622546607621234,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.1573849061510082,
+        0.6281691712023479
+      ],
+      "spaceShipShare": [
+        0.13282093188345098,
+        0.672382651394424
+      ],
+      "frontShare": [
+        0.15503256499206222,
+        0.25497317957482063
+      ],
+      "wastedShare": [
+        0.16780799077564673,
+        0.3150100751186149
+      ],
+      "routeBattlesPerMinute": 0.07048214812403733,
+      "chokeCapturesPerMinute": 2.1895329081621258,
+      "upgrade": {
+        "spentShare": [
+          0.1344929150482792,
+          0.08225771122971037
+        ],
+        "startedPerMinute": [
+          2.832026011941485,
+          1.131968047750512
+        ],
+        "completedPerMinute": [
+          2.798845018521902,
+          1.1216659164027185
+        ],
+        "abortedPerMinute": [
+          0,
+          0.010302131347793777
+        ],
+        "meanLevel": [
+          0.21900864838166567,
+          0.18670871268367084
+        ],
+        "levelsBuiltMedian": [
+          12,
+          4
+        ],
+        "capitalShare": [
+          1,
+          1
+        ],
+        "capitalMedianAt": [
+          79.35,
+          72
+        ],
+        "capitalOnStartShare": [
+          0.36,
+          0.72
+        ],
+        "capitalMeanSize": [
+          2.17,
+          2.06
+        ],
+        "capitalAtBorderShare": [
+          0.01,
+          0.02
+        ],
+        "capitalLostShare": [
+          0,
+          1
+        ],
+        "levelsLostPerMinute": 0.8497619276775354,
+        "levelsTakenPerMinute": 0.060572872130443815,
+        "firstCapitalWinRate": 0.33
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "easy",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 4.9475,
+      "p90Minutes": 5.641,
+      "overLimitShare": 0,
+      "capturesPerMinute": 9.97593279731151,
+      "leadChangesMean": 3.96,
+      "decisionPointMedian": 0.46537761165420743,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.12300568175279673,
+        0.560109336657893
+      ],
+      "spaceShipShare": [
+        0.09376271443733242,
+        0.5497114737016783
+      ],
+      "frontShare": [
+        0.06447837151286913,
+        0.2258264554698388
+      ],
+      "wastedShare": [
+        0.13289417466869877,
+        0.2951343176465485
+      ],
+      "routeBattlesPerMinute": 0.3676926287004243,
+      "chokeCapturesPerMinute": 2.2761893694353605,
+      "upgrade": {
+        "spentShare": [
+          0.17875163898448895,
+          0.07485960855892863
+        ],
+        "startedPerMinute": [
+          3.0585471984712806,
+          1.0243116473160165
+        ],
+        "completedPerMinute": [
+          2.9988565214594014,
+          1.0181049585254218
+        ],
+        "abortedPerMinute": [
+          0,
+          0.006206688790594784
+        ],
+        "meanLevel": [
+          0.20836825091680855,
+          0.22609721647328485
+        ],
+        "levelsBuiltMedian": [
+          14,
+          4
+        ],
+        "capitalShare": [
+          1,
+          1
+        ],
+        "capitalMedianAt": [
+          89.75,
+          70.3
+        ],
+        "capitalOnStartShare": [
+          0.14,
+          0.71
+        ],
+        "capitalMeanSize": [
+          1.61,
+          2.04
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0.02
+        ],
+        "capitalLostShare": [
+          0,
+          1
+        ],
+        "levelsLostPerMinute": 0.7151569742998801,
+        "levelsTakenPerMinute": 0.09897648012274432,
+        "firstCapitalWinRate": 0.35
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "normal",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 0.8,
+      "winRateB": 0.19,
+      "draws": 1,
+      "winRateSeatPlayer": 0.53,
+      "medianMinutes": 5.89875,
+      "p90Minutes": 9.296083333333335,
+      "overLimitShare": 0.01,
+      "capturesPerMinute": 8.639320762518555,
+      "leadChangesMean": 3.53,
+      "decisionPointMedian": 0.25418060200668896,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.14803430824114994,
+        0.33665739615180845
+      ],
+      "spaceShipShare": [
+        0.15458247347932874,
+        0.33073613937863866
+      ],
+      "frontShare": [
+        0.2306552836247831,
+        0.25369226703602377
+      ],
+      "wastedShare": [
+        0.18896252481280437,
+        0.11319040957411336
+      ],
+      "routeBattlesPerMinute": 0.08577817015096352,
+      "chokeCapturesPerMinute": 1.9088792712396523,
+      "upgrade": {
+        "spentShare": [
+          0.09113415016568284,
+          0.061218658820140756
+        ],
+        "startedPerMinute": [
+          1.9552704649652184,
+          1.1909114162609336
+        ],
+        "completedPerMinute": [
+          1.9006726221848114,
+          1.1739830807520584
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.2439941370738575,
+          0.2537499066671677
+        ],
+        "levelsBuiltMedian": [
+          10,
+          6
+        ],
+        "capitalShare": [
+          1,
+          0.96
+        ],
+        "capitalMedianAt": [
+          84.35,
+          91.1
+        ],
+        "capitalOnStartShare": [
+          0.4,
+          0.1875
+        ],
+        "capitalMeanSize": [
+          2.13,
+          1.6666666666666667
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.19,
+          0.7916666666666666
+        ],
+        "levelsLostPerMinute": 0.718844538955713,
+        "levelsTakenPerMinute": 0.11199257697844159,
+        "firstCapitalWinRate": 0.58
+      }
+    }
+  ],
+  "balance": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 200,
+      "winRateA": 0.51,
+      "winRateB": 0.49,
+      "draws": 0,
+      "winRateSeatPlayer": 0.52,
+      "medianMinutes": 2.73125,
+      "p90Minutes": 4.298499999999999,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.581818715546461,
+      "leadChangesMean": 2.915,
+      "decisionPointMedian": 0.4930066510172144,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.1307374561646822,
+        0.14160784359906475
+      ],
+      "spaceShipShare": [
+        0.13113158026975996,
+        0.14530374320475384
+      ],
+      "frontShare": [
+        0.35165578134090447,
+        0.3521681294251194
+      ],
+      "wastedShare": [
+        0.02828520860237146,
+        0.02943194687081536
+      ],
+      "routeBattlesPerMinute": 0.17028939188965,
+      "chokeCapturesPerMinute": 1.2994659455516642,
+      "upgrade": {
+        "spentShare": [
+          0.05835463501647108,
+          0.0545366949541149
+        ],
+        "startedPerMinute": [
+          0.7109178025437849,
+          0.6512908129275574
+        ],
+        "completedPerMinute": [
+          0.6638188246636284,
+          0.617680564410407
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.07133797694249461,
+          0.06306476648580694
+        ],
+        "levelsBuiltMedian": [
+          1,
+          1
+        ],
+        "capitalShare": [
+          0.64,
+          0.605
+        ],
+        "capitalMedianAt": [
+          70.45,
+          74.55
+        ],
+        "capitalOnStartShare": [
+          0.703125,
+          0.7603305785123967
+        ],
+        "capitalMeanSize": [
+          2,
+          1.975206611570248
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.2734375,
+          0.2892561983471074
+        ],
+        "levelsLostPerMinute": 0.07025169625421525,
+        "levelsTakenPerMinute": 0.002289607848644535,
+        "firstCapitalWinRate": 0.8659217877094972
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 200,
+      "winRateA": 0.505,
+      "winRateB": 0.495,
+      "draws": 0,
+      "winRateSeatPlayer": 0.445,
+      "medianMinutes": 4.670416666666666,
+      "p90Minutes": 6.458333333333333,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.165757650856391,
+      "leadChangesMean": 4.52,
+      "decisionPointMedian": 0.44691709353063935,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.18109912298961775,
+        0.17574221233284557
+      ],
+      "spaceShipShare": [
+        0.18708551028475257,
+        0.18225602324474185
+      ],
+      "frontShare": [
+        0.16571758221231367,
+        0.16081671068483114
+      ],
+      "wastedShare": [
+        0.05421997349887409,
+        0.05450049127570944
+      ],
+      "routeBattlesPerMinute": 0.317530003590613,
+      "chokeCapturesPerMinute": 2.1517313220753134,
+      "upgrade": {
+        "spentShare": [
+          0.08672650352624332,
+          0.08770514272461191
+        ],
+        "startedPerMinute": [
+          1.4858095122404578,
+          1.5112698351969516
+        ],
+        "completedPerMinute": [
+          1.4555966589641265,
+          1.4889846195303647
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.3212357570911431,
+          0.3192188543757724
+        ],
+        "levelsBuiltMedian": [
+          6,
+          6
+        ],
+        "capitalShare": [
+          0.99,
+          0.99
+        ],
+        "capitalMedianAt": [
+          74.55,
+          76.05
+        ],
+        "capitalOnStartShare": [
+          0.6262626262626263,
+          0.6161616161616161
+        ],
+        "capitalMeanSize": [
+          1.7525252525252526,
+          1.7323232323232323
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.4898989898989899,
+          0.5
+        ],
+        "levelsLostPerMinute": 0.8116094135746856,
+        "levelsTakenPerMinute": 0.06303650571434032,
+        "firstCapitalWinRate": 0.575
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 200,
+      "winRateA": 0.535,
+      "winRateB": 0.435,
+      "draws": 6,
+      "winRateSeatPlayer": 0.45,
+      "medianMinutes": 8.200833333333332,
+      "p90Minutes": 13.112333333333332,
+      "overLimitShare": 0.03,
+      "capturesPerMinute": 7.473011125787179,
+      "leadChangesMean": 4.94,
+      "decisionPointMedian": 0.2747665732959851,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.16798897824755044,
+        0.18031218844960453
+      ],
+      "spaceShipShare": [
+        0.15785626274844716,
+        0.17119166855041512
+      ],
+      "frontShare": [
+        0.14441147934010384,
+        0.15009195159466418
+      ],
+      "wastedShare": [
+        0.12616928599327376,
+        0.12426613766265832
+      ],
+      "routeBattlesPerMinute": 0.3578472031021312,
+      "chokeCapturesPerMinute": 2.0846170347723434,
+      "upgrade": {
+        "spentShare": [
+          0.09083683287265874,
+          0.08264255006691106
+        ],
+        "startedPerMinute": [
+          1.6453925583890188,
+          1.5150690206935908
+        ],
+        "completedPerMinute": [
+          1.6125626341785106,
+          1.4946195091786234
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.34591983817531585,
+          0.3490248338119191
+        ],
+        "levelsBuiltMedian": [
+          12,
+          9
+        ],
+        "capitalShare": [
+          0.995,
+          0.995
+        ],
+        "capitalMedianAt": [
+          98.75,
+          101
+        ],
+        "capitalOnStartShare": [
+          0.20603015075376885,
+          0.20603015075376885
+        ],
+        "capitalMeanSize": [
+          1.5577889447236182,
+          1.6532663316582914
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.44221105527638194,
+          0.5376884422110553
+        ],
+        "levelsLostPerMinute": 0.7334095566565066,
+        "levelsTakenPerMinute": 0.11856633125503759,
+        "firstCapitalWinRate": 0.6
+      }
+    }
+  ],
+  "upgrade": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": [
+          "b"
+        ]
+      },
+      "games": 200,
+      "winRateA": 0.6,
+      "winRateB": 0.4,
+      "draws": 0,
+      "winRateSeatPlayer": 0.54,
+      "medianMinutes": 2.54875,
+      "p90Minutes": 3.8779166666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.837327960717853,
+      "leadChangesMean": 2.455,
+      "decisionPointMedian": 0.4961298090705808,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.13806478382760243,
+        0.12779379040979813
+      ],
+      "spaceShipShare": [
+        0.13792930371483775,
+        0.1301173677894001
+      ],
+      "frontShare": [
+        0.32809635458429703,
+        0.35376226144860184
+      ],
+      "wastedShare": [
+        0.026414475316868136,
+        0.03137335007877538
+      ],
+      "routeBattlesPerMinute": 0.1774951004330232,
+      "chokeCapturesPerMinute": 1.353921508649332,
+      "upgrade": {
+        "spentShare": [
+          0.0597901819548689,
+          0
+        ],
+        "startedPerMinute": [
+          0.7412029604399925,
+          0
+        ],
+        "completedPerMinute": [
+          0.6867241098140516,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.0459422319499756,
+          0
+        ],
+        "levelsBuiltMedian": [
+          1,
+          0
+        ],
+        "capitalShare": [
+          0.625,
+          0
+        ],
+        "capitalMedianAt": [
+          71.1,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.704,
+          0
+        ],
+        "capitalMeanSize": [
+          1.992,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.12,
+          0
+        ],
+        "levelsLostPerMinute": 0.007366930659100485,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 0.88
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": [
+          "b"
+        ]
+      },
+      "games": 200,
+      "winRateA": 0.67,
+      "winRateB": 0.33,
+      "draws": 0,
+      "winRateSeatPlayer": 0.42,
+      "medianMinutes": 4.179583333333333,
+      "p90Minutes": 5.673666666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.618988057507089,
+      "leadChangesMean": 3.715,
+      "decisionPointMedian": 0.4789551357733176,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.19526996325993978,
+        0.19618051943548726
+      ],
+      "spaceShipShare": [
+        0.19578160120715463,
+        0.20791370379826046
+      ],
+      "frontShare": [
+        0.14147576322176303,
+        0.17393173831781758
+      ],
+      "wastedShare": [
+        0.05166811888022586,
+        0.060288835284936323
+      ],
+      "routeBattlesPerMinute": 0.26203983652017476,
+      "chokeCapturesPerMinute": 2.2016490159464586,
+      "upgrade": {
+        "spentShare": [
+          0.09885115557398665,
+          0
+        ],
+        "startedPerMinute": [
+          1.675399288134294,
+          0
+        ],
+        "completedPerMinute": [
+          1.6405261296973694,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.26838856732568456,
+          0.0005024259817757868
+        ],
+        "levelsBuiltMedian": [
+          6,
+          0
+        ],
+        "capitalShare": [
+          0.985,
+          0
+        ],
+        "capitalMedianAt": [
+          72.55,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.6243654822335025,
+          0
+        ],
+        "capitalMeanSize": [
+          1.7461928934010151,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.3197969543147208,
+          0
+        ],
+        "levelsLostPerMinute": 0.23313825475535707,
+        "levelsTakenPerMinute": 0.010781625198769225,
+        "firstCapitalWinRate": 0.6802030456852792
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "normal",
+        "runs": 200,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": [
+          "b"
+        ]
+      },
+      "games": 200,
+      "winRateA": 0.65,
+      "winRateB": 0.345,
+      "draws": 1,
+      "winRateSeatPlayer": 0.43,
+      "medianMinutes": 7.729583333333334,
+      "p90Minutes": 11.535,
+      "overLimitShare": 0.005,
+      "capturesPerMinute": 7.71720007924514,
+      "leadChangesMean": 4.47,
+      "decisionPointMedian": 0.3028169014084507,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.16875937168256705,
+        0.1667808810191336
+      ],
+      "spaceShipShare": [
+        0.1475345202013588,
+        0.16441669869995387
+      ],
+      "frontShare": [
+        0.1346518617237085,
+        0.15822291313166775
+      ],
+      "wastedShare": [
+        0.109436358339115,
+        0.12816847960935487
+      ],
+      "routeBattlesPerMinute": 0.3029969595534423,
+      "chokeCapturesPerMinute": 2.0661842788962037,
+      "upgrade": {
+        "spentShare": [
+          0.10562226753926256,
+          0
+        ],
+        "startedPerMinute": [
+          1.866177601386005,
+          0
+        ],
+        "completedPerMinute": [
+          1.8328807520269839,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.3190899400439386,
+          0.0017433232402200604
+        ],
+        "levelsBuiltMedian": [
+          14,
+          0
+        ],
+        "capitalShare": [
+          0.985,
+          0
+        ],
+        "capitalMedianAt": [
+          98.15,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.20812182741116753,
+          0
+        ],
+        "capitalMeanSize": [
+          1.5685279187817258,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0.3401015228426396,
+          0
+        ],
+        "levelsLostPerMinute": 0.2355263279675741,
+        "levelsTakenPerMinute": 0.040727196734790166,
+        "firstCapitalWinRate": 0.6598984771573604
+      }
+    }
+  ],
+  "hardUpgrade": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "hard",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": [
+          "b"
+        ]
+      },
+      "games": 100,
+      "winRateA": 0.59,
+      "winRateB": 0.41,
+      "draws": 0,
+      "winRateSeatPlayer": 0.49,
+      "medianMinutes": 2.041666666666667,
+      "p90Minutes": 2.628333333333334,
+      "overLimitShare": 0,
+      "capturesPerMinute": 5.8638413803305625,
+      "leadChangesMean": 1.22,
+      "decisionPointMedian": 0.3980720446473871,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.17626175129850186,
+        0.11781712689099953
+      ],
+      "spaceShipShare": [
+        0.18532778610961842,
+        0.1278108746240219
+      ],
+      "frontShare": [
+        0.3927550191198405,
+        0.339910915736451
+      ],
+      "wastedShare": [
+        0.01221322758206856,
+        0.030655651347563775
+      ],
+      "routeBattlesPerMinute": 0.16567165657617342,
+      "chokeCapturesPerMinute": 1.6379676251714244,
+      "upgrade": {
+        "spentShare": [
+          0.14116941968865723,
+          0
+        ],
+        "startedPerMinute": [
+          1.4478016444737636,
+          0
+        ],
+        "completedPerMinute": [
+          1.1829225149052318,
+          0
+        ],
+        "abortedPerMinute": [
+          0.13013308593556855,
+          0
+        ],
+        "meanLevel": [
+          0.0665197548839832,
+          0.0009271603046062934
+        ],
+        "levelsBuiltMedian": [
+          1,
+          0
+        ],
+        "capitalShare": [
+          0.85,
+          0
+        ],
+        "capitalMedianAt": [
+          11.75,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.9294117647058824,
+          0
+        ],
+        "capitalMeanSize": [
+          2,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0.047058823529411764,
+          0
+        ],
+        "capitalLostShare": [
+          0.36470588235294116,
+          0
+        ],
+        "levelsLostPerMinute": 0.1182582363072025,
+        "levelsTakenPerMinute": 0.015614086010753194,
+        "firstCapitalWinRate": 0.6352941176470588
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "hard",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": [
+          "b"
+        ]
+      },
+      "games": 100,
+      "winRateA": 0.69,
+      "winRateB": 0.31,
+      "draws": 0,
+      "winRateSeatPlayer": 0.59,
+      "medianMinutes": 3.8899999999999997,
+      "p90Minutes": 6.58625000000001,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.181416655998891,
+      "leadChangesMean": 2.88,
+      "decisionPointMedian": 0.46908212560386475,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.20176097992949538,
+        0.1887674071926766
+      ],
+      "spaceShipShare": [
+        0.2134589994221553,
+        0.2284471506003655
+      ],
+      "frontShare": [
+        0.21340334996453791,
+        0.2102263791041352
+      ],
+      "wastedShare": [
+        0.07288460015951094,
+        0.08565123807158814
+      ],
+      "routeBattlesPerMinute": 0.038145590887376145,
+      "chokeCapturesPerMinute": 1.850082787496148,
+      "upgrade": {
+        "spentShare": [
+          0.12590407153349306,
+          0
+        ],
+        "startedPerMinute": [
+          1.9330151388361279,
+          0
+        ],
+        "completedPerMinute": [
+          1.8626630135540767,
+          0
+        ],
+        "abortedPerMinute": [
+          0.010483589805726303,
+          0
+        ],
+        "meanLevel": [
+          0.3193657145964164,
+          0.0041718114630437154
+        ],
+        "levelsBuiltMedian": [
+          7,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          86.8,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.36,
+          0
+        ],
+        "capitalMeanSize": [
+          2.26,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0.04,
+          0
+        ],
+        "capitalLostShare": [
+          0.31,
+          0
+        ],
+        "levelsLostPerMinute": 0.2360583225967526,
+        "levelsTakenPerMinute": 0.05749779995769405,
+        "firstCapitalWinRate": 0.69
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "hard",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": [
+          "b"
+        ]
+      },
+      "games": 100,
+      "winRateA": 0.62,
+      "winRateB": 0.28,
+      "draws": 10,
+      "winRateSeatPlayer": 0.48,
+      "medianMinutes": 7.416666666666666,
+      "p90Minutes": 19.511000000000006,
+      "overLimitShare": 0.1,
+      "capturesPerMinute": 6.596474718896477,
+      "leadChangesMean": 3.78,
+      "decisionPointMedian": 0.31222234398577053,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.19749073732280628,
+        0.18991934177307307
+      ],
+      "spaceShipShare": [
+        0.22542192381802792,
+        0.24331183651349175
+      ],
+      "frontShare": [
+        0.23239336263907223,
+        0.24367644235379374
+      ],
+      "wastedShare": [
+        0.19595729952154486,
+        0.17735615794594023
+      ],
+      "routeBattlesPerMinute": 0.02701840221596709,
+      "chokeCapturesPerMinute": 1.5235029440822192,
+      "upgrade": {
+        "spentShare": [
+          0.0688323953045293,
+          0
+        ],
+        "startedPerMinute": [
+          1.4329337156817383,
+          0
+        ],
+        "completedPerMinute": [
+          1.4272834298176573,
+          0
+        ],
+        "abortedPerMinute": [
+          0.0017812082529315718,
+          0
+        ],
+        "meanLevel": [
+          0.2827890641055452,
+          0.004392312605316418
+        ],
+        "levelsBuiltMedian": [
+          8,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          87.35,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.38,
+          0
+        ],
+        "capitalMeanSize": [
+          2.19,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0.01,
+          0
+        ],
+        "capitalLostShare": [
+          0.28,
+          0
+        ],
+        "levelsLostPerMinute": 0.21233835450336153,
+        "levelsTakenPerMinute": 0.039365510587819744,
+        "firstCapitalWinRate": 0.62
+      }
+    }
+  ],
+  "passive": [
+    {
+      "setup": {
+        "size": "s",
+        "a": "easy",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.8425,
+      "p90Minutes": 2.134833333333334,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.40393481100831,
+      "leadChangesMean": 1,
+      "decisionPointMedian": 0.27275736511089044,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.224365773115773,
+        0
+      ],
+      "spaceShipShare": [
+        0.17979453942785578,
+        0
+      ],
+      "frontShare": [
+        0.09337263554686577,
+        0.5277827749449524
+      ],
+      "wastedShare": [
+        0.05867857881865407,
+        0.6797777216473294
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.118706945271174,
+      "upgrade": {
+        "spentShare": [
+          0.13103434143051926,
+          0
+        ],
+        "startedPerMinute": [
+          1.801390578927565,
+          0
+        ],
+        "completedPerMinute": [
+          1.728256233147916,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.13413332510445475,
+          0
+        ],
+        "levelsBuiltMedian": [
+          2,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          68.25,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.79,
+          0
+        ],
+        "capitalMeanSize": [
+          2.16,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0.02,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "normal",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.7758333333333334,
+      "p90Minutes": 2.028583333333333,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.5289703213441355,
+      "leadChangesMean": 1.07,
+      "decisionPointMedian": 0.2794701481142159,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.07218306829658906,
+        0
+      ],
+      "spaceShipShare": [
+        0.08360913765256163,
+        0
+      ],
+      "frontShare": [
+        0.08835106305809846,
+        0.43726080305638115
+      ],
+      "wastedShare": [
+        0.056535979498697105,
+        0.7162098408491437
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.1497835419471907,
+      "upgrade": {
+        "spentShare": [
+          0.13826292228584278,
+          0
+        ],
+        "startedPerMinute": [
+          1.708434475262181,
+          0
+        ],
+        "completedPerMinute": [
+          1.702440469268175,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.08031370461180957,
+          0
+        ],
+        "levelsBuiltMedian": [
+          2,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          64.65,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.64,
+          0
+        ],
+        "capitalMeanSize": [
+          2.04,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "s",
+        "a": "hard",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 1.6816666666666666,
+      "p90Minutes": 1.90975,
+      "overLimitShare": 0,
+      "capturesPerMinute": 4.776337646617518,
+      "leadChangesMean": 1.04,
+      "decisionPointMedian": 0.35716519020323084,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.07138798456346636,
+        0
+      ],
+      "spaceShipShare": [
+        0.10104523460518627,
+        0
+      ],
+      "frontShare": [
+        0.08475321661679015,
+        0.37274493143348336
+      ],
+      "wastedShare": [
+        0.037521467986749345,
+        0.6765678691280209
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.2115457412498372,
+      "upgrade": {
+        "spentShare": [
+          0.24614933164800362,
+          0
+        ],
+        "startedPerMinute": [
+          2.803559940833349,
+          0
+        ],
+        "completedPerMinute": [
+          2.6505083375843834,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.2109232199733194,
+          0
+        ],
+        "levelsBuiltMedian": [
+          3,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          20.6,
+          null
+        ],
+        "capitalOnStartShare": [
+          1,
+          0
+        ],
+        "capitalMeanSize": [
+          2,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "easy",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.74625,
+      "p90Minutes": 3.0762500000000004,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.139172985720889,
+      "leadChangesMean": 0.98,
+      "decisionPointMedian": 0.17229961178351222,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.4909063174358453,
+        0
+      ],
+      "spaceShipShare": [
+        0.4939190846218615,
+        0
+      ],
+      "frontShare": [
+        0.045583509646473515,
+        0.46778365729685056
+      ],
+      "wastedShare": [
+        0.23866449106939489,
+        0.7152146055076908
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.7858621743656695,
+      "upgrade": {
+        "spentShare": [
+          0.07508558036698196,
+          0
+        ],
+        "startedPerMinute": [
+          1.4438642700424293,
+          0
+        ],
+        "completedPerMinute": [
+          1.4345615270524672,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.11589522472985876,
+          0
+        ],
+        "levelsBuiltMedian": [
+          3,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          68.7,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.83,
+          0
+        ],
+        "capitalMeanSize": [
+          2.04,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "normal",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.5654166666666667,
+      "p90Minutes": 2.89025,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.404334184470881,
+      "leadChangesMean": 1.08,
+      "decisionPointMedian": 0.18444067571162542,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.212994814570315,
+        0
+      ],
+      "spaceShipShare": [
+        0.1946624335943015,
+        0
+      ],
+      "frontShare": [
+        0.04528033574548014,
+        0.40426475047350097
+      ],
+      "wastedShare": [
+        0.07005245067058455,
+        0.7609195369756482
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.8947705485873028,
+      "upgrade": {
+        "spentShare": [
+          0.15584401310925208,
+          0
+        ],
+        "startedPerMinute": [
+          2.6602704700465223,
+          0
+        ],
+        "completedPerMinute": [
+          2.6407115333943523,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.13147601065945902,
+          0
+        ],
+        "levelsBuiltMedian": [
+          6,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          75.2,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.46,
+          0
+        ],
+        "capitalMeanSize": [
+          1.7,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "m",
+        "a": "hard",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 2.4775,
+      "p90Minutes": 3.0639166666666675,
+      "overLimitShare": 0,
+      "capturesPerMinute": 6.368635903222088,
+      "leadChangesMean": 1.4,
+      "decisionPointMedian": 0.24697212899460091,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.23893927433471038,
+        0
+      ],
+      "spaceShipShare": [
+        0.22623357721738352,
+        0
+      ],
+      "frontShare": [
+        0.03932709255131517,
+        0.2792402709939341
+      ],
+      "wastedShare": [
+        0.0782702326601712,
+        0.787516133655661
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.9112870003447373,
+      "upgrade": {
+        "spentShare": [
+          0.2434798164319108,
+          0
+        ],
+        "startedPerMinute": [
+          3.3713100519015877,
+          0
+        ],
+        "completedPerMinute": [
+          3.1381912220819057,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.2821477059563788,
+          0
+        ],
+        "levelsBuiltMedian": [
+          7,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          24.7,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.96,
+          0
+        ],
+        "capitalMeanSize": [
+          2,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "easy",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 3.6770833333333335,
+      "p90Minutes": 4.152,
+      "overLimitShare": 0,
+      "capturesPerMinute": 8.467825323658488,
+      "leadChangesMean": 0.96,
+      "decisionPointMedian": 0.12067886602825448,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.4786729947417947,
+        0
+      ],
+      "spaceShipShare": [
+        0.4901966544062793,
+        0
+      ],
+      "frontShare": [
+        0.034034675422315204,
+        0.4972884170523207
+      ],
+      "wastedShare": [
+        0.42420949135534886,
+        0.7558578734138557
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 1.881281811020383,
+      "upgrade": {
+        "spentShare": [
+          0.043477445705550954,
+          0
+        ],
+        "startedPerMinute": [
+          1.0941781006011086,
+          0
+        ],
+        "completedPerMinute": [
+          1.0941781006011086,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.09373130610340198,
+          0
+        ],
+        "levelsBuiltMedian": [
+          3,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          71.25,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.73,
+          0
+        ],
+        "capitalMeanSize": [
+          2.01,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "normal",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 3.2133333333333334,
+      "p90Minutes": 3.6950833333333333,
+      "overLimitShare": 0,
+      "capturesPerMinute": 9.569665944718988,
+      "leadChangesMean": 0.93,
+      "decisionPointMedian": 0.12751075566817113,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.2688192923581472,
+        0
+      ],
+      "spaceShipShare": [
+        0.1820959959513958,
+        0
+      ],
+      "frontShare": [
+        0.03434217166198991,
+        0.43021035920404005
+      ],
+      "wastedShare": [
+        0.09834081074276253,
+        0.7924848783645371
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 2.127138092097024,
+      "upgrade": {
+        "spentShare": [
+          0.14298488295198694,
+          0
+        ],
+        "startedPerMinute": [
+          2.970638565355985,
+          0
+        ],
+        "completedPerMinute": [
+          2.88783067467881,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.09918123867505954,
+          0
+        ],
+        "levelsBuiltMedian": [
+          8,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          101.7,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.15,
+          0
+        ],
+        "capitalMeanSize": [
+          1.53,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    },
+    {
+      "setup": {
+        "size": "l",
+        "a": "hard",
+        "b": "passive",
+        "runs": 100,
+        "seed": 1,
+        "maxMinutes": 20,
+        "noUpgrade": []
+      },
+      "games": 100,
+      "winRateA": 1,
+      "winRateB": 0,
+      "draws": 0,
+      "winRateSeatPlayer": 0.5,
+      "medianMinutes": 3.2295833333333333,
+      "p90Minutes": 3.839166666666667,
+      "overLimitShare": 0,
+      "capturesPerMinute": 8.413602894605031,
+      "leadChangesMean": 1.52,
+      "decisionPointMedian": 0.19025624461670976,
+      "rejected": 0,
+      "spaceSendShare": [
+        0.2817137341248734,
+        0
+      ],
+      "spaceShipShare": [
+        0.21659777514688558,
+        0
+      ],
+      "frontShare": [
+        0.020055956771445706,
+        0.1911064557135636
+      ],
+      "wastedShare": [
+        0.11956258860580919,
+        0.8334076620157553
+      ],
+      "routeBattlesPerMinute": 0,
+      "chokeCapturesPerMinute": 2.201305793705818,
+      "upgrade": {
+        "spentShare": [
+          0.14510595817646418,
+          0
+        ],
+        "startedPerMinute": [
+          2.825281118978917,
+          0
+        ],
+        "completedPerMinute": [
+          2.6950603640469755,
+          0
+        ],
+        "abortedPerMinute": [
+          0,
+          0
+        ],
+        "meanLevel": [
+          0.20902164160024775,
+          0
+        ],
+        "levelsBuiltMedian": [
+          7,
+          0
+        ],
+        "capitalShare": [
+          1,
+          0
+        ],
+        "capitalMedianAt": [
+          27.3,
+          null
+        ],
+        "capitalOnStartShare": [
+          0.9,
+          0
+        ],
+        "capitalMeanSize": [
+          2.02,
+          0
+        ],
+        "capitalAtBorderShare": [
+          0,
+          0
+        ],
+        "capitalLostShare": [
+          0,
+          0
+        ],
+        "levelsLostPerMinute": 0,
+        "levelsTakenPerMinute": 0,
+        "firstCapitalWinRate": 1
+      }
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AiController } from '../src/ai/controller';
 import { siegeNeed } from '../src/ai/estimate';
 import { terrain } from '../src/ai/situation';
-import { emptyUpgradeView, planUpgrades, upgradeKeep, upgradeTargetValue, type UpgradeContext } from '../src/ai/upgrade-plan';
+import { affordableBuilds, emptyUpgradeView, planUpgrades, upgradeKeep, upgradeTargetValue, type UpgradeContext } from '../src/ai/upgrade-plan';
 import type { AiLevel } from '../src/config';
 import { createMatch, stepMatch } from '../src/game/match';
 import { generateMap } from '../src/gen/generate';
@@ -233,5 +233,17 @@ describe('siege need (REQ-N4.12)', () => {
       if (level > 0 || capital) expect(takes(garrison, level, capital, garrison + 1)).toBe(false);
     }
     expect(siegeNeed(20, 0, cfg)).toBe(20);
+  });
+});
+
+describe('build check after sends', () => {
+  it('drops a build when a send at the minimum share leaves too little', () => {
+    const state = newGame();
+    const home = planet(state, 'home');
+    home.ships = 71;
+    const send = { type: 'send' as const, owner: 'player' as const, sources: ['home'], target: 'neutral-a', share: 0.1 };
+    // The send takes floor(7.1) = 7 ships and leaves 64.
+    expect(affordableBuilds('player', [send], [{ planet: home, kind: 'level', cost: 64 }])).toEqual([{ type: 'upgrade', owner: 'player', planet: 'home', kind: 'level' }]);
+    expect(affordableBuilds('player', [send], [{ planet: home, kind: 'level', cost: 65 }])).toEqual([]);
   });
 });

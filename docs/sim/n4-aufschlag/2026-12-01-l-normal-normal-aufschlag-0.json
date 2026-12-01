@@ -1,0 +1,95 @@
+{
+  "settings": "Raumfaktor 0,2 · Produktion unter Belagerung: ja · Aufschlag 0 % · Stufenverlust 1 · Hauptstadt final · Bauzeit 3 s",
+  "setup": {
+    "size": "l",
+    "a": "normal",
+    "b": "normal",
+    "runs": 200,
+    "seed": 1,
+    "maxMinutes": 20,
+    "noUpgrade": []
+  },
+  "games": 200,
+  "winRateA": 0.455,
+  "winRateB": 0.465,
+  "draws": 16,
+  "winRateSeatPlayer": 0.405,
+  "medianMinutes": 9.731666666666666,
+  "p90Minutes": 19.006416666666667,
+  "overLimitShare": 0.08,
+  "capturesPerMinute": 6.413223920339708,
+  "leadChangesMean": 5.755,
+  "decisionPointMedian": 0.29546620910015886,
+  "rejected": 0,
+  "spaceSendShare": [
+    0.1842792001697912,
+    0.18248981519023943
+  ],
+  "spaceShipShare": [
+    0.17844770953073055,
+    0.17525667201532916
+  ],
+  "frontShare": [
+    0.1462087383584526,
+    0.1495468046550831
+  ],
+  "wastedShare": [
+    0.14995955687624635,
+    0.14190700290033026
+  ],
+  "routeBattlesPerMinute": 0.2880844390958256,
+  "chokeCapturesPerMinute": 1.8844363025142399,
+  "upgrade": {
+    "spentShare": [
+      0.0818259234560416,
+      0.08245120402838818
+    ],
+    "startedPerMinute": [
+      3.1668164696217933,
+      3.1201545709027845
+    ],
+    "completedPerMinute": [
+      3.132820616104327,
+      3.079844298283323
+    ],
+    "abortedPerMinute": [
+      0,
+      0
+    ],
+    "meanLevel": [
+      1.0021313472032864,
+      0.9796952223057082
+    ],
+    "levelsBuiltMedian": [
+      30,
+      29
+    ],
+    "capitalShare": [
+      0.99,
+      1
+    ],
+    "capitalMedianAt": [
+      98.4,
+      101
+    ],
+    "capitalOnStartShare": [
+      0.1919191919191919,
+      0.2
+    ],
+    "capitalMeanSize": [
+      1.5606060606060606,
+      1.66
+    ],
+    "capitalAtBorderShare": [
+      0,
+      0
+    ],
+    "capitalLostShare": [
+      0.47474747474747475,
+      0.49
+    ],
+    "levelsLostPerMinute": 1.1436581597317232,
+    "levelsTakenPerMinute": 0.9324137948269015,
+    "firstCapitalWinRate": 0.48
+  }
+}

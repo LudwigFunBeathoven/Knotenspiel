@@ -12,7 +12,7 @@ Verbindliche Anforderungen: `docs/anforderungen-n4.md` (Teil 4, aktuell). Frühe
 - `npm run build` – Typprüfung und Produktions-Build nach `dist/`
 - `npm run check` – Tests und Build
 - `npm run check:t2` – Teststufe T2 ab N2.3 (zusätzlich 20 Bot-Partien Mittel gegen Mittel je Größe)
-- `npm run sim -- --size m --ai hard,easy --runs 100 --seed 1` – Bot-Runner; `npm run sim:ladder` – KI-Leiter (T3), Berichte in `docs/sim/`. Optionen: `--space <Faktor>`, `--no-siege-production`, `--out <Ordner>`, `--escalation <Anteil>`, `--level-loss 1|all`, `--capital-loss final|rebuild`, `--build <s>`, `--no-upgrade a|b|ab`
+- `npm run sim -- --size m --ai hard,easy --runs 100 --seed 1` – Bot-Runner; `npm run sim:ladder` – KI-Leiter (T3), Berichte in `docs/sim/`. Optionen: `--space <Faktor>`, `--no-siege-production`, `--out <Ordner>`, `--escalation <Anteil>`, `--level-loss 1|all`, `--capital-loss final|rebuild`, `--build <s>`, `--no-upgrade a|b|ab`, `--name <Zusatz>`
 
 ## Architektur
 

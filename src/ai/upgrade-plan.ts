@@ -2,7 +2,8 @@ import type { AiLevelSpec, GameConfig } from '../config';
 import type { Rng } from '../sim/rng';
 import { topology } from '../sim/routes';
 import { capitalAvailable, capOf, levelCost, rateOf, upgradeError } from '../sim/upgrade';
-import type { Faction, GameState, Planet, UpgradeCommand } from '../sim/types';
+import { sendCount } from '../sim/send';
+import type { Command, Faction, GameState, Planet, UpgradeCommand } from '../sim/types';
 import { terrain } from './situation';
 
 type Kind = UpgradeCommand['kind'];
@@ -77,8 +78,10 @@ function orderable(ctx: UpgradeContext, p: Planet, kind: Kind): boolean {
 
 /** The trigger of REQ-N4.10: Easy waits for a full planet; Medium and Hard pay from the forecast surplus. */
 function triggered(ctx: UpgradeContext, p: Planet, cost: number): boolean {
-  if (ctx.spare(p) < cost) return false;
-  return ctx.spec.upgradeTrigger !== 'full' || p.ships >= capOf(p, ctx.config) * ctx.config.ai.upgradeFullShare;
+  if (ctx.spec.upgradeTrigger !== 'full') return ctx.spare(p) >= cost;
+  // Easy (E33, "zurückhaltender"): only full planets, and it keeps its usual reserve after paying.
+  const full = p.ships >= capOf(p, ctx.config) * ctx.config.ai.upgradeFullShare;
+  return full && ctx.spare(p) - Math.ceil(p.ships * ctx.spec.reserve) >= cost;
 }
 
 function shuffle<T>(items: T[], rng: Rng): T[] {
@@ -200,6 +203,24 @@ export function planUpgrades(ctx: UpgradeContext, phase: 'early' | 'late', view:
   }
   for (const o of orders) view.ordered.push({ id: o.planet.id, kind: o.kind });
   return { orders, save, view };
+}
+
+/**
+ * Build commands that the stock still pays after this decision's sends: a send never takes less
+ * than the minimum share, so it can take more than was reserved for it.
+ */
+export function affordableBuilds(owner: Faction, sends: readonly Command[], builds: readonly UpgradeOrder[]): Command[] {
+  const stock = new Map(builds.map((b) => [b.planet.id, b.planet.ships]));
+  for (const c of sends) {
+    if (c.type !== 'send') continue;
+    for (const id of c.sources) {
+      const ships = stock.get(id);
+      if (ships !== undefined) stock.set(id, ships - sendCount(ships, c.share));
+    }
+  }
+  return builds
+    .filter((b) => (stock.get(b.planet.id) ?? 0) >= b.cost)
+    .map((b) => ({ type: 'upgrade', owner, planet: b.planet.id, kind: b.kind }));
 }
 
 /**

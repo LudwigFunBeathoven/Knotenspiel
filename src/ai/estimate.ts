@@ -55,7 +55,7 @@ export function expectedGarrison(
  * battle rate at the mean total. Higher upgrade levels make this matter (REQ-N4.12).
  */
 export function siegeNeed(garrison: number, rate: number, config: GameConfig): number {
-  if (rate <= 0 || garrison <= 0 || !config.battle.siegeProduction) return garrison;
+  if (!(rate > 0) || !(garrison > 0) || !Number.isFinite(garrison) || !config.battle.siegeProduction) return garrison;
   const { baseRate, perShip } = config.battle;
   const enough = (a: number) => {
     const speed = baseRate + (perShip * (a + garrison)) / 2;
@@ -63,7 +63,7 @@ export function siegeNeed(garrison: number, rate: number, config: GameConfig): n
   };
   let lo = garrison;
   let hi = garrison * 2 + 1;
-  while (!enough(hi)) hi *= 2;
+  for (let i = 0; i < 30 && !enough(hi); i++) hi *= 2;
   for (let i = 0; i < 12 && hi - lo > 0.5; i++) {
     const mid = (lo + hi) / 2;
     if (enough(mid)) hi = mid;

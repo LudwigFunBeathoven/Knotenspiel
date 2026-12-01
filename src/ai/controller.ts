@@ -10,7 +10,7 @@ import { cutPlanets, hostileOnWay, spaceAllowed } from './network';
 import { planOf, travelSeconds } from './paths';
 import { plannedTransfers } from './redistribute';
 import { hostileBorder, situation, terrain, type Situation } from './situation';
-import { emptyUpgradeView, planUpgrades, upgradeKeep, upgradeTargetValue, type UpgradeView } from './upgrade-plan';
+import { affordableBuilds, emptyUpgradeView, planUpgrades, type UpgradeOrder, upgradeKeep, upgradeTargetValue, type UpgradeView } from './upgrade-plan';
 
 /** Everything one decision works with; built once per decision. */
 interface Decision {
@@ -160,7 +160,7 @@ export class AiController {
   }
 
   /** Builds of one phase (REQ-N4.10, N4.11); paid ships count as reserved, each build is one order. */
-  private upgrade(d: Decision, phase: 'early' | 'late', maxOrders: number, out: Command[]): number {
+  private upgrade(d: Decision, phase: 'early' | 'late', maxOrders: number, out: UpgradeOrder[]): number {
     if (!this.upgrades || maxOrders <= 0) return 0;
     const { state } = d;
     const reserve = (id: string, ships: number) => d.reserved.set(id, (d.reserved.get(id) ?? 0) + ships);
@@ -170,7 +170,7 @@ export class AiController {
     if (save) reserve(save.planet.id, save.ships);
     for (const o of orders) {
       reserve(o.planet.id, o.cost);
-      out.push({ type: 'upgrade', owner: this.faction, planet: o.planet.id, kind: o.kind });
+      out.push(o);
       this.orderTicks.push(state.tick);
     }
     return orders.length;
@@ -214,7 +214,7 @@ export class AiController {
       order(defend({ ...d, config: this.config, spec: this.spec, faction: this.faction, available: (p) => this.available(d, p), command: (p, id, n) => this.command(p, id, n) }, t));
     }
     // Builds come after sends in the command list, so the sends see the stock they were planned with.
-    const builds: Command[] = [];
+    const builds: UpgradeOrder[] = [];
     budget -= this.upgrade(d, 'early', budget, builds);
 
     // Full hinterland planets waste production: redistribute them before attacking.
@@ -235,7 +235,7 @@ export class AiController {
     }
     budget -= this.upgrade(d, 'late', budget, builds);
     if (!wasting && budget > 0) order(this.redistribute(d));
-    return [...commands, ...builds];
+    return [...commands, ...affordableBuilds(this.faction, commands, builds)];
   }
 
   private redistribute(d: Decision): Command[] {

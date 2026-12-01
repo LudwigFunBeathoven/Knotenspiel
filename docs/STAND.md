@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.4` · letztes Inkrement: **N4.3** · T2 grün (192 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.4` · letztes Inkrement: **N4.4** · T3 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
 
@@ -11,7 +11,7 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 | N4.1 | fertig | Ausbaustufen, Kosten mit Aufschlag, Bauzeit, Verlust bei Eroberung, Hauptstadt, Kennzahlen; Bot-Runner-Optionen |
 | N4.2 | fertig | Schaltflächen am Planeten, Anzeige von Stufe, Hauptstadt und Bau, Bauzeit per URL |
 | N4.3 | fertig | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
-| N4.4 | offen | Leiter (T3), Messläufe, Spieltestbogen |
+| N4.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
 | N4.5 | offen | Hinweis auf der Übungskarte |
 
 ## Anforderungen Teil 4
@@ -31,7 +31,10 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 | N4.11 KI-Hauptstadt | umgesetzt | `upgrade-plan.test.ts` |
 | N4.12 Ziele und Zeitleiste | umgesetzt (Zeitleiste mit Bau, Zielwert, Reserve, Belagerungsbedarf) | `forecast.test.ts`, `upgrade-plan.test.ts` |
 | N4.13 Debug | umgesetzt (Kandidaten, Hauptstadt, nächster Bau) | – |
-| N4.14 – N4.17 | offen | – |
+| N4.14 KI-Leiter | erfüllt bis auf eine Kennzahl (Mittel – Leicht auf Klein: Ausbauanteil Leicht 17 % > Mittel 15 %) | `docs/sim/n4/` |
+| N4.15 Messläufe | erfüllt; Rückfallregel greift nicht, `final` bleibt | `docs/sim/n4-aufschlag/`, `-stufenverlust/`, `-hauptstadt/` |
+| N4.16 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n4.md` |
+| N4.17 Hinweis | offen | – |
 
 ## Umsetzungsdetails N4.1
 
@@ -61,6 +64,15 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 - Debug: je KI Ausbaukandidaten und Hauptstadtkandidaten mit Kosten und Wert, nächster Bau oder Sparziel.
 - Verteidigung nach `src/ai/defend.ts` ausgelagert (Dateigröße des Controllers).
 - Kennzahl „Stufen je Partie (Median)“ ergänzt.
+
+## Umsetzungsdetails N4.4
+
+- Abstimmung: Hauptstadtkosten 10 × Größe statt 15 (Mittel mit gegen ohne Ausbau auf Mittel/Groß 55–59 % → 67/65 %); Leicht behält beim Ausbau seine übliche Reserve (40 %), damit sein Ausbauanteil unter dem von Mittel liegt (E33 „zurückhaltender“). Übrige Werte wie vorgeschlagen.
+- Schlussprüfung der Bauaufträge (`affordableBuilds`): Eine Sendung nimmt mindestens den Mindestanteil und kann mehr Schiffe nehmen als reserviert; ein Bau, den der Bestand danach nicht mehr deckt, entfällt (T2 fand einen ungültigen Befehl).
+- Leiter (`docs/sim/n4/`, 256 s Rechenzeit): alle Zielwerte aus REQ-N3.09 erfüllt; Mittel – Mittel ohne Ausbau 60 / 67 / 65 %; Schwer – Schwer ohne Ausbau 59 / 69 / 62 % (unter 90 %); Hauptstadt gegen Passiv 100 % auf allen Stufen; Schwer baut die Hauptstadt in Schwer – Mittel auf Mittel/Groß in 48 / 40 % der Partien auf dem Startplaneten.
+- Messläufe je 200 Partien (`docs/sim/n4-*/README.md`): Groß „Entscheidung bei“ 27 % (Ausgangsstand 26 %), Führungswechsel 4,9 (4,1).
+- Bot-Runner: `--name <Zusatz>` für den Dateinamen; Leiter mit Ausbau-Zielwerten und Beobachtung Schwer – Schwer ohne Ausbau.
+- Testlauf im Takt-Test endet jetzt mit dem Spielende (Endlosschleife, als Mittel den Skriptspieler schneller schlug).
 
 ## Hinweise
 

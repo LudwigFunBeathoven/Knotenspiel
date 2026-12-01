@@ -27,11 +27,12 @@ describe('upgrade figures (REQ-N4.06)', () => {
     const us = match.upgradeStats;
     expect(us.started.player).toBe(2);
     expect(us.completed.player).toBe(2);
-    expect(us.spent.player).toBe(20 + 30);
+    const capital = defaultConfig.upgrade.capitalCost * 2;
+    expect(us.spent.player).toBe(20 + capital);
     expect(us.capital.player).toMatchObject({ onStart: true, size: 2 });
     expect(us.firstCapital).toBe('player');
     const f = upgradeFigures(us, match.state, 'player', 'enemy', 60);
-    expect(f.spentShare[0]).toBeCloseTo(50 / match.state.produced.player);
+    expect(f.spentShare[0]).toBeCloseTo((20 + capital) / match.state.produced.player);
     expect(f.meanLevel[0]).toBeGreaterThan(0);
     expect(f.capitalAt[1]).toBeNull();
     expect(f.firstCapital).toBe('a');

@@ -1,0 +1,95 @@
+{
+  "settings": "Raumfaktor 0,2 · Produktion unter Belagerung: ja · Aufschlag 0 % · Stufenverlust 1 · Hauptstadt final · Bauzeit 3 s",
+  "setup": {
+    "size": "s",
+    "a": "normal",
+    "b": "normal",
+    "runs": 200,
+    "seed": 1,
+    "maxMinutes": 20,
+    "noUpgrade": []
+  },
+  "games": 200,
+  "winRateA": 0.53,
+  "winRateB": 0.47,
+  "draws": 0,
+  "winRateSeatPlayer": 0.52,
+  "medianMinutes": 2.7525000000000004,
+  "p90Minutes": 4.37075,
+  "overLimitShare": 0,
+  "capturesPerMinute": 4.536002967141351,
+  "leadChangesMean": 2.965,
+  "decisionPointMedian": 0.49013539651837523,
+  "rejected": 0,
+  "spaceSendShare": [
+    0.12984364120489086,
+    0.14093659960716826
+  ],
+  "spaceShipShare": [
+    0.13199524868927617,
+    0.14507888364847651
+  ],
+  "frontShare": [
+    0.3463778676596946,
+    0.3579140325680348
+  ],
+  "wastedShare": [
+    0.02863016732322067,
+    0.029611491100085832
+  ],
+  "routeBattlesPerMinute": 0.17134151262450392,
+  "chokeCapturesPerMinute": 1.286551994068372,
+  "upgrade": {
+    "spentShare": [
+      0.06889169259473489,
+      0.060189076664348695
+    ],
+    "startedPerMinute": [
+      0.9009601026622448,
+      0.7784169317623347
+    ],
+    "completedPerMinute": [
+      0.8301193325369105,
+      0.7380737347128776
+    ],
+    "abortedPerMinute": [
+      0,
+      0
+    ],
+    "meanLevel": [
+      0.09337770874850594,
+      0.08574302341552785
+    ],
+    "levelsBuiltMedian": [
+      1,
+      1
+    ],
+    "capitalShare": [
+      0.635,
+      0.605
+    ],
+    "capitalMedianAt": [
+      70.45,
+      74.55
+    ],
+    "capitalOnStartShare": [
+      0.7086614173228346,
+      0.7603305785123967
+    ],
+    "capitalMeanSize": [
+      1.9921259842519685,
+      1.975206611570248
+    ],
+    "capitalAtBorderShare": [
+      0,
+      0
+    ],
+    "capitalLostShare": [
+      0.2440944881889764,
+      0.32231404958677684
+    ],
+    "levelsLostPerMinute": 0.06835521751731422,
+    "levelsTakenPerMinute": 0.013352239373330754,
+    "firstCapitalWinRate": 0.8426966292134831
+  }
+}

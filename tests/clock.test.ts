@@ -18,7 +18,7 @@ function play(speed: 1 | 2): string {
   // Builds must be deterministic at 1× and 2× as well (REQ-N4.03).
   script.set(1000, { type: 'upgrade', owner: 'player', planet: home.id, kind: 'level' });
   script.set(1300, { type: 'upgrade', owner: 'player', planet: home.id, kind: 'capital' });
-  while (match.state.tick < 80 * defaultConfig.tickRate) {
+  while (match.state.tick < 80 * defaultConfig.tickRate && match.state.status === 'playing') {
     for (let n = clock.advance(16.7); n > 0; n--) {
       const cmd = script.get(match.state.tick);
       stepMatch(match, cmd ? [cmd] : []);

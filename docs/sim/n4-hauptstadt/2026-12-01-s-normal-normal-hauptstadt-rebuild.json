@@ -1,0 +1,95 @@
+{
+  "settings": "Raumfaktor 0,2 · Produktion unter Belagerung: ja · Aufschlag 20 % · Stufenverlust 1 · Hauptstadt rebuild · Bauzeit 3 s",
+  "setup": {
+    "size": "s",
+    "a": "normal",
+    "b": "normal",
+    "runs": 200,
+    "seed": 1,
+    "maxMinutes": 20,
+    "noUpgrade": []
+  },
+  "games": 200,
+  "winRateA": 0.51,
+  "winRateB": 0.49,
+  "draws": 0,
+  "winRateSeatPlayer": 0.52,
+  "medianMinutes": 2.73125,
+  "p90Minutes": 4.298499999999999,
+  "overLimitShare": 0,
+  "capturesPerMinute": 4.581818715546461,
+  "leadChangesMean": 2.915,
+  "decisionPointMedian": 0.4930066510172144,
+  "rejected": 0,
+  "spaceSendShare": [
+    0.1307374561646822,
+    0.14160784359906475
+  ],
+  "spaceShipShare": [
+    0.13113158026975996,
+    0.14530374320475384
+  ],
+  "frontShare": [
+    0.35165578134090447,
+    0.3521681294251194
+  ],
+  "wastedShare": [
+    0.02828520860237146,
+    0.02943194687081536
+  ],
+  "routeBattlesPerMinute": 0.17028939188965,
+  "chokeCapturesPerMinute": 1.2994659455516642,
+  "upgrade": {
+    "spentShare": [
+      0.05835463501647108,
+      0.0545366949541149
+    ],
+    "startedPerMinute": [
+      0.7109178025437849,
+      0.6512908129275574
+    ],
+    "completedPerMinute": [
+      0.6638188246636284,
+      0.617680564410407
+    ],
+    "abortedPerMinute": [
+      0,
+      0
+    ],
+    "meanLevel": [
+      0.07133797694249461,
+      0.06306476648580694
+    ],
+    "levelsBuiltMedian": [
+      1,
+      1
+    ],
+    "capitalShare": [
+      0.64,
+      0.605
+    ],
+    "capitalMedianAt": [
+      70.45,
+      74.55
+    ],
+    "capitalOnStartShare": [
+      0.703125,
+      0.7603305785123967
+    ],
+    "capitalMeanSize": [
+      2,
+      1.975206611570248
+    ],
+    "capitalAtBorderShare": [
+      0,
+      0
+    ],
+    "capitalLostShare": [
+      0.2734375,
+      0.2892561983471074
+    ],
+    "levelsLostPerMinute": 0.07025169625421525,
+    "levelsTakenPerMinute": 0.002289607848644535,
+    "firstCapitalWinRate": 0.8659217877094972
+  }
+}
