@@ -1,7 +1,7 @@
 import type { GameConfig } from '../config';
 import { findPlanet } from '../sim/state';
 import type { BuildableType, BuildKind, Command, GameState, Owner, Planet } from '../sim/types';
-import { BUILDABLE, isBuildable, maxLevelOf, relocationOpen, upgradeCostOf, upgradeError } from '../sim/upgrade';
+import { BUILDABLE, buildSeconds, isBuildable, maxLevelOf, relocationOpen, upgradeCostOf, upgradeError } from '../sim/upgrade';
 
 /** What a menu button does: a build, or opening the type-change submenu. */
 export type ButtonAction = BuildKind | 'open-change';
@@ -21,6 +21,8 @@ export interface UpgradeButton {
   enabled: boolean;
   /** Progress 0..1 while this build runs on the planet, else null. */
   progress: number | null;
+  /** Build time in seconds; while it runs, the seconds left (REQ-N6.07). */
+  seconds: number;
   /** Level the button builds, for the label. */
   nextLevel: number;
 }
@@ -62,6 +64,7 @@ export function upgradeButtons(
       cost: running ? planet.build!.cost : build ? upgradeCostOf(state, config, planet, build) : 0,
       enabled: build ? upgradeError(state, config, owner, planetId, build, spec.target) === null : planet.build === null,
       progress: running ? 1 - planet.build!.ticksLeft / planet.build!.totalTicks : null,
+      seconds: running ? Math.ceil(planet.build!.ticksLeft / config.tickRate) : build ? buildSeconds(config, build, planet.level) : 0,
     };
   });
 }

@@ -26,6 +26,7 @@ function ctx(state: GameState, level: AiLevel, sets: { front?: string[]; threate
     strike: () => 0,
     allowed: null,
     hinterlandSince: new Map(),
+    traffic: null,
   };
 }
 

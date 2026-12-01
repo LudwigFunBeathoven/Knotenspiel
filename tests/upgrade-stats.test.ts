@@ -67,6 +67,21 @@ describe('type figures (REQ-N5.10)', () => {
     expect(us.presets['neutral-b']).toBe(10);
   });
 
+  it('count build time, attack-route flights and tower hits per fortress-minute (REQ-N6.08)', () => {
+    const match = play();
+    const us = match.upgradeStats;
+    // Three builds of 3, 6 (level 1 of the capital, linear in N6) and 6 s; at most 60 s.
+    expect(us.buildBusy.player).toBeGreaterThanOrEqual(9);
+    expect(us.buildBusy.enemy).toBe(0);
+    us.towerHits.player = 6;
+    us.fortressSeconds.player = 120;
+    match.state.flown.player = { all: 100, boosted: 20, staging: 25 };
+    const f = upgradeFigures(us, match.state, 'player', 'enemy', 60);
+    expect(f.buildBusyShare[0]).toBeCloseTo(us.buildBusy.player / us.planets.player.length);
+    expect(f.hitsPerFortressMinute).toEqual([3, null]);
+    expect(f.stagingShare[0]).toBe(0.25);
+  });
+
   it('are reproducible', () => {
     expect(JSON.stringify(play().upgradeStats)).toBe(JSON.stringify(play().upgradeStats));
   });

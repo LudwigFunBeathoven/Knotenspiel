@@ -92,9 +92,8 @@ export const defaultConfig: GameConfig = {
     targetFortressChokeBonus: 1.25,
     hinterlandChange: 60,
     relayMinRoutes: 3,
-    // Tuned in N5.3: more weight on fortresses or relays made Hard build them in large numbers and lose.
-    fortressWeight: 0.3,
-    relayWeight: 3,
+    fortressHitValue: 1,
+    relayShipValue: 0.1,
     changeFactor: 1.5,
     capitalHoldWeight: 0.5,
     towerDetour: 0.2,

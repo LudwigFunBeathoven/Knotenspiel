@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.6` · letztes Inkrement: **N6.1** · T2 grün (232 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.6` · letztes Inkrement: **N6.2** · T2 grün (236 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind in `main` (Pull Requests #1–#5). Ausgangsstand: Leiter `docs/sim/n5/`. Ergebnis Teil 5: `docs/ergebnis-n5.md`.
 
@@ -9,7 +9,7 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
 | N6.1 | fertig | Festung und Relais neu (E68, Varianten), Bauzeit je Stufe, vorgegebene Typen auf Klein, paralleler Bot-Runner |
-| N6.2 | offen | KI-Typbewertung Schwer, Anzeige, Kennzahlen |
+| N6.2 | fertig | KI-Typbewertung Schwer, Anzeige, Kennzahlen |
 | N6.3 | offen | Leiter, Messläufe, Variantenwahl, Tall-Beobachtung (T3) |
 | N6.4 | offen | Invarianten, Dauertest, Startplatz Klein, Code-Hygiene, Spieltestbogen (T3, **Halt**) |
 | N6.5 | offen | Korrekturen aus dem Spieltest, Dokumentation, Grundbauzeit (T3) |
@@ -24,7 +24,10 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | N6.03 Bauzeit je Stufe | umgesetzt (`upgrade.buildTimeScaling`, Standard `linear`) | `n6-types.test.ts` |
 | N6.04 Klein | umgesetzt (Typ je Platz nach Mischung gezogen) | `n6-types.test.ts`, `gen.test.ts` |
 | N6.05 Paralleler Bot-Runner | umgesetzt (`tools/parallel.ts`, `--workers`, neue Optionen) | `n6-types.test.ts` |
-| N6.06 – N6.18 | offen | – |
+| N6.06 Typbewertung Schwer | umgesetzt: Wert aus Verkehr der letzten 60 s (`src/ai/traffic.ts`); Festung: Ertrag + vermiedene Verluste + erwartete Turmtreffer; Relais: Ertrag + eingesparte Schiffssekunden; Gewichte `ai.fortressHitValue`, `ai.relayShipValue` (Abstimmung N6.3) | `type-choice.test.ts`, `traffic.test.ts` |
+| N6.07 Anzeige Bauzeit | umgesetzt: Schaltfläche „Kosten · Sekunden“, während des Baus „noch n s“; Restsekunden am Planeten; Relais-Wirkungstext nennt Angriffsrouten | `upgrade-buttons.test.ts`, `effect-text.test.ts` |
+| N6.08 Kennzahlen | umgesetzt: Spielzeit mit Bau, Flugstrecke auf Angriffsrouten, Turmtreffer je Festung und Minute (Tabelle „Bauzeit, Angriffsrouten, Turm“) | `upgrade-stats.test.ts` |
+| N6.09 – N6.18 | offen | – |
 
 ## Umsetzungsdetails N6.1
 
@@ -34,6 +37,12 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 - Klein: Ohne Cluster und Mittelplanet wird der Typ je Platz mit dem Generator-Zufall nach der Mischung gezogen; 200 Karten: Werft 86, Festung 156, Relais 158 Plätze.
 - Bot-Runner: Serien laufen in `--workers` Teilprozessen (Standard Kerne − 1); jede Partie behält ihren Seed, Berichte sind identisch zum seriellen Lauf. Optionen `--tower-rate`, `--relay-variant own|staging|fast`, `--build-scaling`, `--types-only shipyard a|b|ab`.
 - `tests/helpers.ts` pinnt die Werte von Teil 5 (Obergrenze +10 %, Turm 0,5/1, R0, Bauzeit `flat`); die neuen Regeln prüft `tests/n6-types.test.ts`.
+
+## Umsetzungsdetails N6.2
+
+- Schwer führt ein Verkehrsprotokoll (einmal je Sekunde): eigene Schiffe je Route zwischen eigenen Planeten, eigene Schiffe auf Angriffsrouten (gerichtet), Sekunden mit feindlicher Flotte in Turmreichweite eigener Planeten (Belagerer zählen). Es liest nur den öffentlichen Zustand.
+- Erste T2-Werte (Mittel – Mittel, 20 Partien): Spielzeit mit Bau 8–15 %, Angriffsrouten 1–3 % der Flugstrecke, 8–15 Turmtreffer je Festung und Minute.
+- Festungs-Messlauf (`docs/sim/n6-festung`) liegt vor; Auswertung in N6.3.
 
 ## Hinweise
 

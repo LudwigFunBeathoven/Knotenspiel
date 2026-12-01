@@ -18,8 +18,11 @@ export function typeEffect(config: GameConfig, type: BuildableType, level: numbe
       const rate = t.fortress.towerRate[i];
       return `Festung St. ${level}: Verteidiger kämpfen ×${num(t.fortress.strength[i])}, Turm ${num(rate)} ${rate === 1 ? 'Schiff' : 'Schiffe'}/s im Radius ${t.fortress.towerRange[i]}`;
     }
-    case 'relay':
-      return `Relais St. ${level}: eigene Routen ${level >= 2 ? 'bis zwei Knoten weit' : 'am Relais'} ×${num(t.relay.factor)} schneller`;
+    case 'relay': {
+      const reach = level >= 2 ? 'bis zwei Knoten weit' : 'am Relais';
+      const attack = t.relay.attackFactor > 1 ? `, Angriffe von dort ×${num(t.relay.attackFactor)}` : '';
+      return `Relais St. ${level}: eigene Routen ${reach} ×${num(t.relay.factor)} schneller${attack}`;
+    }
   }
 }
 

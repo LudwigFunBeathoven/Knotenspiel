@@ -15,7 +15,7 @@ import type { Controller } from '../src/game/match';
 import type { SeriesSetup, SeriesSummary } from '../src/game/series';
 import { defaultWorkers, runSeriesParallel } from './parallel';
 import type { BuildableType } from '../src/sim/types';
-import { capitalTable, LEVEL, SIZE, seriesReport, seriesTable, terrainTable, upgradeTable } from './report';
+import { buildTable, capitalTable, LEVEL, SIZE, seriesReport, seriesTable, terrainTable, upgradeTable } from './report';
 
 const args = process.argv.slice(2);
 const opt = (name: string, fallback: string) => {
@@ -197,6 +197,10 @@ async function ladder(): Promise<void> {
     '',
     upgradeTable(all),
     '',
+    '## Bauzeit, Angriffsrouten, Turm',
+    '',
+    buildTable(all),
+    '',
     '## Hauptplanet und vorgegebene Typen',
     '',
     capitalTable(all),
@@ -250,6 +254,7 @@ if (flag('ladder')) {
   console.log(seriesTable(rows));
   console.log(terrainTable(rows));
   console.log(upgradeTable(rows));
+  console.log(buildTable(rows));
   console.log(capitalTable(rows));
   const bad = rows.reduce((s, r) => s + r.rejected, 0);
   if (bad > 0) {

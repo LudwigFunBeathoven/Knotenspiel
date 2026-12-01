@@ -259,9 +259,9 @@ export interface GameConfig {
     hinterlandChange: number;
     /** Medium builds a relay on a hinterland planet with at least this many own routes and no own relay within two nodes. */
     relayMinRoutes: number;
-    /** Hard's valuation (REQ-N5.13): weight of threat × chokepoint for fortresses, of saved flight time for relays. */
-    fortressWeight: number;
-    relayWeight: number;
+    /** Hard's valuation (REQ-N6.06): ships per expected tower hit, ships per own ship-second saved by a relay. */
+    fortressHitValue: number;
+    relayShipValue: number;
     /** Hard changes type when the new type is worth at least this factor of the current one. */
     changeFactor: number;
     /** Hard's capital valuation: ships per unit of cap gained (holding value, REQ-N5.14). */
