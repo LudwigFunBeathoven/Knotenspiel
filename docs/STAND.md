@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.5` · letztes Inkrement: **N5.3** · T2 grün (220 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.5` · letztes Inkrement: **N5.4** · T3 gelaufen (220 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
 
@@ -11,7 +11,7 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | N5.1 | fertig | Typen, Stufen, Kosten, Festung (Kampfkraft, Turm), Relais, Hauptplanet, Eroberung, vorgegebene Typen, Kennzahlen; KI-Übergangsregel; Bot-Runner-Optionen |
 | N5.2 | fertig | Bedienung und Anzeige |
 | N5.3 | fertig | KI mit Typen, Debug |
-| N5.4 | offen | Leiter (T3), Messläufe, Spieltestbogen |
+| N5.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
 | N5.5 | offen | Tall-Profil, Hinweis auf der Übungskarte |
 
 ## Anforderungen Teil 5
@@ -34,7 +34,10 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | N5.14 KI: Hauptplanet | umgesetzt (`src/ai/capital-plan.ts`) | `type-choice.test.ts`, `upgrade-plan.test.ts` |
 | N5.15 KI: Angriff und Verteidigung | umgesetzt (`targetNeed`, `towerLoss`, Zielwert, Reserve, Zeitleiste mit Turm) | `type-choice.test.ts` |
 | N5.20 Debug | umgesetzt (Bauplan mit Typbewertung, Hauptplanet, Türme auf Angriffswegen) | Browser-Prüfung |
-| N5.16 – N5.19, N5.21 | offen | – |
+| N5.16 Leiter | teilweise erfüllt (siehe unten) | `docs/sim/n5/` |
+| N5.17 Messläufe | erfüllt | `docs/sim/n5-aufschlag/`, `-festung/`, `-grundtempo/` |
+| N5.18 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n5.md` |
+| N5.19, N5.21 | offen | – |
 
 ## Umsetzungsdetails N5.1
 
@@ -68,6 +71,13 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 - Zeitleiste: Der Turm einer belagerten Festung trifft die Belagerer (Flotten im Anflug bleiben außen vor).
 - Bauanbindung aus dem Controller ausgelagert (`src/ai/builder.ts`).
 - Probeläufe (40–100 Partien): Schwer – Mittel 62 % / 58 % (Mittel/Groß); Mittel – Mittel nur Werften 55 % / 54 %; Typmix Mittel etwa 80/8/12 %, Schwer auf Mittel 86/6/8 %, auf Groß 67/20/12 %. Hauptplanet gegen Passiv im Median: Leicht 1/2/2, Mittel 3/3/2, Schwer 1/1/1.
+
+## Umsetzungsdetails N5.4
+
+- Abstimmung: Hauptplanet-Stufen 5 / 10 / 20 × Größe statt 10 / 20 / 30 (mit den Vorschlagswerten schlug Mittel mit Ausbau Mittel ohne Ausbau nur 49 / 43 / 56 %; jetzt 62 / 66 / 74 %).
+- Leiter (`docs/sim/n5/`, Rechenzeit 500 s, Soll 420 s verfehlt): REQ-N3.09 erfüllt außer Schwer – Mittel auf Mittel (57 %) und Groß (58 %); Startplatz 1 auf Klein 39 % (Spanne 40–60 %). Mittel – Mittel nur Werften 51 / 54 / 36 % (Ziel 55 % auf Mittel und Groß verfehlt). Typmix: Festung und Relais bei Mittel je 5–14 %, bei Schwer auf Mittel 7 / 9 %, auf Groß erfüllt. Hauptplanet gegen Passiv mindestens Stufe 2 außer Leicht auf Klein (1). Entscheidung bei auf Groß 36 % (Ausgangsstand 27 %).
+- Messläufe (je 200 Partien): Aufschlag 0/5/10 %, Festung ohne Turm bzw. ohne Kampfkraft, Grundtempo ×1,5/×1,6 – alle Unterschiede wenige Prozentpunkte; Befunde in den `README.md` der Ordner.
+- `docs/spieltest-n5.md` angelegt, `docs/spieltest-n4.md` als ersetzt markiert.
 
 ## Hinweise
 

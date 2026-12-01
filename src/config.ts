@@ -305,7 +305,8 @@ export const defaultConfig: GameConfig = {
   charge: { min: 0.1, time: 2.0, marks: [0.25, 0.5, 0.75], detent: 0.2 },
   upgrade: {
     cost: [10, 20],
-    capitalCost: [10, 20, 30],
+    // 10 / 20 / 30 proposed; with it Mittel with builds beat Mittel without only 49 / 43 / 56 % (N5.4).
+    capitalCost: [5, 10, 20],
     relocateCost: 20,
     reelectCost: 40,
     escalationPerPlanet: 0.05,

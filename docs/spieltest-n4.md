@@ -1,5 +1,7 @@
 # Spieltest Teil 4: Mensch gegen Mittel mit Ausbau
 
+> **Ersetzt durch `docs/spieltest-n5.md`** (Teil 5, E59). Der Bogen bleibt als Vorlage erhalten.
+
 Spieler: Nick · Stand: Prototyp v0.4 (Branch `proto-0.4`) · Geschwindigkeit: 1× · Schwierigkeit: Mittel
 
 Ziel (REQ-N4.16): Der Median der drei Partien je Größe liegt im Korridor Klein 3–5, Mittel 6–10, Groß 10–15 Minuten. Zusätzlich je eine Partie auf Mittel mit Bauzeit 2 s und 5 s; danach legt der PO die Bauzeit fest (E29).
