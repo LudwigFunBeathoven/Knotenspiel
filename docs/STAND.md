@@ -2,7 +2,7 @@
 
 Branch `proto-0.5` · letztes Inkrement: **N5.5** · T2 grün, T3 in N5.4 (222 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
-Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Ergebnis: `docs/ergebnis-n5.md`. Spieltest: `docs/spieltest-n5.md` (offen). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
+Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Ergebnis: `docs/ergebnis-n5.md` (PO-Entscheidungen E63–E66). Spieltest: `docs/spieltest-n5.md` (offen). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
 
 ## Inkremente Teil 5
 

@@ -108,16 +108,16 @@ Je 200 Partien Mittel – Mittel je Größe; Tabellen und Befunde in `docs/sim/n
 - **Widerspruch REQ-N5.13 / N5.16:** „Auslöser und Ort wie Teil 4“ (Mittel nur Hinterland) und „Festung an der Front mit Engpass“ widersprechen sich. Festungen an Frontengpässen baut Mittel nach den Angriffen, wie Schwer in Teil 4.
 - **Konflikt zwischen den Zielen:** Jedes Mehr an Festungen und Relais senkte in den Probeläufen die Siegquote gegen Werft-Spieler. „Jeder Typ mindestens 10 %“ und „Schwer – Mittel 60 %“ bzw. „nur Werften 55 %“ waren gleichzeitig nicht erreichbar; die Abstimmung hat die Siegquoten vorgezogen.
 
-## Offene Fragen an den PO
+## Entscheidungen des PO zum Ergebnis (01.12.2026)
 
-Werden in der Sitzung als Entscheidungen abgefragt:
+| Nr | Frage | Entscheidung |
+| --- | --- | --- |
+| E63 | Stärke von Festung und Relais | Stärken, mit Schwerpunkt auf der Sonderwirkung: z. B. höhere Feuerrate der Festung auf Stufe 2. Denkbar: Festung und Relais steigern je Stufe nicht die Produktion, wohl aber die Obergrenze. Umsetzung und Messung in der nächsten Runde (Paarung „nur Werften“). |
+| E64 | Tall | Eigene Hebel in Teil 6 (E58 bestätigt) |
+| E65 | Hauptplanet-Stufen | 5 / 10 / 20 × Größe übernommen (A1) |
+| E66 | Festungen der KI | Nur an Engpässen der Gegnergrenze (A2) |
 
-1. Festung und Relais stärken (Wirtschaft je Stufe, E48) oder als Spezialtypen hinnehmen?
-2. Tall-Hebel (E58) in Teil 6 angehen oder zurückstellen?
-3. Hauptplanet-Stufen 5 / 10 / 20 × Größe übernehmen (A1)?
-4. Festungen der KI nur an der Gegnergrenze (A2) übernehmen?
-
-Offen bleibt außerdem die Bauzeit (Spieltest).
+Offen bleibt die Bauzeit (Spieltest).
 
 ## Vorschlag für das Änderungsprotokoll im Konzept
 
