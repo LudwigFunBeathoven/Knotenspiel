@@ -66,6 +66,7 @@ describe('AI behaviour', () => {
       const commands: Command[] = ai.tick(match.state);
       for (const c of commands) {
         expect(c.owner).toBe('enemy');
+        if (c.type !== 'send') continue;
         for (const id of c.sources) expect(match.state.planets.find((p) => p.id === id)?.owner).toBe('enemy');
         expect(c.share).toBeGreaterThanOrEqual(cfg.charge.min);
         expect(c.share).toBeLessThanOrEqual(1);

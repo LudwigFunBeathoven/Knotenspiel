@@ -1,5 +1,6 @@
 import type { GameConfig } from '../config';
 import type { GameState, Owner, PlanetSize } from './types';
+import { capOf, rateOf } from './upgrade';
 
 // Guards against float drift when summing per-tick fractions such as 0.025.
 const EPSILON = 1e-9;
@@ -9,6 +10,8 @@ export interface ProducerLike {
   size: PlanetSize;
   ships: number;
   productionProgress: number;
+  level?: number;
+  capital?: boolean;
 }
 
 /** Whether a planet's owner produces at all (neutral never; the enemy only if enabled). */
@@ -24,8 +27,9 @@ export function producesFor(owner: Owner, config: GameConfig): boolean {
  */
 export function productionTick(planet: ProducerLike, config: GameConfig): { produced: number; wasted: number } {
   if (!producesFor(planet.owner, config)) return { produced: 0, wasted: 0 };
-  const rate = config.productionPerSecondBySize[planet.size] / config.tickRate;
-  const cap = config.capBySize[planet.size];
+  // Upgrade level and capital multiply rate and cap (REQ-N4.01).
+  const rate = rateOf(planet, config) / config.tickRate;
+  const cap = capOf(planet, config);
   if (planet.ships >= cap) {
     planet.productionProgress = 0;
     return { produced: 0, wasted: rate };

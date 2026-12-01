@@ -1,119 +1,85 @@
 # Stand Knotenspiel
 
-> Clusterkarten (Versuch, `docs/versuch-cluster.md`) sind seit E23/E35 Standard für Mittel und Groß.
+Branch `proto-0.4` · letztes Inkrement: **N4.6** (Quickfix Baumenü) · T2 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
-Branch `proto-0.3` · letztes Inkrement: **N3.5** · 144 Tests und Build grün; T3 aus N3.4: 141 Tests, Build, vollständige KI-Leiter bei Raumfaktor 0,2 erfüllt (`docs/sim/n3-nachher/raum-0.2/`)
+Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Ergebnis: `docs/ergebnis-n4.md`. Spieltest: `docs/spieltest-n4.md` (offen). PO-Entscheidungen zum Ergebnis: E39–E42 (Hauptstadt 10 × Größe, Verlust einer Stufe, Aufschlag 20 %, Klein hinnehmen). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
 
-Anforderungen: `docs/anforderungen-n3.md`. Teil 1 und 2 sowie der Routenversuch sind über Pull Request #1 in `main` (gemergt am 30.11.2026).
-
-Ergebnis Teil 3: `docs/ergebnis-n3.md` (mit Entscheidungen E17–E22). Spieltest Mensch gegen Mittel: `docs/spieltest-n3.md` (offen).
-
-## Inkremente Teil 3
+## Inkremente Teil 4
 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
-| N3.1 | fertig | Routen als Standard, Gefechte über Zeit auf Routen, Produktion unter Belagerung, Raumfaktor wählbar (`--space`), Vergleichsmodus `fixed` entfernt, Messlauf zur Belagerung |
-| N3.2 | fertig | KI-Lagebild, Zeitleiste, neue Kennzahlen, Debug-Ansicht, Vorher-Messung |
-| N3.3 | fertig | Umverteilung an die Front, Angriffe und Verteidigung über Routen, Bedrohungen aus der Zeitleiste |
-| N3.4 | fertig | Raumfaktor 0,2 als Standard, Leiter (T3) erfüllt, Partiedauer über der Untergrenze, Spieltestbogen `docs/spieltest-n3.md` |
-| N3.5 | fertig | Spielgeschwindigkeit 1× und 2×, Hinweis auf der Übungskarte |
+| N4.1 | fertig | Ausbaustufen, Kosten mit Aufschlag, Bauzeit, Verlust bei Eroberung, Hauptstadt, Kennzahlen; Bot-Runner-Optionen |
+| N4.2 | fertig | Schaltflächen am Planeten, Anzeige von Stufe, Hauptstadt und Bau, Bauzeit per URL |
+| N4.3 | fertig | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
+| N4.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
+| N4.5 | fertig | Hinweis auf der Übungskarte |
+| N4.6 | fertig | Quickfix des PO: Baumenü per Klick statt beim Überfahren |
 
-## Anforderungen Teil 3
+## Anforderungen Teil 4
 
 | REQ | Stand | Prüfung |
 | --- | --- | --- |
-| N3.01 Routen als Standard | umgesetzt | `routes.test.ts` |
-| N3.02 Raumfaktor | 0,2 Standard (Leiter hält; Rückfallstufen nicht nötig) | KI-Leiter |
-| N3.03 Gefecht über Zeit auf Routen | umgesetzt | `routes.test.ts` (Gegenverkehr, Einholen, Blockade, Anschluss, Fortsetzen, Gleichstand, freier Raum, Determinismus) |
-| N3.04 Produktion unter Belagerung | umgesetzt (`battle.siegeProduction`) | `battle.test.ts`; Messlauf unten |
-| N3.14 `fixed` entfernt | umgesetzt | `params.test.ts`, `gesture.test.ts` |
-| N3.05 KI-Lagebild | umgesetzt, in Zielbewertung und Quellenwahl genutzt | `situation.test.ts` |
-| N3.06 Zeitleiste | umgesetzt; Überschuss und Bedrohungen bei Mittel und Schwer | `forecast.test.ts` |
-| N3.11 Kennzahlen | umgesetzt (Bot-Bericht, Abschnitt Geländekennzahlen) | `series.test.ts` |
-| N3.12 Debug-Ansicht | umgesetzt (Engpassring, Front, Umverteilungspfeile) | – |
-| N3.07 Umverteilung | umgesetzt | `network.test.ts` |
-| N3.08 Angriffe und Verteidigung über Routen | umgesetzt | `network.test.ts` |
-| N3.09 Leiter und Abstimmung | alle Muss-Werte erfüllt; Rechenzeit 211 s (Soll nach E20 < 5 min) | KI-Leiter, `ai.test.ts` |
-| N3.10 Partiedauer | Untergrenze im Bot-Lauf erfüllt; Spieltest offen | KI-Leiter, `docs/spieltest-n3.md` |
-| N3.13 Spielgeschwindigkeit | umgesetzt (`src/game/clock.ts`) | `clock.test.ts` |
-| N3.15 Hinweis Übungskarte | umgesetzt (10 s am unteren Rand) | – |
+| N4.01 Ausbaustufen | umgesetzt (`rateOf`, `capOf`) | `upgrade.test.ts` |
+| N4.02 Kosten mit Aufschlag | umgesetzt | `upgrade.test.ts` |
+| N4.03 Bauzeit | umgesetzt | `upgrade.test.ts`, `clock.test.ts` |
+| N4.04 Verlust bei Eroberung | umgesetzt (`captureLoss` in `siegeTick`) | `upgrade.test.ts` |
+| N4.05 Hauptstadt | umgesetzt (`final`, `rebuild`) | `upgrade.test.ts` |
+| N4.06 Kennzahlen | umgesetzt (Bot-Bericht „Ausbaukennzahlen“) | `upgrade-stats.test.ts` |
+| N4.07 Bedienung | umgesetzt (`src/input/upgrade-buttons.ts`) | `upgrade-buttons.test.ts` |
+| N4.08 Anzeige | umgesetzt (`src/render/upgrades.ts`) | – |
+| N4.09 Bauzeit per URL | umgesetzt (`?build=2…5`, Endbildschirm nennt die Bauzeit) | `params.test.ts` |
+| N4.10 KI-Ausbau | umgesetzt (`src/ai/upgrade-plan.ts`) | `upgrade-plan.test.ts`; Kennzahlen im Bot-Bericht |
+| N4.11 KI-Hauptstadt | umgesetzt | `upgrade-plan.test.ts` |
+| N4.12 Ziele und Zeitleiste | umgesetzt (Zeitleiste mit Bau, Zielwert, Reserve, Belagerungsbedarf) | `forecast.test.ts`, `upgrade-plan.test.ts` |
+| N4.13 Debug | umgesetzt (Kandidaten, Hauptstadt, nächster Bau) | – |
+| N4.14 KI-Leiter | erfüllt bis auf eine Kennzahl (Mittel – Leicht auf Klein: Ausbauanteil Leicht 17 % > Mittel 15 %) | `docs/sim/n4/` |
+| N4.15 Messläufe | erfüllt; Rückfallregel greift nicht, `final` bleibt | `docs/sim/n4-aufschlag/`, `-stufenverlust/`, `-hauptstadt/` |
+| N4.16 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n4.md` |
+| N4.17 Hinweis | umgesetzt (nach dem Routenhinweis 10 s, `Hud.showHints`) | Browser-Prüfung |
 
-## Umsetzungsdetails N3.1
+## Umsetzungsdetails N4.1
 
-- Gefechte auf Routen (`src/sim/route-battle.ts`): Flotten bleiben Flotten und werden gehalten (`battleId`). Begegnung, wenn sich die Reihenfolge zweier feindlicher Flotten auf derselben Route innerhalb eines Ticks umkehrt (Gegenverkehr oder Einholen); Treffpunkt linear interpoliert. Wer eine laufende Stelle passieren würde, hält dort und tritt bei. Verluste werden der zuerst eingetroffenen Flotte einer Seite abgezogen. Nach dem Ende fliegen die Überlebenden ihren geplanten Weg weiter.
-- Ablauf je Tick: Bewegen (mit Blockade) → Begegnungen → Abschnittsenden → Routengefechte → Planetengefechte → Produktion.
-- Wegplanung über eine je Karte vorberechnete Topologie (Index, Nachbarn, Abstände); dreimal schneller als im Versuch.
-- Messlauf Belagerung (Raumfaktor 0,4, je 200 Partien Mittel – Mittel, Berichte in `docs/sim/n3-belagerung/`):
+- `src/sim/upgrade.ts`: Multiplikator m = 1 + 0,5 × Stufe (+1 Hauptstadt); `rateOf`/`capOf` ersetzen alle direkten Zugriffe auf Rate und Obergrenze nach Größe (Simulation, Zeitleiste, KI, Anzeige).
+- Befehl `{ type: 'upgrade', owner, planet, kind: 'level' | 'capital' }`, ausgeführt über `orderUpgrade` mit Prüfung (eigener Planet, kein laufender Bau, kein Gefecht, höchste Stufe, Hauptstadt verfügbar, Bestand deckt Kosten).
+- Aufschlag: +20 % je gehaltener oder im Bau befindlicher Stufe der Fraktion (Hauptstadt zählt nicht), aufgerundet.
+- Bau: Ende nach `buildTime` × 20 Ticks (Hauptstadt doppelt); Ereignis `build-end` im Tick, in dem der Zähler 0 erreicht; die neue Stufe gilt ab dem folgenden Tick. Ablauf je Tick: Befehle → Bewegen → Begegnungen → Abschnittsenden → Routengefechte → Planetengefechte → Bau → Produktion.
+- Eroberung: `captureLoss` in `siegeTick` (gemeinsam mit der Zeitleiste): Stufe −1 (oder alle), Hauptstadt erlischt, Bau bricht ab; Ereignisse `build-abort`, `level-capture`. Hauptstadtwahl je Fraktion: `open`, `done` (fertig oder bei `final` verloren), `rebuild` (verloren, neue Wahl zu doppelten Kosten).
+- Kennzahlen (`src/game/upgrade-stats.ts`): Anteil der Produktion in Ausbau, Bauten pro Minute, mittlere Stufe, Hauptstadt (Anteil, Zeitpunkt, Startplanet, Größe, Gegnergrenze, Verlust), Stufen verloren/übernommen, Sieg der ersten Hauptstadt.
+- Bot-Runner: `--escalation`, `--level-loss`, `--capital-loss`, `--build`, `--no-upgrade a|b|ab`. Die KI baut bis N4.3 nicht aus.
 
-| Kennzahl (Klein / Mittel / Groß) | ohne Weiterproduktion | mit Weiterproduktion |
-| --- | --- | --- |
-| Median Dauer | 1,3 / 1,8 / 2,7 min | 1,5 / 2,7 / 5,8 min |
-| 90. Perzentil | 1,8 / 2,8 / 5,5 min | 2,4 / 4,3 / 10,5 min |
-| Besitzwechsel pro Minute | 12,1 / 14,5 / 19,7 | 9,0 / 10,6 / 12,3 |
-| Führungswechsel je Partie | 1,6 / 2,1 / 2,8 | 1,7 / 2,5 / 4,0 |
-| Entscheidung bei | 52 / 40 / 29 % | 50 / 35 / 37 % |
-| Über 20 min | 0 / 0 / 1 % | 0 / 0 / 2 % |
+## Umsetzungsdetails N4.2
 
-## Umsetzungsdetails N3.2
+- Schaltflächen: Beim Überfahren eines eigenen Planeten erscheinen oben rechts „St. n“ mit Kosten und oben links ein Stern mit den Hauptstadtkosten (solange die Fraktion keine Hauptstadt hat). Abstand = Trefferradius des Planeten + Radius der Schaltfläche; Radius = `input.minHitRadiusPx`. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, und verschwinden während des Ladens. Ausgegraut, wenn der Befehl ungültig wäre (Bestand, Bau, Gefecht); ein Klick darauf gibt keinen Befehl. Während des Baus zeigen sie den Fortschritt.
+- Anzeige für alle Fraktionen: goldene Punkte über dem Planeten je Stufe, Stern für die Hauptstadt, goldener Fortschrittsring während des Baus; Bauende mit goldener Welle, Abbruch mit grauem Aufblitzen. Der Füllstandsring folgt der Obergrenze mit Multiplikator.
+- `?build=<s>` setzt die Bauzeit zwischen 2 und 5 s; der Endbildschirm nennt sie.
 
-- Lagebild (`src/ai/situation.ts`): je Karte einmal Routendistanzen und Engpasswert (Betweenness nach Brandes auf dem gewichteten Routengraph, Anteil der kürzesten Wege aller Planetenpaare durch den Planeten); oberstes Fünftel = Engpässe. Je Entscheidung Front (Route zu einem fremden Planeten, auch neutral, Entscheidung E16, oder gegnerische Planeten innerhalb von 4 s Routenflug bzw. anfliegende Flotten), Hinterland, Bedarf je Frontplanet und die Zahl eigener Teilnetze, die ein Ziel verbindet.
-- Zeitleiste (`src/ai/forecast.ts`): je Planet Tick für Tick mit denselben Funktionen wie die Simulation (`siegeTick`, `productionTick`); Ankünfte aus der exakten Restflugzeit je Abschnitt. Überschuss = kleinster Bestand im Horizont, 0 wenn der Planet fällt. Flotten in Routengefechten bleiben außen vor.
-- Gefechts- und Produktionsschritt sind dafür als reine Funktionen aus der Simulation herausgezogen; die Simulation nutzt dieselben.
-- Kennzahlen (REQ-N3.11) in `src/game/match.ts` und `series.ts`; im Bericht je Seite A / B: Sendungen und Schiffe durch den freien Raum, Anteil der Planetenschiffe auf Frontplaneten (sekündlich gemittelt), verfallene Produktion; je Partie: Gefechte auf Routen und Besitzwechsel an Engpässen pro Minute.
-- Der 2-ms-Test misst jetzt das 95. Perzentil von 60 Entscheidungen; das Maximum schwankte unter Last paralleler Testprozesse.
+## Umsetzungsdetails N4.3
 
-## Umsetzungsdetails N3.5
+- `src/ai/upgrade-plan.ts`: Planer je Entscheidung in zwei Phasen. „Früh“ (nach der Verteidigung, vor Umverteilung und Angriffen): Hauptstadt und Stufen im Hinterland, bei Leicht auf allen Planeten. „Spät“ (nach den Angriffen): nur Schwer, auf Engpässen an der Front ohne Bedrohung. Angriffe ziehen bei Mittel und Schwer nur von Frontplaneten; das Hinterland zahlt den Ausbau also aus Schiffen, die sonst an die Front verlegt würden.
+- Bezahlbar ist ein Bau, wenn der Bestand abzüglich Reservierungen der Entscheidung die Kosten deckt, mit Zeitleiste höchstens bis zum Überschuss. Leicht verlangt zusätzlich einen vollen Planeten (≥ 90 % der Obergrenze). Jeder Bau ist ein Befehl im Budget; Bauaufträge stehen in der Befehlsliste hinter den Sendungen.
+- Reihenfolge: Leicht Zufall, Mittel größter Planet, Schwer Produktionsgewinn × Restspielzeit (angenommen 480 s, mindestens 90 s) abzüglich Kosten je Schiff; Schwer baut nur, was sich bis Spielende auszahlt. Der Aufschlag eigener Aufträge derselben Entscheidung ist eingerechnet.
+- Hauptstadt: Leicht ab 60 s größter Planet; Mittel ab 20 s größter Hinterlandplanet (Gleichstand: kleinerer Engpasswert). Beide sparen auf dem gewählten Planeten (Sendungen lassen die Kosten dort liegen) und bauen dort keine Stufe. Schwer ab 0 s: Wert = Produktionsgewinn × Restspielzeit × (1 − Risiko) − Kosten; Risiko 50 % an der Gegnergrenze, 25 % an der Front. Schwer nimmt einen bezahlbaren Kandidaten mit mindestens 80 % des besten Werts; sonst wartet es auf den besten, wenn Bestand und Produktion ihn in 20 s bezahlen, oder auf einen Planeten, den die Zeitleiste in 20 s in eigener Hand sieht. Ein Ansparen mit Sendesperre hat Schwer im Probelauf geschwächt (Schwer – Mittel 33–53 %) und entfällt bei Schwer.
+- Ziele (Mittel, Schwer): Wert = Produktion nach der Eroberung (eine Stufe weniger) × (1 + 0,25 × Stufe), Hauptstadt × 1,5. Schwer hält auf eigenen ausgebauten Planeten an der Gegnergrenze 10 % je Stufe und 20 % für die Hauptstadt zusätzlich zurück; im Hinterland nicht (Probelauf: Reserve überall kostete Schwer 15–30 Prozentpunkte gegen Mittel).
+- Belagerungsbedarf (`siegeNeed`, Mittel und Schwer): Ein produzierender Verteidiger wächst während der Belagerung. Ohne diese Schätzung griffen die KIs ausgebaute Planeten mit zu kleinen Wellen an; Schwer – Leicht endete auf Klein und Mittel in 8–9 von 40 Partien im Patt.
+- Zeitleiste: laufende Bauten mit Bauende und neuem Multiplikator (gemeinsame Funktion `buildTick`).
+- Debug: je KI Ausbaukandidaten und Hauptstadtkandidaten mit Kosten und Wert, nächster Bau oder Sparziel.
+- Verteidigung nach `src/ai/defend.ts` ausgelagert (Dateigröße des Controllers).
+- Kennzahl „Stufen je Partie (Median)“ ergänzt.
 
-- Spielgeschwindigkeit: Schaltflächen 1× und 2× neben der Pause; `GameClock` rechnet bei 2× doppelt so viele Ticks je Echtzeitsekunde. Die Ladezeit der Sendegeste bleibt Echtzeit; Endbildschirm und Spieltest messen Spielzeit (Ticks).
-- Übungskarte: Beim Start erscheint 10 s lang „Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.“
+## Umsetzungsdetails N4.4
 
-## Umsetzungsdetails N3.4
+- Abstimmung: Hauptstadtkosten 10 × Größe statt 15 (Mittel mit gegen ohne Ausbau auf Mittel/Groß 55–59 % → 67/65 %); Leicht behält beim Ausbau seine übliche Reserve (40 %), damit sein Ausbauanteil unter dem von Mittel liegt (E33 „zurückhaltender“). Übrige Werte wie vorgeschlagen.
+- Schlussprüfung der Bauaufträge (`affordableBuilds`): Eine Sendung nimmt mindestens den Mindestanteil und kann mehr Schiffe nehmen als reserviert; ein Bau, den der Bestand danach nicht mehr deckt, entfällt (T2 fand einen ungültigen Befehl).
+- Leiter (`docs/sim/n4/`, 256 s Rechenzeit): alle Zielwerte aus REQ-N3.09 erfüllt; Mittel – Mittel ohne Ausbau 60 / 67 / 65 %; Schwer – Schwer ohne Ausbau 59 / 69 / 62 % (unter 90 %); Hauptstadt gegen Passiv 100 % auf allen Stufen; Schwer baut die Hauptstadt in Schwer – Mittel auf Mittel/Groß in 48 / 40 % der Partien auf dem Startplaneten.
+- Messläufe je 200 Partien (`docs/sim/n4-*/README.md`): Groß „Entscheidung bei“ 27 % (Ausgangsstand 26 %), Führungswechsel 4,9 (4,1).
+- Bot-Runner: `--name <Zusatz>` für den Dateinamen; Leiter mit Ausbau-Zielwerten und Beobachtung Schwer – Schwer ohne Ausbau.
+- Testlauf im Takt-Test endet jetzt mit dem Spielende (Endlosschleife, als Mittel den Skriptspieler schneller schlug).
 
-- Raumfaktor 0,2 ist Standard; die Leiter hält, die Rückfallstufen 0,25 und 0,3 waren nicht nötig.
-- Abstimmung (Abweichungen von den Werten aus Teil 2, alle in `config.ts`): Sicherheitsmarge Mittel 0,75 statt 0,25 (sonst Patt auf Groß, 20–25 % der Partien Mittel – Mittel über 20 Minuten); Schwer behält 0,6 statt 1,0 der Gegenschlag-Stärke zurück und plant 0,25 statt 0,5 Haltezuschlag; neuer Stillstandsbrecher: Sind mindestens 50 % der eigenen Planeten voll, entfällt die Überlegenheitsschwelle.
-- Koordinationsart `timed` entfernt; Schwer sammelt (`gather`).
-- Rechenzeit: Zeitleiste mit geschlossenem Pfad für Planeten ohne Ankünfte und Gefechte; Gegenschlag-Schätzung über die vorberechneten Routendistanzen statt eigener Wegplanung je gegnerischem Planeten; Gegenschläge je Entscheidung zwischengespeichert. Große Partie Schwer – Mittel 4,1 s → 2,2 s.
-- Bot-Bericht prüft statt des Zielkorridors die Untergrenze aus REQ-N3.10.
+## Umsetzungsdetails N4.6 (Quickfix)
 
-Leiter bei Raumfaktor 0,2 (100 Partien je Paarung, 200 für Mittel – Mittel, Klein / Mittel / Groß):
-
-| Ziel | Ergebnis | Zielwert |
-| --- | --- | --- |
-| Schwer – Leicht | 95 / 97 / 100 % | ≥ 80 % |
-| Mittel – Leicht | 94 / 100 / 100 % | ≥ 65 % |
-| Schwer – Mittel | 65 / 82 / 92 % | ≥ 60 % |
-| Mittel – Mittel: Ende in 20 min | 100 / 100 / 93 % | ≥ 90 % |
-| Mittel – Mittel: Startplatz 1 | 49 / 47 / 46 % | 40–60 % |
-| Jede Stufe – Passiv | 100 % | 100 % |
-| Median Mittel – Mittel | 2,5 / 4,4 / 11,1 min | ≥ 1,3 / 1,8 / 2,7 min |
-| Führungswechsel Mittel – Mittel | 2,4 / 3,6 / 3,8 | Beobachtung |
-| Entscheidung bei | 48 / 45 / 22 % | Beobachtung |
-
-## Umsetzungsdetails N3.3
-
-- KI (`src/ai/controller.ts`) arbeitet je Entscheidung mit einem Lagebild, der Zeitleiste und – bei Schwer – den Trennplaneten des Gegners (`src/ai/network.ts`).
-- Stufenwerte (neu in der Konfiguration): Leicht `terrain none`, keine Umverteilung, freier Raum egal, keine Zeitleiste. Mittel `terrain front`, Umverteilung zum nächsten Frontplaneten, meidet freien Raum, Zeitleiste 10 s. Schwer `terrain full`, Umverteilung nach Bedarf und Engpass, meidet freien Raum, Zeitleiste 20 s, Koordination `gather`.
-- Angriffe: Quellen nur Frontplaneten (Mittel, Schwer); erwartete Garnison plus feindliche Flotten auf dem geplanten Weg; freier Raum nur, wenn mindestens 30 % schneller als der Routenweg oder kein Routenweg besteht. Zielwert × (1 + 0,5 je zusätzlich verbundenem eigenen Teilnetz); Schwer zusätzlich × (1 + normierter Engpasswert) und × 2 für Planeten, deren Verlust das gegnerische Netz trennt.
-- Sammeln (Schwer): Kommen mehrere Quellen nicht innerhalb von 1,5 s an, ziehen sie Schiffe auf der zielnächsten Quelle zusammen; das Ziel erhält 10 s doppelten Wert.
-- Verteidigung: Mittel und Schwer leiten Bedrohungen aus der Zeitleiste ab (ein Planet gilt als bedroht, wenn er in der Vorhersage fällt; Fehlbedarf = Schiffe des Angreifers nach dem Fall + 1). Schwer räumt nur, was laut Vorhersage fällt. Mit der alten Bedrohungsschätzung räumte Schwer unter der neuen Belagerungsregel haltbare Planeten und gewann gegen Mittel nur 0–8 %.
-- Eigene Engpässe an der Front: Schwer hält mindestens 30 % der Schiffe.
-- Probe (40 Partien je Paarung, Startseed 11): Raum 0,2 – Schwer–Leicht 95 / 95 / 98 %, Mittel–Leicht 95 / 98 / 100 %, Schwer–Mittel 75 / 63 / 68 %, Median Mittel–Mittel 2,5 / 4,6 / 12,8 min, davon über 20 min 0 / 0 / 25 %. Raum 0,4 – Schwer–Mittel 85 / 78 / 83 %, über 20 min 3 / 5 / 20 %. Die Abstimmung auf ≥ 90 % Spielende folgt in N3.4.
-
-## Vorher-Messung (Stand N3.2, KI noch ohne Geländewissen)
-
-Vollständige Leiter je Raumfaktor: `docs/sim/n3-vorher/raum-0.4/`, `docs/sim/n3-vorher/raum-0.2/`.
-
-| Ziel (Klein / Mittel / Groß) | Raum 0,4 | Raum 0,2 |
-| --- | --- | --- |
-| Schwer – Leicht (≥ 80 %) | 76 / 87 / 99 % | 78 / 80 / 68 % |
-| Mittel – Leicht (≥ 65 %) | 92 / 99 / 99 % | 95 / 96 / 100 % |
-| Schwer – Mittel (≥ 60 %) | 54 / 68 / 56 % | 47 / 41 / 18 % |
-| Median Mittel – Mittel | 1,5 / 2,7 / 5,8 min | 1,7 / 3,6 / 6,4 min |
-| Rechenzeit der Leiter | 149 s | 160 s |
-
-- Sendungen durch den freien Raum (Schwer / Leicht, Raum 0,4): 29 / 44 %, 46 / 56 %, 47 / 66 %.
-- Anteil der Schiffe auf Frontplaneten liegt bei allen Stufen zwischen 63 und 98 %, bei Leicht am höchsten. Mit der Frontdefinition E16 (neutrale Nachbarn zählen) ist fast jeder Planet Front; die Kennzahl unterscheidet wenig.
-- Verfallene Produktion Mittel – Mittel, Groß: 30 % (Raum 0,4).
+- Rückmeldung des PO: Das Bauen über die Schaltflächen beim Überfahren funktionierte nicht zuverlässig. Wahrscheinliche Ursache: Zwischen Planetenrand und Schaltfläche lag eine Lücke von etwa 5 Pixeln; auf dem Weg dorthin verlor der Zeiger den Planeten, und die Schaltflächen verschwanden.
+- Neu (Vorschlag des PO): Ein kurzer Klick (unter `input.clickMs` = 300 ms, ohne den Planeten zu verlassen) auf einen eigenen Planeten öffnet das Baumenü mit denselben Schaltflächen. Es bleibt offen, bis man daneben klickt, rechts klickt, denselben Planeten erneut anklickt oder den Planeten verliert. Halten und Ziehen bleibt die Sendegeste; beim Laden verschwindet das Menü.
+- Hinweis auf der Übungskarte entsprechend: „Klicke kurz auf einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.“
 
 ## Hinweise
 

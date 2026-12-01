@@ -1,5 +1,6 @@
 import { AiController } from '../ai/controller';
 import { hostileBorder, terrain } from '../ai/situation';
+import { createUpgradeStats, recordUpgradeEvents, sampleLevels, type UpgradeStats } from './upgrade-stats';
 import type { AiLevel, GameConfig } from '../config';
 import { deriveSeed } from '../sim/rng';
 import { createGame, totalShips } from '../sim/state';
@@ -29,6 +30,13 @@ export interface Match {
   captures: number;
   /** Terrain figures (REQ-N3.11). */
   terrainStats: TerrainStats;
+  /** Upgrade figures (REQ-N4.06). */
+  upgradeStats: UpgradeStats;
+}
+
+export interface MatchOptions {
+  /** Factions whose AI must not upgrade (bot runner `--no-upgrade`, REQ-N4.14). */
+  noUpgrade?: readonly Faction[];
 }
 
 /** Counters for the terrain figures of REQ-N3.11. */
@@ -52,12 +60,20 @@ export { totalShips };
  * Creates a match. `controllers` names the AI for each faction it should steer; factions without
  * an entry take commands from outside (the human player) or stay passive.
  */
-export function createMatch(map: MapDef, config: GameConfig, controllers: Partial<Record<Faction, Controller>>, seed: number): Match {
+export function createMatch(
+  map: MapDef,
+  config: GameConfig,
+  controllers: Partial<Record<Faction, Controller>>,
+  seed: number,
+  options: MatchOptions = {},
+): Match {
   const state = createGame(map);
   const ais: AiController[] = [];
   state.factions.forEach((faction, index) => {
     const level = controllers[faction];
-    if (level && level !== 'passive') ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config));
+    if (level && level !== 'passive') {
+      ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config, !options.noUpgrade?.includes(faction)));
+    }
   });
   const terrainStats: TerrainStats = {
     sends: zero(),
@@ -69,7 +85,17 @@ export function createMatch(map: MapDef, config: GameConfig, controllers: Partia
     routeBattles: 0,
     chokeCaptures: 0,
   };
-  const match: Match = { config, state, controllers: ais, history: [], maxPlanets: zero(), rejectedAi: 0, captures: 0, terrainStats };
+  const match: Match = {
+    config,
+    state,
+    controllers: ais,
+    history: [],
+    maxPlanets: zero(),
+    rejectedAi: 0,
+    captures: 0,
+    terrainStats,
+    upgradeStats: createUpgradeStats(state),
+  };
   record(match);
   return match;
 }
@@ -82,6 +108,7 @@ function record(match: Match): void {
   if (state.tick % config.tickRate === 0 || state.status !== 'playing') {
     const ships = { player: totalShips(state, 'player'), enemy: totalShips(state, 'enemy') };
     match.history.push({ t: state.tick / config.tickRate, ships });
+    sampleLevels(match.upgradeStats, state);
     for (const f of state.factions) {
       const own = state.planets.filter((p) => p.owner === f);
       const onPlanets = own.reduce((sum, p) => sum + p.ships, 0);
@@ -102,6 +129,7 @@ export function stepMatch(match: Match, outside: readonly Command[] = []): void 
   const rejected = step(state, config, [...outside, ...aiCommands]);
   match.rejectedAi += rejected.filter((c) => aiCommands.includes(c)).length;
   for (const c of match.controllers) c.observe(state.events, state.tick);
+  recordUpgradeEvents(match.upgradeStats, state, config.tickRate);
   const ts = match.terrainStats;
   const chokepoints = terrain(state).chokepoints;
   for (const e of state.events) {

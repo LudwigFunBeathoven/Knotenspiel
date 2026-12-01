@@ -138,16 +138,14 @@ export class Hud {
     this.speedButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === value)));
   }
 
-  /** Shows a one-line hint at the bottom for a few seconds (REQ-N3.15); null hides it. */
-  showHint(text: string | null): void {
+  /** Shows one-line hints at the bottom one after another, each for a few seconds (REQ-N3.15, N4.17); empty hides. */
+  showHints(texts: readonly string[]): void {
     if (this.hintTimer !== null) window.clearTimeout(this.hintTimer);
+    this.hintTimer = null;
+    const [text, ...rest] = texts;
     this.hint.textContent = text ?? '';
-    this.hint.hidden = text === null;
-    if (text !== null) {
-      this.hintTimer = window.setTimeout(() => {
-        this.hint.hidden = true;
-      }, HINT_SECONDS * 1000);
-    }
+    this.hint.hidden = text === undefined;
+    if (text !== undefined) this.hintTimer = window.setTimeout(() => (rest.length ? this.showHints(rest) : (this.hint.hidden = true)), HINT_SECONDS * 1000);
   }
 
   setPaused(paused: boolean): void {
@@ -181,6 +179,7 @@ export class Hud {
       this.info.sizeLabel,
       ...(this.info.aiLabel ? [this.info.aiLabel] : []),
       ...(this.info.seed !== null ? [`Seed ${this.info.seed}`] : []),
+      `Bauzeit ${String(this.config.upgrade.buildTime).replace('.', ',')} s`,
     ];
     this.details.textContent = parts.join(' · ');
     this.renderStats(match);

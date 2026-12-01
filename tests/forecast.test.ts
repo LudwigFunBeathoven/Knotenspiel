@@ -6,7 +6,7 @@ import { generateMap } from '../src/gen/generate';
 import { send } from '../src/sim/send';
 import { step } from '../src/sim/step';
 import type { GameState } from '../src/sim/types';
-import { config, newGame, planet } from './helpers';
+import { config, newGame, planet, upgradeCmd } from './helpers';
 
 const cfg = config();
 
@@ -42,6 +42,17 @@ describe('forecast (REQ-N3.06)', () => {
     for (let t = 0; t < 130; t++) step(state, cfg); // the first wave is fighting
     send(state, cfg, 'player', ['home'], 'enemy', 1);
     expect(compare(state, cfg, 15)).toBeLessThanOrEqual(1);
+  });
+
+  it('matches the simulation with running builds (REQ-N4.12)', () => {
+    const state = newGame();
+    planet(state, 'home').ships = 38;
+    planet(state, 'enemy').ships = 39;
+    step(state, cfg, [upgradeCmd('home', 'level'), upgradeCmd('enemy', 'capital', 'enemy')]);
+    expect(planet(state, 'home').build).not.toBeNull();
+    expect(planet(state, 'enemy').build?.kind).toBe('capital');
+    // Both builds end within the horizon; production and cap change at the build end.
+    expect(compare(state, cfg, 10)).toBeLessThanOrEqual(1);
   });
 
   it('matches mid-game AI states on generated maps once orders stop', () => {

@@ -10,6 +10,8 @@ export const theme = {
   text: '#ffffff',
   label: '#9aa3b5',
   route: 'rgba(154, 163, 181, 0.22)',
+  upgrade: '#f2c94c',
+  buttonFill: 'rgba(18, 24, 38, 0.95)',
   capTrack: 'rgba(255, 255, 255, 0.08)',
   chargeTrack: 'rgba(255, 255, 255, 0.10)',
   charge: '#e8eefc',

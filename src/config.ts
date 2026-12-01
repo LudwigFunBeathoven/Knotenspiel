@@ -61,6 +61,21 @@ export interface AiLevelSpec {
   avoidSpace: boolean;
   /** Seconds of planet forecast (REQ-N3.06); 0 = no forecast. */
   forecastHorizon: number;
+  /** Upgrades (REQ-N4.10): when, where, how many at once, in which order. */
+  upgradeTrigger: 'full' | 'full-or-surplus' | 'surplus';
+  upgradeWhere: 'all' | 'hinterland' | 'hinterland-and-safe-chokepoints';
+  /** Builds running at once; 0 = no limit. */
+  upgradeConcurrent: number;
+  upgradeOrder: 'random' | 'largest' | 'gain';
+  /** Capital (REQ-N4.11): earliest game second, choice, and whether to wait for a better candidate. */
+  capitalEarliest: number;
+  capitalChoice: 'largest' | 'largest-hinterland' | 'score';
+  capitalWait: boolean;
+  /** Extra share of ships kept on own upgraded planets per level, and on the capital (REQ-N4.12, Hard). */
+  upgradeReserve: number;
+  capitalReserve: number;
+  /** Value hostile upgraded planets and capitals higher (REQ-N4.12). */
+  targetUpgrades: boolean;
   /** Probability of picking the second-best target. */
   errorRate: number;
   /**
@@ -68,6 +83,29 @@ export interface AiLevelSpec {
    * hostile total, or while neutral targets are out of reach. Below 1 disables the rule.
    */
   superiority: number;
+}
+
+/** Upgrades and capital (part 4, REQ-N4.01–N4.05). */
+export interface UpgradeConfig {
+  /** Highest upgrade level. */
+  maxLevel: number;
+  /** Multiplier per level on production and cap: m = 1 + levelBonus × level (+ capitalBonus). */
+  levelBonus: number;
+  capitalBonus: number;
+  /** Base cost per planet size for level 1, 2, … (index = level − 1). */
+  cost: number[];
+  /** Cost surcharge per level the faction holds or builds at the start of a build. */
+  escalation: number;
+  /** Build time in seconds; the capital takes capitalTimeFactor times as long. */
+  buildTime: number;
+  capitalTimeFactor: number;
+  /** Levels lost on capture: 1, or 'all' (back to level 0; measurement only). */
+  levelLoss: 1 | 'all';
+  /** Capital cost per planet size. */
+  capitalCost: number;
+  /** After losing the finished capital: 'final' (no new choice) or 'rebuild' (new choice at rebuildCostFactor × cost). */
+  capitalLoss: 'final' | 'rebuild';
+  rebuildCostFactor: number;
 }
 
 /** All gameplay values live here. Simulation code receives a config object and never hard-codes values. */
@@ -99,6 +137,7 @@ export interface GameConfig {
     /** A besieged planet keeps producing (REQ-N3.04). false restores the rule of part 2 (measurement only). */
     siegeProduction: boolean;
   };
+  upgrade: UpgradeConfig;
   /** Fleet speed in world units per second. */
   fleetSpeed: number;
   routes: {
@@ -116,6 +155,8 @@ export interface GameConfig {
     minHitRadiusPx: number;
     /** Extra hit radius around the drawn planet, in world units. */
     hitTolerance: number;
+    /** A press on an own planet released on it within this many milliseconds is a click: it opens the build menu. */
+    clickMs: number;
   };
   fx: {
     /** Visual feedback effects (render only). */
@@ -151,6 +192,20 @@ export interface GameConfig {
     gatherTime: number;
     /** Stalemate breaker: with at least this share of own planets full, hostile planets may be attacked without superiority. */
     stalemateFullShare: number;
+    /** Planet counts as full for the upgrade trigger 'full' at this share of its cap. */
+    upgradeFullShare: number;
+    /** Expected game length in seconds for payback estimates; at least `minRemaining` is assumed left. */
+    expectedGame: number;
+    minRemaining: number;
+    /** Capital risk: value is reduced by this share at the hostile border. */
+    capitalBorderRisk: number;
+    /** Hard waits up to this many seconds for a better capital candidate. */
+    capitalWaitTime: number;
+    /** Hard takes an affordable capital candidate with at least this share of the best score; better ones are worth waiting for. */
+    capitalTolerance: number;
+    /** Target value: × (1 + perLevel × level) for upgraded hostile planets, × capital for a hostile capital (REQ-N4.12). */
+    targetLevelBonus: number;
+    targetCapitalBonus: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
     maxKeepOfCap: number;
     /**
@@ -193,6 +248,20 @@ export const defaultConfig: GameConfig = {
   productionPerSecondBySize: { 1: 0.5, 2: 1, 3: 1.5 },
   capBySize: { 1: 20, 2: 40, 3: 60 },
   charge: { min: 0.1, time: 2.0, marks: [0.25, 0.5, 0.75], detent: 0.2 },
+  upgrade: {
+    maxLevel: 2,
+    levelBonus: 0.5,
+    capitalBonus: 1,
+    cost: [10, 20],
+    escalation: 0.2,
+    buildTime: 3,
+    capitalTimeFactor: 2,
+    levelLoss: 1,
+    // 15 proposed; 10 lifts Mittel with vs without upgrades on Mittel/Groß from 55–59 % to 69 % (N4.4).
+    capitalCost: 10,
+    capitalLoss: 'final',
+    rebuildCostFactor: 2,
+  },
   // 20 vs 20 lasts about 3.3 s, 30 vs 10 about 1.7 s, 100 vs 100 about 4.5 s.
   battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
   // Slowed by 30 % after the N2.1 playtest; longest route on the practice map (1200 units) ≈ 8.6 s.
@@ -200,7 +269,7 @@ export const defaultConfig: GameConfig = {
   // Fast in the own network, slow through open space. 0.2 holds the AI ladder (REQ-N3.02, N3.4).
   routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.2 },
   enemyProduces: true,
-  input: { minHitRadiusPx: 20, hitTolerance: 8 },
+  input: { minHitRadiusPx: 20, hitTolerance: 8, clickMs: 300 },
   fx: { enabled: true },
   ai: {
     levels: {
@@ -208,16 +277,22 @@ export const defaultConfig: GameConfig = {
         startDelay: 8, interval: 3, jitter: 0.2, ordersPerDecision: 1, ordersPerMinute: 15, reserve: 0.4, threatKeep: 0, holdFactor: 0,
         margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2, superiority: 1.6,
         terrain: 'none', redistribute: 'none', avoidSpace: false, forecastHorizon: 0,
+        upgradeTrigger: 'full', upgradeWhere: 'all', upgradeConcurrent: 1, upgradeOrder: 'random',
+        capitalEarliest: 60, capitalChoice: 'largest', capitalWait: false, upgradeReserve: 0, capitalReserve: 0, targetUpgrades: false,
       },
       normal: {
         startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
         margin: 0.75, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
         terrain: 'front', redistribute: 'nearest', avoidSpace: true, forecastHorizon: 10,
+        upgradeTrigger: 'full-or-surplus', upgradeWhere: 'hinterland', upgradeConcurrent: 2, upgradeOrder: 'largest',
+        capitalEarliest: 20, capitalChoice: 'largest-hinterland', capitalWait: false, upgradeReserve: 0, capitalReserve: 0, targetUpgrades: true,
       },
       hard: {
         startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 0.6, holdFactor: 0.25,
         margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'gather', errorRate: 0, superiority: 1.1,
         terrain: 'full', redistribute: 'need', avoidSpace: true, forecastHorizon: 20,
+        upgradeTrigger: 'surplus', upgradeWhere: 'hinterland-and-safe-chokepoints', upgradeConcurrent: 0, upgradeOrder: 'gain',
+        capitalEarliest: 0, capitalChoice: 'score', capitalWait: true, upgradeReserve: 0.1, capitalReserve: 0.2, targetUpgrades: true,
       },
     },
     arrivalWindow: 1.5,
@@ -234,6 +309,14 @@ export const defaultConfig: GameConfig = {
     chokeReserve: 0.3,
     gatherTime: 10,
     stalemateFullShare: 0.5,
+    upgradeFullShare: 0.9,
+    expectedGame: 480,
+    minRemaining: 90,
+    capitalBorderRisk: 0.5,
+    capitalWaitTime: 20,
+    capitalTolerance: 0.8,
+    targetLevelBonus: 0.25,
+    targetCapitalBonus: 1.5,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,
     waveFullShare: 0.9,

@@ -4,9 +4,12 @@ import { drawAiMarkers } from './debug';
 import type { DragState } from '../input/mouse';
 import type { Box } from '../input/selection';
 import { findPlanet } from '../sim/state';
+import { capOf } from '../sim/upgrade';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
 import { drawBattle, drawFleet, drawRouteBattle } from './fleets';
+import { drawPlanetUpgrade, drawUpgradeButtons } from './upgrades';
+import type { UpgradeButton } from '../input/upgrade-buttons';
 import type { FxSystem } from './fx';
 import { theme } from './theme';
 import { computeView, type View } from './view';
@@ -23,6 +26,8 @@ export interface FrameInput {
   /** Selected planets and the selection box being dragged (REQ-N2.09). */
   selected: readonly string[];
   box: Box | null;
+  /** Upgrade buttons of the hovered planet (REQ-N4.07). */
+  buttons: readonly UpgradeButton[];
   drag: DragState | null;
   /** Fraction of the current tick already elapsed, for interpolation. */
   alpha: number;
@@ -69,7 +74,7 @@ export class Renderer {
 
   draw(frame: FrameInput): void {
     const { ctx, view } = this;
-    const { state, drag, alpha, fx, nowMs, debugAis, selected, box } = frame;
+    const { state, drag, alpha, fx, nowMs, debugAis, selected, box, buttons } = frame;
     ctx.save();
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
@@ -92,6 +97,7 @@ export class Renderer {
     for (const battle of state.routeBattles) drawRouteBattle(ctx, state, battle, nowMs);
     if (drag) drawDrag(ctx, state, this.config, drag, fx.enabled, nowMs);
     if (box) this.drawBox(box);
+    drawUpgradeButtons(ctx, buttons, view.scale);
     if (debugAis.length > 0) drawAiMarkers(ctx, state, this.config, debugAis, view.scale);
     ctx.restore();
   }
@@ -115,6 +121,7 @@ export class Renderer {
     ctx.stroke();
 
     if (p.owner !== 'neutral') this.drawCapRing(p, r0, color);
+    drawPlanetUpgrade(ctx, p, r0, this.view.scale);
 
     ctx.fillStyle = theme.text;
     ctx.textAlign = 'center';
@@ -175,7 +182,7 @@ export class Renderer {
   private drawCapRing(p: Planet, r: number, color: string): void {
     const { ctx } = this;
     const ringR = r + theme.ringGap;
-    const fill = Math.min(1, p.ships / this.config.capBySize[p.size]);
+    const fill = Math.min(1, p.ships / capOf(p, this.config));
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);

@@ -1,0 +1,95 @@
+{
+  "settings": "Raumfaktor 0,2 · Produktion unter Belagerung: ja · Aufschlag 20 % · Stufenverlust alle · Hauptstadt final · Bauzeit 3 s",
+  "setup": {
+    "size": "s",
+    "a": "normal",
+    "b": "normal",
+    "runs": 200,
+    "seed": 1,
+    "maxMinutes": 20,
+    "noUpgrade": []
+  },
+  "games": 200,
+  "winRateA": 0.51,
+  "winRateB": 0.49,
+  "draws": 0,
+  "winRateSeatPlayer": 0.52,
+  "medianMinutes": 2.73125,
+  "p90Minutes": 4.298499999999999,
+  "overLimitShare": 0,
+  "capturesPerMinute": 4.580097534685529,
+  "leadChangesMean": 2.885,
+  "decisionPointMedian": 0.492552171668756,
+  "rejected": 0,
+  "spaceSendShare": [
+    0.1301597280599988,
+    0.1412378595413798
+  ],
+  "spaceShipShare": [
+    0.13057351520170177,
+    0.14438994232335692
+  ],
+  "frontShare": [
+    0.35180963527246645,
+    0.35171528427346793
+  ],
+  "wastedShare": [
+    0.02816307658369826,
+    0.029531022921423004
+  ],
+  "routeBattlesPerMinute": 0.16995003575516485,
+  "chokeCapturesPerMinute": 1.296743466965172,
+  "upgrade": {
+    "spentShare": [
+      0.058169449407408216,
+      0.05488551081710018
+    ],
+    "startedPerMinute": [
+      0.7086449393491466,
+      0.6538152864159357
+    ],
+    "completedPerMinute": [
+      0.6615459614689901,
+      0.6202050378987852
+    ],
+    "abortedPerMinute": [
+      0,
+      0
+    ],
+    "meanLevel": [
+      0.07234409667923415,
+      0.06347637822622298
+    ],
+    "levelsBuiltMedian": [
+      1,
+      1
+    ],
+    "capitalShare": [
+      0.64,
+      0.605
+    ],
+    "capitalMedianAt": [
+      70.45,
+      74.55
+    ],
+    "capitalOnStartShare": [
+      0.703125,
+      0.7603305785123967
+    ],
+    "capitalMeanSize": [
+      2,
+      1.975206611570248
+    ],
+    "capitalAtBorderShare": [
+      0,
+      0
+    ],
+    "capitalLostShare": [
+      0.2734375,
+      0.2892561983471074
+    ],
+    "levelsLostPerMinute": 0.07138040190481607,
+    "levelsTakenPerMinute": 0,
+    "firstCapitalWinRate": 0.8659217877094972
+  }
+}

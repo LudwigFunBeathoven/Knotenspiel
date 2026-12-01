@@ -1,6 +1,7 @@
 import type { AiLevelSpec, GameConfig } from '../config';
 import { findBattle } from '../sim/state';
 import type { Faction, GameState, Planet } from '../sim/types';
+import { capOf, rateOf } from '../sim/upgrade';
 import { fleetEta } from './paths';
 import { terrain } from './situation';
 
@@ -9,9 +10,9 @@ import { terrain } from './situation';
 export function productionWithin(state: GameState, config: GameConfig, planet: Planet, seconds: number): number {
   if (planet.owner === 'neutral' || (planet.owner === 'enemy' && !config.enemyProduces)) return 0;
   if (!config.battle.siegeProduction && findBattle(state, planet.id)) return 0;
-  const room = config.capBySize[planet.size] - planet.ships;
+  const room = capOf(planet, config) - planet.ships;
   if (room <= 0) return 0;
-  return Math.min(room, Math.floor(config.productionPerSecondBySize[planet.size] * seconds));
+  return Math.min(room, Math.floor(rateOf(planet, config) * seconds));
 }
 
 /** Ships of `me` already committed to a planet: fleets on the way and attackers in a battle there. */
@@ -48,6 +49,29 @@ export function expectedGarrison(
   return Math.max(0, garrison);
 }
 
+/**
+ * Smallest attack that takes a garrison which keeps producing `rate` ships/s during the siege
+ * (siege production, REQ-N2.04): attackers ≥ garrison + rate × duration, with the duration from the
+ * battle rate at the mean total. Higher upgrade levels make this matter (REQ-N4.12).
+ */
+export function siegeNeed(garrison: number, rate: number, config: GameConfig): number {
+  if (!(rate > 0) || !(garrison > 0) || !Number.isFinite(garrison) || !config.battle.siegeProduction) return garrison;
+  const { baseRate, perShip } = config.battle;
+  const enough = (a: number) => {
+    const speed = baseRate + (perShip * (a + garrison)) / 2;
+    return speed > rate && a >= garrison + (rate * garrison) / (speed - rate);
+  };
+  let lo = garrison;
+  let hi = garrison * 2 + 1;
+  for (let i = 0; i < 30 && !enough(hi); i++) hi *= 2;
+  for (let i = 0; i < 12 && hi - lo > 0.5; i++) {
+    const mid = (lo + hi) / 2;
+    if (enough(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
 export interface Threat {
   planet: Planet;
   /** Hostile ships on the way or fighting there. */
@@ -81,7 +105,7 @@ export function threats(state: GameState, config: GameConfig, me: Faction): Thre
  * `planet` produces while that strike is under way; plus hostile fleets already heading there.
  */
 export function strikePotential(state: GameState, config: GameConfig, me: Faction, planet: Planet): number {
-  const rate = planet.owner === 'neutral' ? 0 : config.productionPerSecondBySize[planet.size];
+  const rate = planet.owner === 'neutral' ? 0 : rateOf(planet, config);
   // Strike time from the map's precomputed route distances (normal route speed) or straight through
   // open space; cheaper than planning every hostile planet's way and close enough for an estimate.
   const { routeDistance } = terrain(state);

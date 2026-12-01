@@ -27,10 +27,25 @@ export interface MapDef {
   routes: Route[];
 }
 
+/** A running build on a planet (REQ-N4.03). */
+export interface Build {
+  kind: 'level' | 'capital';
+  /** Ticks until the build ends; the result applies in the tick after it reaches 0. */
+  ticksLeft: number;
+  totalTicks: number;
+  /** Ships paid at the start (lost on abort). */
+  cost: number;
+}
+
 /** Runtime planet. */
 export interface Planet extends PlanetDef {
   /** Fraction of the next ship already produced (0..1). */
   productionProgress: number;
+  /** Upgrade level 0..maxLevel (REQ-N4.01). */
+  level: number;
+  /** Capital of its owner (REQ-N4.05). */
+  capital: boolean;
+  build: Build | null;
 }
 
 /** A group of ships in flight. Individual ships exist only in the renderer. */
@@ -98,7 +113,11 @@ export type SimEvent =
   | { type: 'battle-loss'; planetId: string; losses: number }
   | { type: 'battle-end'; planetId: string; outcome: 'captured' | 'defended'; owner: Owner }
   | { type: 'route-battle'; x: number; y: number; phase: 'start' | 'end'; owners: Owner[]; winner: Owner | null }
-  | { type: 'route-battle-loss'; x: number; y: number; losses: number };
+  | { type: 'route-battle-loss'; x: number; y: number; losses: number }
+  | { type: 'build-start'; planetId: string; owner: Owner; kind: Build['kind']; cost: number }
+  | { type: 'build-end'; planetId: string; owner: Owner; kind: Build['kind'] }
+  | { type: 'build-abort'; planetId: string; owner: Owner; kind: Build['kind'] }
+  | { type: 'level-capture'; planetId: string; from: Owner; to: Owner; lost: number; taken: number; capitalLost: boolean };
 
 export interface GameState {
   world: World;
@@ -122,6 +141,8 @@ export interface GameState {
   lost: Record<Faction, number>;
   /** Production lost because planets were full, in ships (REQ-N3.11). */
   wasted: Record<Faction, number>;
+  /** Capital choice per faction (REQ-N4.05): 'open', 'done' (finished capital stands or was lost for good), 'rebuild' (lost, new choice at higher cost). */
+  capitalChoice: Record<Faction, 'open' | 'done' | 'rebuild'>;
   /** Events of the most recent tick. Cleared at the start of each tick. */
   events: SimEvent[];
 }
@@ -135,4 +156,12 @@ export interface SendCommand {
   share: number;
 }
 
-export type Command = SendCommand;
+/** Order to start an upgrade or the capital on an own planet (REQ-N4.02, N4.05). */
+export interface UpgradeCommand {
+  type: 'upgrade';
+  owner: Owner;
+  planet: string;
+  kind: Build['kind'];
+}
+
+export type Command = SendCommand | UpgradeCommand;

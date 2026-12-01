@@ -15,3 +15,13 @@ describe('applyUrlParams', () => {
     expect(defaultConfig.fx.enabled).toBe(true);
   });
 });
+
+describe('build time parameter (REQ-N4.09)', () => {
+  it('sets the build time within 2–5 s and clamps other values', () => {
+    expect(applyUrlParams(defaultConfig, '?build=4').upgrade.buildTime).toBe(4);
+    expect(applyUrlParams(defaultConfig, '?build=1').upgrade.buildTime).toBe(2);
+    expect(applyUrlParams(defaultConfig, '?build=9').upgrade.buildTime).toBe(5);
+    expect(applyUrlParams(defaultConfig, '?build=abc').upgrade.buildTime).toBe(defaultConfig.upgrade.buildTime);
+    expect(applyUrlParams(defaultConfig, '').upgrade.buildTime).toBe(defaultConfig.upgrade.buildTime);
+  });
+});
