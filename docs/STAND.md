@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.5` · letztes Inkrement: **N5.1** · T2 grün (208 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.5` · letztes Inkrement: **N5.2** · T2 grün (210 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
 
@@ -9,7 +9,7 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
 | N5.1 | fertig | Typen, Stufen, Kosten, Festung (Kampfkraft, Turm), Relais, Hauptplanet, Eroberung, vorgegebene Typen, Kennzahlen; KI-Übergangsregel; Bot-Runner-Optionen |
-| N5.2 | offen | Bedienung und Anzeige |
+| N5.2 | fertig | Bedienung und Anzeige |
 | N5.3 | offen | KI mit Typen, Debug |
 | N5.4 | offen | Leiter (T3), Messläufe, Spieltestbogen |
 | N5.5 | offen | Tall-Profil, Hinweis auf der Übungskarte |
@@ -28,7 +28,9 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | N5.08 Eroberung | umgesetzt (`captureLoss`, Ereignis `type-capture`) | `upgrade.test.ts` |
 | N5.09 Vorgegebene Typen | umgesetzt (`src/gen/presets.ts`, Symmetrieprüfung in `src/gen/rules.ts`) | `gen.test.ts` |
 | N5.10 Kennzahlen | umgesetzt (Bot-Bericht „Typkennzahlen“, „Hauptplanet und vorgegebene Typen“) | `upgrade-stats.test.ts` |
-| N5.11 – N5.21 | offen | – |
+| N5.11 Bedienung | umgesetzt (Baumenü, Untermenü Typwechsel, „Hauptplanet hierher“, Wirkungssatz) | `upgrade-buttons.test.ts`, `effect-text.test.ts` |
+| N5.12 Anzeige | umgesetzt (Typplakette, Stufenpunkte, Turmradius, Turmstrahl, hellere Relaisrouten) | Browser-Prüfung |
+| N5.13 – N5.21 | offen | – |
 
 ## Umsetzungsdetails N5.1
 
@@ -43,6 +45,14 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 - KI-Übergangsregel: Jeder Ausbau ist eine Werft (Typwahl, dann Stufe); eroberte Typen werden weiter ausgebaut. Der Hauptplanet wird ab `capitalEarliest` vorrangig ausgebaut. Ohne Hauptplanet wählt die KI einen neuen wie in Teil 4 (Neuwahl).
 - Baumenü (Logik für N5.11 bereits vollständig): Planet ohne Typ → drei Typen; typisierter Planet → nächste Stufe und „Typ wechseln“ (Untermenü); Hauptplanet → nächste Stufe; „Hauptplanet hierher“, solange Verlegung oder Neuwahl offen ist. Zeichen: Zahnrad, Schild, Antenne, Krone.
 - Bot-Runner: `--types-only shipyard b`, `--escalation-per-planet`, `--no-tower`, `--no-strength`, `--own-factor`. Entfallen: `--escalation`, `--level-loss`, `--capital-loss`.
+
+## Umsetzungsdetails N5.2
+
+- Baumenü wie in N4.6 per Klick; Schaltflächen auf einem Bogen über dem Planeten. „⇄“ öffnet das Untermenü mit den zwei anderen Typen; ein Klick daneben oder auf den Planeten schließt das Menü.
+- Wirkungssatz beim Überfahren einer Schaltfläche (`src/ui/effect-text.ts`), in einem Kasten über der Schaltfläche, z. B. „Festung St. 1: Verteidiger kämpfen ×1,25, Turm 0,5 Schiffe/s im Radius 100“.
+- Typzeichen als goldene Plakette oben links am Planetenrand (Zahnrad, Schild, Antenne, Krone), für alle Fraktionen und für vorgegebene neutrale Typen; Stufen als Punkte über dem Planeten.
+- Turmradius jeder Festung als gestrichelter Kreis in der Besitzerfarbe (neutral grau); Treffer als kurzer Strahl (200 ms) aus dem Ereignis `tower-hit`.
+- Vom Relais beschleunigte eigene Routen: doppelt so dick und fast deckend in der Besitzerfarbe.
 
 ## Hinweise
 

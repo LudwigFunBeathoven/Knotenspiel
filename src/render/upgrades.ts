@@ -1,20 +1,32 @@
 import type { UpgradeButton } from '../input/upgrade-buttons';
-import type { Planet } from '../sim/types';
+import type { GameConfig } from '../config';
+import { towerOf } from '../sim/tower';
+import type { GameState, Planet } from '../sim/types';
 import { theme } from './theme';
 import { drawTypeIcon } from './type-icons';
 
 /**
- * Type marks of a planet, visible for every faction (REQ-N5.12): the type glyph inside the planet
- * above the ship count, one dot per level above the planet, a gold progress ring while building.
+ * Type marks of a planet, visible for every faction (REQ-N5.12): the type glyph as a badge on the
+ * planet's rim (upper left, clear of the ship count), one dot per level above the planet, a gold
+ * progress ring while building.
  */
 export function drawPlanetUpgrade(ctx: CanvasRenderingContext2D, p: Planet, r: number, scale: number): void {
   const px = 1 / scale;
-  ctx.fillStyle = theme.upgrade;
   if (p.type !== 'none') {
-    ctx.globalAlpha = 0.9;
-    drawTypeIcon(ctx, p.type, p.x, p.y - r * 0.58, Math.max(r * 0.2, 5 * px));
-    ctx.globalAlpha = 1;
+    const badge = Math.max(9 * px, r * 0.3);
+    const bx = p.x - r * Math.SQRT1_2;
+    const by = p.y - r * Math.SQRT1_2;
+    ctx.fillStyle = theme.buttonFill;
+    ctx.strokeStyle = theme.upgrade;
+    ctx.lineWidth = 1.5 * px;
+    ctx.beginPath();
+    ctx.arc(bx, by, badge, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = theme.upgrade;
+    drawTypeIcon(ctx, p.type, bx, by, badge * 0.62);
   }
+  ctx.fillStyle = theme.upgrade;
   const top = p.y - r - theme.ringGap - 9 * px;
   for (let i = 0; i < p.level; i++) {
     const x = p.x + (i - (p.level - 1) / 2) * 11 * px;
@@ -72,4 +84,47 @@ export function drawUpgradeButtons(ctx: CanvasRenderingContext2D, buttons: reado
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/** Tower range of every fortress as a faint dashed circle in its owner's colour (REQ-N5.12). */
+export function drawTowerRanges(ctx: CanvasRenderingContext2D, state: GameState, config: GameConfig, scale: number): void {
+  const px = 1 / scale;
+  ctx.lineWidth = 1.5 * px;
+  ctx.setLineDash([5 * px, 5 * px]);
+  for (const p of state.planets) {
+    const tower = towerOf(p, config);
+    if (!tower || tower.rate <= 0) continue;
+    ctx.strokeStyle = theme.owner[p.owner];
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, tower.range, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+}
+
+/** The effect sentence of a menu button, in a box above it, at a constant screen size (REQ-N5.11). */
+export function drawTooltip(ctx: CanvasRenderingContext2D, b: UpgradeButton, text: string, scale: number, worldWidth: number): void {
+  const px = 1 / scale;
+  const size = 13 * px;
+  ctx.font = `${size}px ${theme.font}`;
+  const w = ctx.measureText(text).width + 16 * px;
+  const h = size + 12 * px;
+  const x = Math.min(Math.max(0, b.x - w / 2), worldWidth - w);
+  const above = b.y - b.r - 10 * px - h;
+  const y = above >= 0 ? above : b.y + b.r + 10 * px;
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = theme.buttonFill;
+  ctx.strokeStyle = theme.upgrade;
+  ctx.lineWidth = 1 * px;
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.fill();
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = theme.text;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + w / 2, y + h / 2);
 }

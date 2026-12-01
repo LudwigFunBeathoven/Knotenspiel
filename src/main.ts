@@ -2,6 +2,8 @@ import { defaultConfig } from './config';
 import mapData from './data/map-01.json';
 import { generateMap } from './gen/generate';
 import { MouseInput } from './input/mouse';
+import type { UpgradeButton } from './input/upgrade-buttons';
+import { effectText } from './ui/effect-text';
 import { FxSystem } from './render/fx';
 import { Renderer } from './render/renderer';
 import { parseMap } from './sim/map';
@@ -32,6 +34,12 @@ const PRACTICE_HINTS = [
   'Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.',
   'Klicke kurz auf einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.',
 ];
+
+/** Effect sentence of the menu button under the pointer (REQ-N5.11). */
+function tooltipFor(): { button: UpgradeButton; text: string } | null {
+  const button = running && !paused ? input.getHoverButton() : null;
+  return button ? { button, text: effectText(config, match.state, button) } : null;
+}
 
 function storage(): Storage | null {
   try {
@@ -145,6 +153,7 @@ function frame(now: number): void {
     selected: input.selection.list(),
     box: input.getBox(),
     buttons: running && !paused ? input.getButtons() : [],
+    tooltip: tooltipFor(),
   });
   if (running) strength.update(match.state, now);
   debug?.update(match, seed, now);

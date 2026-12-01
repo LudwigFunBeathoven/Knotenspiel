@@ -8,7 +8,8 @@ import { capOf } from '../sim/upgrade';
 import type { GameState, Planet, World } from '../sim/types';
 import { drawDrag } from './drag';
 import { drawBattle, drawFleet, drawRouteBattle } from './fleets';
-import { drawPlanetUpgrade, drawUpgradeButtons } from './upgrades';
+import { relayFactor } from '../sim/types-effects';
+import { drawPlanetUpgrade, drawTooltip, drawTowerRanges, drawUpgradeButtons } from './upgrades';
 import type { UpgradeButton } from '../input/upgrade-buttons';
 import type { FxSystem } from './fx';
 import { theme } from './theme';
@@ -26,8 +27,9 @@ export interface FrameInput {
   /** Selected planets and the selection box being dragged (REQ-N2.09). */
   selected: readonly string[];
   box: Box | null;
-  /** Upgrade buttons of the hovered planet (REQ-N4.07). */
+  /** Buttons of the open build menu (REQ-N5.11) and the effect sentence of the button under the pointer. */
   buttons: readonly UpgradeButton[];
+  tooltip: { button: UpgradeButton; text: string } | null;
   drag: DragState | null;
   /** Fraction of the current tick already elapsed, for interpolation. */
   alpha: number;
@@ -74,13 +76,14 @@ export class Renderer {
 
   draw(frame: FrameInput): void {
     const { ctx, view } = this;
-    const { state, drag, alpha, fx, nowMs, debugAis, selected, box, buttons } = frame;
+    const { state, drag, alpha, fx, nowMs, debugAis, selected, box, buttons, tooltip } = frame;
     ctx.save();
     ctx.fillStyle = theme.background;
     ctx.fillRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.translate(view.offsetX, view.offsetY);
     ctx.scale(view.scale, view.scale);
     this.drawRoutes(state);
+    drawTowerRanges(ctx, state, this.config, view.scale);
     for (const planet of state.planets) {
       // Sources and selected planets pulse gently (a steady state, not a timed effect).
       const marked = selected.includes(planet.id) || drag?.sources.includes(planet.id);
@@ -98,6 +101,7 @@ export class Renderer {
     if (drag) drawDrag(ctx, state, this.config, drag, fx.enabled, nowMs);
     if (box) this.drawBox(box);
     drawUpgradeButtons(ctx, buttons, view.scale);
+    if (tooltip) drawTooltip(ctx, tooltip.button, tooltip.text, view.scale, this.world.width);
     if (debugAis.length > 0) drawAiMarkers(ctx, state, this.config, debugAis, view.scale);
     ctx.restore();
   }
@@ -135,17 +139,21 @@ export class Renderer {
     ctx.fillText(p.name, p.x, p.y + r0 + theme.ringGap + 4 + labelSize * 0.6);
   }
 
-  /** Routes: thin grey lines; routes inside one faction's network in its colour. */
+  /**
+   * Routes: thin grey lines; routes inside one faction's network in its colour; routes a relay
+   * boosts brighter and thicker (REQ-N5.12).
+   */
   private drawRoutes(state: GameState): void {
     const { ctx } = this;
-    ctx.lineWidth = 2 / this.view.scale;
     for (const [a, b] of state.routes) {
       const p = findPlanet(state, a);
       const q = findPlanet(state, b);
       if (!p || !q) continue;
       const own = p.owner === q.owner && p.owner !== 'neutral';
+      const boosted = own && relayFactor(state, this.config, a, b) > 1;
       ctx.strokeStyle = own ? theme.owner[p.owner] : theme.route;
-      ctx.globalAlpha = own ? 0.45 : 1;
+      ctx.globalAlpha = boosted ? 0.95 : own ? 0.45 : 1;
+      ctx.lineWidth = (boosted ? 4 : 2) / this.view.scale;
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
       ctx.lineTo(q.x, q.y);

@@ -12,6 +12,7 @@ export const FX_DURATION = {
   wave: 300,
   pulse: 200,
   clash: 260,
+  beam: 200,
 } as const;
 
 interface PointEffect {
@@ -40,6 +41,8 @@ export class FxSystem {
   private effects: PlanetEffect[] = [];
   private launches = new Map<number, number>();
   private clashes: PointEffect[] = [];
+  /** Tower shots (REQ-N5.12): from the fortress to the hit. */
+  private beams: { planetId: string; x: number; y: number; owner: Owner; startMs: number }[] = [];
 
   constructor(readonly enabled: boolean) {}
 
@@ -78,6 +81,9 @@ export class FxSystem {
         case 'build-abort':
           this.effects.push({ kind: 'flash', planetId: e.planetId, owner: e.owner, startMs: nowMs, color: theme.label });
           break;
+        case 'tower-hit':
+          this.beams.push({ planetId: e.planetId, x: e.x, y: e.y, owner: e.owner, startMs: nowMs });
+          break;
         case 'battle-end':
           add('flash', e.planetId, e.owner);
           if (e.outcome === 'captured') add('wave', e.planetId, e.owner);
@@ -90,6 +96,7 @@ export class FxSystem {
   prune(nowMs: number): void {
     this.effects = this.effects.filter((e) => nowMs - e.startMs < FX_DURATION[e.kind]);
     this.clashes = this.clashes.filter((c) => nowMs - c.startMs < FX_DURATION.clash);
+    this.beams = this.beams.filter((b) => nowMs - b.startMs < FX_DURATION.beam);
     for (const [id, start] of this.launches) {
       if (nowMs - start >= FX_DURATION.eject) this.launches.delete(id);
     }
@@ -98,6 +105,7 @@ export class FxSystem {
   reset(): void {
     this.effects = [];
     this.clashes = [];
+    this.beams = [];
     this.launches.clear();
   }
 
@@ -167,6 +175,18 @@ export class FxSystem {
         ctx.arc(c.x, c.y, 6 + (14 + i * 6) * ease(t), 0, Math.PI * 2);
         ctx.stroke();
       });
+    }
+    for (const b of this.beams) {
+      const t = (nowMs - b.startMs) / FX_DURATION.beam;
+      const p = findPlanet(state, b.planetId);
+      if (!p || t < 0 || t >= 1) continue;
+      ctx.globalAlpha = 0.9 * (1 - t);
+      ctx.strokeStyle = b.owner === 'neutral' ? theme.upgrade : theme.owner[b.owner];
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }

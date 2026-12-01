@@ -40,6 +40,8 @@ export class MouseInput {
   private menuId: string | null = null;
   /** The type-change submenu of the open menu is shown (REQ-N5.11). */
   private changeMenu = false;
+  /** Menu button under the pointer, for the effect sentence (REQ-N5.11). */
+  private hoverButton: { planetId: string; action: string; target?: string } | null = null;
   enabled = true;
 
   constructor(
@@ -83,6 +85,13 @@ export class MouseInput {
     const { minHitRadiusPx, hitTolerance } = this.config.input;
     const hit = Math.max(this.config.radiusBySize[planet.size] + hitTolerance, minHitRadiusPx / scale);
     return upgradeButtons(this.getState(), this.config, planet.id, 'player', hit, minHitRadiusPx / scale, this.changeMenu);
+  }
+
+  /** The menu button under the pointer, if the menu still shows it. */
+  getHoverButton(): UpgradeButton | null {
+    const h = this.hoverButton;
+    if (!h) return null;
+    return this.getButtons().find((b) => b.planetId === h.planetId && b.action === h.action && b.target === h.target) ?? null;
   }
 
   /** Keeps the selection in line with the state (lost planets drop out). */
@@ -157,7 +166,12 @@ export class MouseInput {
   }
 
   private onMove(e: PointerEvent): void {
-    if (this.pointerId === null) return;
+    if (this.pointerId === null) {
+      this.planetUnder(e);
+      const b = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y);
+      this.hoverButton = b ? { planetId: b.planetId, action: b.action, target: b.target } : null;
+      return;
+    }
     if (e.pointerId !== this.pointerId) return;
     if (e.button === 2) {
       this.cancel();
