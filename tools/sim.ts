@@ -5,7 +5,8 @@
  *   npm run sim -- --t2           (20 games Mittel–Mittel per size, console only)
  * Options: --space <factor>, --no-siege-production, --runs <n>, --seed <n>, --out <dir>,
  *          --build <s>, --no-upgrade a|b|ab, --types-only <type> a|b, --escalation-per-planet <share>,
- *          --no-tower, --no-strength, --own-factor <factor>, --name <suffix> (appended to the report file name)
+ *          --no-tower, --no-strength, --own-factor <factor>, --name <suffix> (appended to the report file name),
+ *          --profile tall [a|b] --tall-planets <n>; --tall-probe (REQ-N5.19, writes <date>-tall.md)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { defaultConfig, type AiLevel, type MapSize } from '../src/config';
@@ -55,6 +56,13 @@ const config = {
 };
 const sides = (text: string) => [...text].filter((c): c is 'a' | 'b' => c === 'a' || c === 'b');
 const noUpgrade = sides(opt('no-upgrade', ''));
+// Tall profile (REQ-N5.19): --profile tall [a|b] with --tall-planets <n> (default per size).
+const TALL_PLANETS: Record<MapSize, number> = { s: 3, m: 5, l: 7 };
+const profileAt = args.indexOf('--profile');
+const tallFor = (size: MapSize): SeriesSetup['tall'] =>
+  profileAt >= 0 && args[profileAt + 1] === 'tall'
+    ? { sides: sides(args[profileAt + 2] ?? 'a').length ? sides(args[profileAt + 2] ?? 'a') : ['a'], planets: Number(opt('tall-planets', String(TALL_PLANETS[size]))) }
+    : undefined;
 const typesOnlyAt = args.indexOf('--types-only');
 const typesOnly: SeriesSetup['typesOnly'] =
   typesOnlyAt >= 0 ? { types: [args[typesOnlyAt + 1] as BuildableType], sides: sides(args[typesOnlyAt + 2] ?? 'b') } : undefined;
@@ -66,9 +74,10 @@ function series(
   runs: number,
   without: ('a' | 'b')[] = noUpgrade,
   only: SeriesSetup['typesOnly'] = typesOnly,
+  tall: SeriesSetup['tall'] = tallFor(size),
 ): SeriesSummary {
   const t0 = Date.now();
-  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only }, config);
+  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only, tall }, config);
   console.log(`${size} ${a}-${b} x${runs}: A ${(summary.winRateA * 100).toFixed(0)} %, Median ${summary.medianMinutes.toFixed(1)} min, ${Date.now() - t0} ms`);
   return summary;
 }
@@ -176,8 +185,44 @@ function ladder(): void {
   write(`${date}-leiter`, md, { date, seed, runs, seconds, pairs: pairs.map((p) => p.s), balance, upgrade, shipyards, passive });
 }
 
+/** Tall probe (REQ-N5.19): Mittel-Tall against Mittel per size, plus two more limits on Groß. */
+function tallProbe(): void {
+  const t0 = Date.now();
+  const runs = Number(opt('runs', '200'));
+  const rows = [
+    ...SIZES.map((size) => series(size, 'normal', 'normal', runs, [], undefined, { sides: ['a'], planets: TALL_PLANETS[size] })),
+    ...[5, 9].map((planets) => series('l', 'normal', 'normal', runs, [], undefined, { sides: ['a'], planets })),
+  ];
+  const seconds = Math.round((Date.now() - t0) / 1000);
+  const md = [
+    '# Tall-Probe (REQ-N5.19, Leitfrage 3)',
+    '',
+    `Datum: ${date} · Startseed ${seed} · ${runs} Partien je Zeile · Limit ${MAX_MINUTES} Minuten · Rechenzeit ${seconds} s`,
+    '',
+    settingsLine,
+    '',
+    'A ist Mittel im Tall-Profil: erobert nur bis zur genannten Zahl eigener Planeten (Rückeroberung bleibt erlaubt) und baut danach auf allen eigenen Planeten aus. B ist Mittel.',
+    '',
+    '| Größe | Grenze | Sieg Tall | Sieg Mittel | Remis | Median min | Planeten Tall Median / Höchstwert | Planeten Mittel Median | In Bauten Tall / Mittel | Hauptplanet Stufe Tall (Median) |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |',
+    ...rows.map((s) => {
+      const u = s.upgrade;
+      const pc = (x: number) => `${Math.round(x * 100)} %`;
+      return `| ${SIZE[s.setup.size]} | ${s.setup.tall!.planets} | ${pc(s.winRateA)} | ${pc(s.winRateB)} | ${s.draws} | ${s.medianMinutes.toFixed(1).replace('.', ',')} | ${u.planetsMedian[0] ?? '–'} / ${u.planetsMax[0].toFixed(1).replace('.', ',')} | ${u.planetsMedian[1] ?? '–'} | ${pc(u.spentShare[0])} / ${pc(u.spentShare[1])} | ${u.capitalMaxMedian[0] ?? '–'} |`;
+    }),
+    '',
+    seriesTable(rows),
+    '',
+    upgradeTable(rows),
+    '',
+  ].join('\n');
+  write(`${date}-tall`, md, { date, seed, runs, seconds, rows });
+}
+
 if (flag('ladder')) {
   ladder();
+} else if (flag('tall-probe')) {
+  tallProbe();
 } else if (flag('t2')) {
   const rows = SIZES.map((size) => series(size, 'normal', 'normal', 20));
   console.log(seriesTable(rows));

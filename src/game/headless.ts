@@ -12,6 +12,7 @@ export interface HeadlessSetup {
   /** Factions whose AI must not upgrade. */
   noUpgrade?: readonly Faction[];
   typesOnly?: Partial<Record<Faction, readonly BuildableType[]>>;
+  maxPlanets?: Partial<Record<Faction, number>>;
 }
 
 export interface HeadlessResult {
@@ -25,7 +26,7 @@ export interface HeadlessResult {
 /** Plays a match without a browser until it ends or reaches the time limit. */
 export function playHeadless(setup: HeadlessSetup, config: GameConfig): HeadlessResult {
   const map = generateMap(setup.size, setup.seed, config);
-  const match = createMatch(map, config, setup.controllers, setup.seed, { noUpgrade: setup.noUpgrade, typesOnly: setup.typesOnly });
+  const match = createMatch(map, config, setup.controllers, setup.seed, { noUpgrade: setup.noUpgrade, typesOnly: setup.typesOnly, maxPlanets: setup.maxPlanets });
   const limit = setup.maxMinutes * 60 * config.tickRate;
   while (match.state.status === 'playing' && match.state.tick < limit) stepMatch(match);
   const timedOut = match.state.status === 'playing';

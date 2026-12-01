@@ -10,6 +10,8 @@ import { parseMap } from '../src/sim/map';
 import { createRng } from '../src/sim/rng';
 import { plan } from '../src/sim/routes';
 import { createGame } from '../src/sim/state';
+import { createMatch, stepMatch } from '../src/game/match';
+import { generateMap } from '../src/gen/generate';
 import { step } from '../src/sim/step';
 import type { BuildableType, Fleet, GameState } from '../src/sim/types';
 import { config, newGame, planet } from './helpers';
@@ -179,5 +181,19 @@ describe('attacks on fortresses (REQ-N5.15)', () => {
       expect(Math.abs(fc.shipsBySecond[s - 1] - b.ships), `second ${s}`).toBeLessThanOrEqual(1);
       expect(fc.ownerBySecond[s - 1]).toBe(b.owner);
     }
+  });
+});
+
+describe('tall profile (REQ-N5.19)', () => {
+  it('conquers only up to the limit of own planets and then builds on every own planet', () => {
+    const map = generateMap('m', 4, cfg);
+    const match = createMatch(map, cfg, { player: 'normal' }, 4, { maxPlanets: { player: 3 } });
+    let most = 0;
+    for (let t = 0; t < 240 * cfg.tickRate; t++) {
+      stepMatch(match);
+      most = Math.max(most, match.state.planets.filter((p) => p.owner === 'player').length);
+    }
+    expect(most).toBe(3);
+    expect(match.upgradeStats.started.player).toBeGreaterThan(2);
   });
 });

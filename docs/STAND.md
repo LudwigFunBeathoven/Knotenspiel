@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.5` · letztes Inkrement: **N5.4** · T3 gelaufen (220 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.5` · letztes Inkrement: **N5.5** · T2 grün, T3 in N5.4 (222 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 sind in `main` (Pull Requests #1–#4). Ausgangsstand für Teil 5: Leiter `docs/sim/n4/`.
 
@@ -12,7 +12,7 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | N5.2 | fertig | Bedienung und Anzeige |
 | N5.3 | fertig | KI mit Typen, Debug |
 | N5.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
-| N5.5 | offen | Tall-Profil, Hinweis auf der Übungskarte |
+| N5.5 | fertig | Tall-Profil, Hinweis auf der Übungskarte |
 
 ## Anforderungen Teil 5
 
@@ -37,7 +37,8 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 | N5.16 Leiter | teilweise erfüllt (siehe unten) | `docs/sim/n5/` |
 | N5.17 Messläufe | erfüllt | `docs/sim/n5-aufschlag/`, `-festung/`, `-grundtempo/` |
 | N5.18 Partiedauer und Spieltest | Bot-Werte erfüllt; Spieltest offen | Leiter, `docs/spieltest-n5.md` |
-| N5.19, N5.21 | offen | – |
+| N5.19 Tall-Profil | umgesetzt (`--profile tall`, `--tall-probe`) | `type-choice.test.ts`, `docs/sim/n5-tall/` |
+| N5.21 Hinweis | umgesetzt (Hinweistext, vorgegebene Festung auf Neutral B) | Browser-Prüfung |
 
 ## Umsetzungsdetails N5.1
 
@@ -78,6 +79,12 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Teil 1–4 s
 - Leiter (`docs/sim/n5/`, Rechenzeit 500 s, Soll 420 s verfehlt): REQ-N3.09 erfüllt außer Schwer – Mittel auf Mittel (57 %) und Groß (58 %); Startplatz 1 auf Klein 39 % (Spanne 40–60 %). Mittel – Mittel nur Werften 51 / 54 / 36 % (Ziel 55 % auf Mittel und Groß verfehlt). Typmix: Festung und Relais bei Mittel je 5–14 %, bei Schwer auf Mittel 7 / 9 %, auf Groß erfüllt. Hauptplanet gegen Passiv mindestens Stufe 2 außer Leicht auf Klein (1). Entscheidung bei auf Groß 36 % (Ausgangsstand 27 %).
 - Messläufe (je 200 Partien): Aufschlag 0/5/10 %, Festung ohne Turm bzw. ohne Kampfkraft, Grundtempo ×1,5/×1,6 – alle Unterschiede wenige Prozentpunkte; Befunde in den `README.md` der Ordner.
 - `docs/spieltest-n5.md` angelegt, `docs/spieltest-n4.md` als ersetzt markiert.
+
+## Umsetzungsdetails N5.5
+
+- Tall-Profil: Ein KI-Controller mit `maxPlanets` greift ab dieser Zahl eigener Planeten nur noch Planeten an, die er schon einmal besaß (Rückeroberung), und baut dann auf allen eigenen Planeten aus. Bot-Runner: `--profile tall a --tall-planets 5`, Probe mit `--tall-probe` (Mittel-Tall gegen Mittel, Grenzen 3/5/7, auf Groß zusätzlich 5 und 9).
+- Ergebnis der Probe: 0 % Siege für „tall“ auf allen Größen und Grenzen (`docs/sim/n5-tall/README.md`).
+- Übungskarte: Neutral B ist eine vorgegebene Festung (Stufe 1, Garnison 15 + 30). Hinweis: „Klicke kurz auf einen eigenen Planeten, um ihm einen Typ zu geben oder ihn auszubauen.“ Die Regeltests nehmen die Übungskarte weiter ohne diese Festung (`tests/helpers.ts`).
 
 ## Hinweise
 

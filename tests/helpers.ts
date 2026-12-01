@@ -4,8 +4,14 @@ import { parseMap } from '../src/sim/map';
 import { createGame, findPlanet } from '../src/sim/state';
 import type { BuildableType, BuildKind, Command, GameState, Planet } from '../src/sim/types';
 
+/**
+ * Practice map as in part 4: the preset fortress on neutral-b (REQ-N5.21) is removed, so rule tests
+ * start from planets without type; tests that need types set them.
+ */
 export function newGame(): GameState {
-  return createGame(parseMap(mapData, defaultConfig));
+  const state = createGame(parseMap(mapData, defaultConfig));
+  Object.assign(state.planets.find((p) => p.id === 'neutral-b')!, { type: 'none', level: 0, ships: 15 });
+  return state;
 }
 
 /**

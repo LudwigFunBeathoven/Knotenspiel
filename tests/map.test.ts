@@ -36,9 +36,18 @@ describe('parseMap', () => {
     expect(() => parseMap(withPlanets(planets), defaultConfig)).toThrow(/exactly one player/);
   });
 
+  it('rejects a preset type on an owned planet and invalid preset values (REQ-N5.09)', () => {
+    const owned = base.map((p) => (p.id === 'home' ? { ...p, type: 'fortress', level: 1 } : p));
+    expect(() => parseMap(withPlanets(owned), defaultConfig)).toThrow(/only neutral planets/);
+    const level = base.map((p) => (p.id === 'neutral-a' ? { ...p, type: 'relay', level: 3 } : p));
+    expect(() => parseMap(withPlanets(level), defaultConfig)).toThrow(/preset level/);
+    const type = base.map((p) => (p.id === 'neutral-a' ? { ...p, type: 'capital', level: 1 } : p));
+    expect(() => parseMap(withPlanets(type), defaultConfig)).toThrow(/invalid type/);
+  });
+
   it('rejects a map without exactly one enemy planet', () => {
     const none = base.map((p) => (p.owner === 'enemy' ? { ...p, owner: 'neutral' } : p));
-    const two = base.map((p) => (p.id === 'neutral-b' ? { ...p, owner: 'enemy' } : p));
+    const two = base.map((p) => (p.id === 'neutral-a' ? { ...p, owner: 'enemy' } : p));
     expect(() => parseMap(withPlanets(none), defaultConfig)).toThrow(/exactly one enemy/);
     expect(() => parseMap(withPlanets(two), defaultConfig)).toThrow(/exactly one enemy/);
   });

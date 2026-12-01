@@ -7,7 +7,13 @@ export const SIZE: Record<string, string> = { s: 'Klein', m: 'Mittel', l: 'Groß
 
 export function pairing(s: SeriesSummary): string {
   const tag = (side: 'a' | 'b') =>
-    s.setup.noUpgrade?.includes(side) ? ' ohne Ausbau' : s.setup.typesOnly?.sides.includes(side) ? ' nur Werften' : '';
+    s.setup.noUpgrade?.includes(side)
+      ? ' ohne Ausbau'
+      : s.setup.typesOnly?.sides.includes(side)
+        ? ' nur Werften'
+        : s.setup.tall?.sides.includes(side)
+          ? ` tall (${s.setup.tall.planets} Planeten)`
+          : '';
   return `${LEVEL[s.setup.a]}${tag('a')} – ${LEVEL[s.setup.b]}${tag('b')}`;
 }
 

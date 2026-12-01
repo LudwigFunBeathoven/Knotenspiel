@@ -33,6 +33,8 @@ export class Builder {
     private readonly config: GameConfig,
     private readonly rng: Rng,
     private readonly allowed: readonly BuildableType[] | null,
+    /** Tall profile: at this many own planets the builds go to every own planet (REQ-N5.19). */
+    private readonly maxPlanets: number | null = null,
   ) {}
 
   /** Call once per decision before `run`. */
@@ -65,10 +67,11 @@ export class Builder {
   /** Builds of one phase; paid ships count as reserved. Returns the orders (each one order of the budget). */
   run(d: BuildDecision, phase: 'early' | 'late', maxOrders: number, view: UpgradeView): UpgradeOrder[] {
     if (maxOrders <= 0) return [];
+    const tall = this.maxPlanets !== null && d.own.length >= this.maxPlanets;
     const ctx = {
       state: d.state,
       config: this.config,
-      spec: this.spec,
+      spec: tall ? { ...this.spec, upgradeWhere: 'all' as const } : this.spec,
       faction: this.faction,
       rng: this.rng,
       own: d.own,

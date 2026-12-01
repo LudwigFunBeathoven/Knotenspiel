@@ -18,6 +18,8 @@ export interface SeriesSetup {
   noUpgrade?: readonly ('a' | 'b')[];
   /** Sides whose AI builds only these types (REQ-N5.16, `--types-only shipyard b`). */
   typesOnly?: { sides: readonly ('a' | 'b')[]; types: readonly BuildableType[] };
+  /** Tall profile (REQ-N5.19, `--profile tall`): sides that conquer only up to `planets` own planets. */
+  tall?: { sides: readonly ('a' | 'b')[]; planets: number };
 }
 
 export interface GameRecord {
@@ -76,7 +78,8 @@ export function playGame(setup: SeriesSetup, index: number, config: GameConfig):
   const controllers = { [seatA]: setup.a, [seatB]: setup.b } as Record<Faction, Controller>;
   const noUpgrade = (setup.noUpgrade ?? []).map((side) => (side === 'a' ? seatA : seatB));
   const typesOnly = Object.fromEntries((setup.typesOnly?.sides ?? []).map((side) => [side === 'a' ? seatA : seatB, setup.typesOnly!.types]));
-  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade, typesOnly }, config);
+  const maxPlanets = Object.fromEntries((setup.tall?.sides ?? []).map((side) => [side === 'a' ? seatA : seatB, setup.tall!.planets]));
+  const r = playHeadless({ size: setup.size, seed, controllers, maxMinutes: setup.maxMinutes, noUpgrade, typesOnly, maxPlanets }, config);
   const winner = r.winner === null ? null : r.winner === seatA ? 'a' : 'b';
   const lead = r.winner ? smoothedLead(r.match.history, r.winner, r.winner === 'player' ? 'enemy' : 'player', LEAD_WINDOW) : [];
   return {

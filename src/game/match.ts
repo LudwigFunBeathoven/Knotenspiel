@@ -39,6 +39,8 @@ export interface MatchOptions {
   noUpgrade?: readonly Faction[];
   /** Factions whose AI may only build these types (REQ-N5.16, e.g. shipyards only). */
   typesOnly?: Partial<Record<Faction, readonly BuildableType[]>>;
+  /** Tall profile per faction: the most own planets it conquers (REQ-N5.19). */
+  maxPlanets?: Partial<Record<Faction, number>>;
 }
 
 /** Counters for the terrain figures of REQ-N3.11. */
@@ -74,7 +76,7 @@ export function createMatch(
   state.factions.forEach((faction, index) => {
     const level = controllers[faction];
     if (level && level !== 'passive') {
-      ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config, !options.noUpgrade?.includes(faction), options.typesOnly?.[faction] ?? null));
+      ais.push(new AiController(faction, level, deriveSeed(seed, 1000 + index), config, !options.noUpgrade?.includes(faction), options.typesOnly?.[faction] ?? null, options.maxPlanets?.[faction] ?? null));
     }
   });
   const terrainStats: TerrainStats = {

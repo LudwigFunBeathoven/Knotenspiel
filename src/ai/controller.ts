@@ -63,6 +63,7 @@ export class AiController {
   private readonly spec: AiLevelSpec;
   private readonly rng: Rng;
   private readonly builder: Builder;
+  private readonly everOwned = new Set<string>();
   private nextDecision: number;
   private orderTicks: number[] = [];
   private weakenedAt = new Map<string, number>();
@@ -78,10 +79,12 @@ export class AiController {
     readonly upgrades = true,
     /** Types this AI may build; null = all (REQ-N5.16 compares with shipyards only). */
     readonly allowedTypes: readonly BuildableType[] | null = null,
+    /** Tall profile (REQ-N5.19): conquers only up to this many own planets, then builds; null = no limit. */
+    readonly maxPlanets: number | null = null,
   ) {
     this.spec = config.ai.levels[level];
     this.rng = createRng(seed);
-    this.builder = new Builder(faction, this.spec, config, this.rng, allowedTypes);
+    this.builder = new Builder(faction, this.spec, config, this.rng, allowedTypes, maxPlanets);
     this.nextDecision = Math.round(this.spec.startDelay * config.tickRate);
   }
 
@@ -247,8 +250,11 @@ export class AiController {
     const full = d.own.filter((p) => p.ships >= capOf(p, this.config) * this.config.ai.waveFullShare).length;
     const stalled = d.own.length > 0 && full / d.own.length >= this.config.ai.stalemateFullShare;
     const mayAttackHostile = !neutralsLeft || stalled || mine >= hostile * this.spec.superiority;
+    // Tall: at the limit only planets it held before (recapture) remain targets (REQ-N5.19).
+    for (const p of d.own) this.everOwned.add(p.id);
+    const capped = this.maxPlanets !== null && d.own.length >= this.maxPlanets;
     for (const planet of state.planets) {
-      if (planet.owner === this.faction) continue;
+      if (planet.owner === this.faction || (capped && !this.everOwned.has(planet.id))) continue;
       if (planet.owner !== 'neutral' && !mayAttackHostile) continue;
       const times = sources.map((s) => travelSeconds(state, this.config, this.faction, s, planet));
       const nearest = Math.min(...times);
