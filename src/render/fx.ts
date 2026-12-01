@@ -26,6 +26,8 @@ interface PlanetEffect {
   planetId: string;
   owner: Owner;
   startMs: number;
+  /** Overrides the owner colour. */
+  color?: string;
 }
 
 const ease = (t: number) => 1 - (1 - t) * (1 - t);
@@ -68,6 +70,13 @@ export class FxSystem {
           else if (e.winner) this.clashes.push({ x: e.x, y: e.y, owners: [e.winner], startMs: nowMs });
           break;
         case 'route-battle-loss':
+          break;
+        case 'build-end':
+          // Build finished: a gold wave; aborted builds only flash (REQ-N4.08).
+          this.effects.push({ kind: 'wave', planetId: e.planetId, owner: e.owner, startMs: nowMs, color: theme.upgrade });
+          break;
+        case 'build-abort':
+          this.effects.push({ kind: 'flash', planetId: e.planetId, owner: e.owner, startMs: nowMs, color: theme.label });
           break;
         case 'battle-end':
           add('flash', e.planetId, e.owner);
@@ -130,7 +139,7 @@ export class FxSystem {
       const t = (nowMs - e.startMs) / FX_DURATION[e.kind];
       if (t < 0 || t >= 1) continue;
       const r = config.radiusBySize[p.size];
-      const color = theme.owner[e.owner];
+      const color = e.color ?? theme.owner[e.owner];
       if (e.kind === 'flash') {
         ctx.globalAlpha = 0.55 * (1 - t);
         ctx.fillStyle = color;

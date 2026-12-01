@@ -141,6 +141,7 @@ function frame(now: number): void {
     debugAis: debug ? match.controllers : [],
     selected: input.selection.list(),
     box: input.getBox(),
+    buttons: running && !paused ? input.getButtons() : [],
   });
   if (running) strength.update(match.state, now);
   debug?.update(match, seed, now);

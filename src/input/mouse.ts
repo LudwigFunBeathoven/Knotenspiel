@@ -4,6 +4,7 @@ import type { Command, GameState, Planet } from '../sim/types';
 import { chargeCurve, SendGesture, type GestureView } from './gesture';
 import { planetAt } from './hit-test';
 import { Selection, type Box } from './selection';
+import { buttonAt, commandFor, nextHover, upgradeButtons, type UpgradeButton } from './upgrade-buttons';
 
 export interface DragState extends GestureView {
   /** All planets that send (the pressed one, or the whole selection containing it). */
@@ -33,6 +34,8 @@ export class MouseInput {
   private targetId: string | null = null;
   private sources: string[] = [];
   private box: (Box & { sx: number; sy: number; ex: number; ey: number }) | null = null;
+  /** Own planet whose upgrade buttons are shown (REQ-N4.07). */
+  private hoverId: string | null = null;
   enabled = true;
 
   constructor(
@@ -64,6 +67,17 @@ export class MouseInput {
   /** Current selection box in world units, while dragging one. */
   getBox(): Box | null {
     return this.box;
+  }
+
+  /** Upgrade buttons of the hovered planet, for drawing and clicking (none while charging). */
+  getButtons(): UpgradeButton[] {
+    if (this.hoverId === null || this.gesture.isActive()) return [];
+    const planet = this.getState().planets.find((p) => p.id === this.hoverId);
+    if (!planet) return [];
+    const scale = this.getView().scale;
+    const { minHitRadiusPx, hitTolerance } = this.config.input;
+    const hit = Math.max(this.config.radiusBySize[planet.size] + hitTolerance, minHitRadiusPx / scale);
+    return upgradeButtons(this.getState(), this.config, planet.id, 'player', hit, minHitRadiusPx / scale);
   }
 
   /** Keeps the selection in line with the state (lost planets drop out). */
@@ -104,7 +118,15 @@ export class MouseInput {
     if (!this.enabled || e.button !== 0 || this.pointerId !== null) return;
     if (this.getState().status !== 'playing') return;
     const planet = this.planetUnder(e);
+    // Upgrade buttons take precedence where they are shown; a greyed-out button does nothing.
+    const button = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y);
+    if (button) {
+      const command = commandFor(button, 'player');
+      if (command) this.onCommand(command);
+      return;
+    }
     if (planet?.owner === 'player') {
+      this.hoverId = null;
       if (!this.selection.has(planet.id)) this.selection.clear();
       this.gesture.press(planet.id, true, performance.now());
       this.sources = this.selection.sourcesFor(planet.id);
@@ -118,6 +140,13 @@ export class MouseInput {
   }
 
   private onMove(e: PointerEvent): void {
+    if (this.pointerId === null) {
+      // Hover only: show the upgrade buttons of an own planet (REQ-N4.07).
+      const planet = this.planetUnder(e);
+      const onButton = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y) !== null;
+      this.hoverId = this.enabled ? nextHover(this.hoverId, planet?.owner === 'player' ? planet : null, onButton, false) : null;
+      return;
+    }
     if (e.pointerId !== this.pointerId) return;
     if (e.button === 2) {
       this.cancel();

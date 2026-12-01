@@ -181,6 +181,7 @@ export class Hud {
       this.info.sizeLabel,
       ...(this.info.aiLabel ? [this.info.aiLabel] : []),
       ...(this.info.seed !== null ? [`Seed ${this.info.seed}`] : []),
+      `Bauzeit ${String(this.config.upgrade.buildTime).replace('.', ',')} s`,
     ];
     this.details.textContent = parts.join(' · ');
     this.renderStats(match);
