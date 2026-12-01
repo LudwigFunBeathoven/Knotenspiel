@@ -21,7 +21,7 @@ Verbindliche Anforderungen: `docs/anforderungen-n3.md` (Teil 3, aktuell). Frühe
 - `src/input` – Maus. `gesture.ts` ist die DOM-freie Zustandsmaschine der Sendegeste (Laden, einzige Sendegeste), `mouse.ts` der DOM-Adapter.
 - `src/ui` – DOM-Overlay (Schaltflächen, Siegbildschirm).
 - `src/data` – Übungskarte als JSON. Karten werden beim Laden geprüft (`src/sim/map.ts`).
-- `src/gen` – Kartengenerator (Pipeline: Sektor platzieren → drehen → Werte → Routen → Prüfung); Clusterlayout (Versuch) in `clusters.ts`.
+- `src/gen` – Kartengenerator (Pipeline: Sektor platzieren → drehen → Werte → Routen → Prüfung); Clusterlayout (Standard für Mittel und Groß, E23) in `clusters.ts`.
 - `src/ai` – Gegner-KI; Flugzeiten nur über `paths.ts`. Lagebild `situation.ts` (Engpasswert je Karte, Front/Hinterland je Entscheidung), Zeitleiste `forecast.ts` (nutzt `siegeTick`/`productionTick` der Simulation), Umverteilung `redistribute.ts`, Netzhilfen `network.ts`.
 - Routen: `src/sim/routes.ts` – Routennetz (Gabriel-Graph), Topologie je Karte, Wegplanung, Tempo je Abschnitt (`config.routes`); `src/sim/route-battle.ts` – Gefechte auf Routen (Blockade, Anschluss).
 - `src/game` – Spielverwaltung (Simulation + KI + Statistik) für Browser und Bot-Runner; `clock.ts` Spielgeschwindigkeit.

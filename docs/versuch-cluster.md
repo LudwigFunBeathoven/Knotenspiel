@@ -60,6 +60,6 @@ Entscheidungen des PO vom 30.11.2026:
 
 | Nr | Frage | Entscheidung |
 | --- | --- | --- |
-| E23 | Clusterkarten als Standard für Mittel und Groß | Offen bis zum eigenen Spieltest des PO auf der Cluster-Seite (privates Claude-Artefakt „Knotenspiel Cluster“, https://claude.ai/artifact/XiKkgda6jL5Q4g8JKHUzxj) |
+| E23 | Clusterkarten als Standard für Mittel und Groß | Angenommen am 01.12.2026 (E35 in `docs/anforderungen-n4.md`); Übernahme nach `main` per Pull Request |
 | E24 | Längere Brücken zwischen Clustern | So lassen; nach dem Spieltest neu bewerten |
 | E25 | Raumfaktor auf Clusterkarten | 0,2 bleibt |

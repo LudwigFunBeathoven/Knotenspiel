@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-> Branch `versuch-cluster`: Versuch Cluster-Karten auf Basis von `main` (v0.3). Bericht: `docs/versuch-cluster.md`. Kein Inkrement von Teil 3.
+> Clusterkarten (Versuch, `docs/versuch-cluster.md`) sind seit E23/E35 Standard für Mittel und Groß.
 
 Branch `proto-0.3` · letztes Inkrement: **N3.5** · 144 Tests und Build grün; T3 aus N3.4: 141 Tests, Build, vollständige KI-Leiter bei Raumfaktor 0,2 erfüllt (`docs/sim/n3-nachher/raum-0.2/`)
 
