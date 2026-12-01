@@ -1,6 +1,6 @@
 import type { GameConfig } from '../config';
 import { findPlanet } from './state';
-import { relayFactor, relayFactorAt } from './types-effects';
+import { relayFactor, relayFactorAt, stagingFactor, stagingFactorAt } from './types-effects';
 import type { Fleet, GameState, Owner, Planet, PlanetDef, Route } from './types';
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -45,7 +45,7 @@ export function hasRoute(state: GameState, a: string, b: string): boolean {
 export function legSpeed(state: GameState, config: GameConfig, owner: Owner, from: Planet, to: Planet, space: boolean): number {
   if (space) return config.fleetSpeed * config.routes.spaceFactor;
   const own = from.owner === owner && to.owner === owner;
-  if (!own) return config.fleetSpeed * config.routes.normalFactor;
+  if (!own) return config.fleetSpeed * config.routes.normalFactor * (from.owner === owner ? stagingFactor(state, config, owner, from.id, to.id) : 1);
   return config.fleetSpeed * config.routes.ownFactor * relayFactor(state, config, from.id, to.id);
 }
 
@@ -117,7 +117,8 @@ export function planFrom(state: GameState, config: GameConfig, owner: Owner, sou
     const uOwn = planets[u].owner === owner;
     for (const v of adjacency[u]) {
       if (done[v]) continue;
-      const speed = uOwn && planets[v].owner === owner ? own * relayFactorAt(state, config, u, v) : normal;
+      const speed =
+        uOwn && planets[v].owner === owner ? own * relayFactorAt(state, config, u, v) : uOwn ? normal * stagingFactorAt(state, config, owner, u, v) : normal;
       const t = time[u] + length[u * n + v] / speed;
       if (t < time[v]) {
         time[v] = t;

@@ -66,9 +66,16 @@ export function upgradeCostOf(state: GameState, config: GameConfig, planet: Plan
   return Math.ceil(baseCost(state, config, planet, kind) * escalationOf(state, config, planet.owner) - 1e-9);
 }
 
-/** Seconds a build takes: type change and capital relocation take longer (REQ-N5.02, N5.07). */
-export function buildSeconds(config: GameConfig, kind: BuildKind): number {
-  return config.upgrade.buildTime * (kind === 'change' || kind === 'relocate' ? config.upgrade.slowFactor : 1);
+/**
+ * Seconds a build takes (REQ-N6.03): with 'linear' scaling the level it builds × the base time (type
+ * choice = level 1); type change, relocation and re-election `slowFactor` × the base time at any level.
+ * `level` is the planet's current level.
+ */
+export function buildSeconds(config: GameConfig, kind: BuildKind, level = 0): number {
+  const u = config.upgrade;
+  if (kind === 'change' || kind === 'relocate') return u.buildTime * u.slowFactor;
+  if (u.buildTimeScaling === 'flat' || kind === 'type') return u.buildTime;
+  return u.buildTime * (level + 1);
 }
 
 /** Whether the faction may make a planet its capital now: relocation once, re-election after every loss. */
@@ -133,7 +140,7 @@ export function orderUpgrade(
   if (error) return { ok: false, error };
   const planet = findPlanet(state, planetId)!;
   const cost = upgradeCostOf(state, config, planet, kind);
-  const ticks = Math.max(1, Math.round(buildSeconds(config, kind) * config.tickRate));
+  const ticks = Math.max(1, Math.round(buildSeconds(config, kind, planet.level) * config.tickRate));
   planet.ships -= cost;
   planet.build = { kind, ticksLeft: ticks, totalTicks: ticks, cost, ...(kind === 'type' || kind === 'change' ? { target } : {}) };
   state.events.push({ type: 'build-start', planetId, owner, kind, cost, escalation: escalationOf(state, config, owner), ...(planet.build.target ? { target: planet.build.target } : {}) });

@@ -29,7 +29,7 @@ export function createGame(map: MapDef): GameState {
     lost: { player: 0, enemy: 0 },
     wasted: { player: 0, enemy: 0 },
     relocation: { player: 'open', enemy: 'open' },
-    flown: { player: { all: 0, boosted: 0 }, enemy: { all: 0, boosted: 0 } },
+    flown: { player: { all: 0, boosted: 0, staging: 0 }, enemy: { all: 0, boosted: 0, staging: 0 } },
     version: 0,
     events: [],
   };

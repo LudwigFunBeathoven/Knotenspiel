@@ -162,8 +162,8 @@ export interface GameState {
   wasted: Record<Faction, number>;
   /** Whether the faction may still relocate its capital once (REQ-N5.07). */
   relocation: Record<Faction, 'open' | 'used'>;
-  /** Flight distance of fleets per faction, all and on relay-boosted routes (REQ-N5.10). */
-  flown: Record<Faction, { all: number; boosted: number }>;
+  /** Flight distance of fleets per faction: all, on relay-boosted own routes, on relay attack routes (REQ-N5.10, N6.08). */
+  flown: Record<Faction, { all: number; boosted: number; staging: number }>;
   /** Raised whenever owners, types or levels change; caches of the relay network follow it (REQ-N5.06). */
   version: number;
   /** Events of the most recent tick. Cleared at the start of each tick. */

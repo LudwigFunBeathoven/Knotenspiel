@@ -77,7 +77,7 @@ function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const routes = spec.clusters ? buildClusterRoutes(planets, clusterOf) : buildRoutes(planets);
   const map: MapDef = { name: `${size}-${seed}`, world, planets, routes };
   // Stage 3b: preset types at chokepoints, cluster links and neutral clusters (REQ-N5.09).
-  assignPresets(map, clusterOf, config);
+  assignPresets(map, clusterOf, config, rng);
   validateMap(map, config);
   const violations = checkRules(map, spec, config);
   if (violations.length > 0) throw new MapError(violations.join('; '));

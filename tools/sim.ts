@@ -9,9 +9,11 @@
  *          --profile tall [a|b] --tall-planets <n>; --tall-probe (REQ-N5.19, writes <date>-tall.md)
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { cpus } from 'node:os';
 import { defaultConfig, type AiLevel, type MapSize } from '../src/config';
 import type { Controller } from '../src/game/match';
-import { runSeries, type SeriesSetup, type SeriesSummary } from '../src/game/series';
+import type { SeriesSetup, SeriesSummary } from '../src/game/series';
+import { defaultWorkers, runSeriesParallel } from './parallel';
 import type { BuildableType } from '../src/sim/types';
 import { capitalTable, LEVEL, SIZE, seriesReport, seriesTable, terrainTable, upgradeTable } from './report';
 
@@ -30,8 +32,15 @@ const date = new Date().toISOString().slice(0, 10);
 const seed = Number(opt('seed', '1'));
 // --space 0.2 overrides the open-space factor (REQ-N3.02); --no-siege-production restores the part 2 rule.
 // Part 5 (REQ-N5.17): --escalation-per-planet, --no-tower (fortress without tower), --no-strength (strength ×1),
-// --own-factor (speed in the own network), --types-only shipyard b (side b builds shipyards only).
+// --own-factor (speed in the own network), --types-only shipyard a|b|ab (sides that build shipyards only).
+// Part 6 (REQ-N6.05): --workers <n>, --tower-rate <s1>,<s2>, --relay-variant own|staging|fast, --build-scaling flat|linear.
 const fortress = defaultConfig.types.fortress;
+const relay = defaultConfig.types.relay;
+const towerRate = opt('tower-rate', '') ? opt('tower-rate', '').split(',').map(Number) : fortress.towerRate;
+// Relay variants (REQ-N6.02): R0 own ×1.5, R1 staging = R0 plus attack routes ×1.5, R2 fast = own ×2.
+const RELAY_VARIANTS = { own: { factor: 1.5, attackFactor: 1 }, staging: { factor: 1.5, attackFactor: 1.5 }, fast: { factor: 2, attackFactor: 1 } };
+const relayVariant = RELAY_VARIANTS[opt('relay-variant', '') as keyof typeof RELAY_VARIANTS] ?? { factor: relay.factor, attackFactor: relay.attackFactor };
+const workers = Number(opt('workers', String(defaultWorkers())));
 const config = {
   ...defaultConfig,
   routes: {
@@ -44,14 +53,16 @@ const config = {
     ...defaultConfig.upgrade,
     escalationPerPlanet: Number(opt('escalation-per-planet', String(defaultConfig.upgrade.escalationPerPlanet))),
     buildTime: Number(opt('build', String(defaultConfig.upgrade.buildTime))),
+    buildTimeScaling: (opt('build-scaling', defaultConfig.upgrade.buildTimeScaling) === 'flat' ? 'flat' : 'linear') as 'flat' | 'linear',
   },
   types: {
     ...defaultConfig.types,
     fortress: {
       ...fortress,
-      towerRate: flag('no-tower') ? fortress.towerRate.map(() => 0) : fortress.towerRate,
+      towerRate: flag('no-tower') ? towerRate.map(() => 0) : towerRate,
       strength: flag('no-strength') ? fortress.strength.map(() => 1) : fortress.strength,
     },
+    relay: { ...relay, ...relayVariant },
   },
 };
 const sides = (text: string) => [...text].filter((c): c is 'a' | 'b' => c === 'a' || c === 'b');
@@ -67,7 +78,7 @@ const typesOnlyAt = args.indexOf('--types-only');
 const typesOnly: SeriesSetup['typesOnly'] =
   typesOnlyAt >= 0 ? { types: [args[typesOnlyAt + 1] as BuildableType], sides: sides(args[typesOnlyAt + 2] ?? 'b') } : undefined;
 
-function series(
+async function series(
   size: MapSize,
   a: Controller,
   b: Controller,
@@ -75,9 +86,9 @@ function series(
   without: ('a' | 'b')[] = noUpgrade,
   only: SeriesSetup['typesOnly'] = typesOnly,
   tall: SeriesSetup['tall'] = tallFor(size),
-): SeriesSummary {
+): Promise<SeriesSummary> {
   const t0 = Date.now();
-  const { summary } = runSeries({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only, tall }, config);
+  const { summary } = await runSeriesParallel({ size, a, b, runs, seed, maxMinutes: MAX_MINUTES, noUpgrade: without, typesOnly: only, tall }, config, workers);
   console.log(`${size} ${a}-${b} x${runs}: A ${(summary.winRateA * 100).toFixed(0)} %, Median ${summary.medianMinutes.toFixed(1)} min, ${Date.now() - t0} ms`);
   return summary;
 }
@@ -106,15 +117,26 @@ const DURATION_FLOOR: Record<MapSize, number> = { s: 1.3, m: 1.8, l: 2.7 };
 /** REQ-N5.18: "Entscheidung bei" Mittel – Mittel on Groß must not fall below the part 4 ladder. */
 const DECISION_FLOOR_L = 0.27;
 
-function ladder(): void {
+/** Runs the series one after another; each spreads over the workers. */
+async function each<T, R>(items: readonly T[], f: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (const x of items) out.push(await f(x));
+  return out;
+}
+
+async function ladder(): Promise<void> {
   const t0 = Date.now();
   const runs = Number(opt('runs', '100'));
-  const pairs = SIZES.flatMap((size) => LADDER_TARGETS.map(([a, b, target]) => ({ s: series(size, a, b, runs, [], undefined), target })));
-  const balance = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, [], undefined));
-  const passive = SIZES.flatMap((size) => LEVELS.map((level) => series(size, level, 'passive', runs, [], undefined)));
+  const pairSpecs = SIZES.flatMap((size) => LADDER_TARGETS.map(([a, b, target]) => ({ size, a, b, target })));
+  const pairs = await each(pairSpecs, async (p) => ({ s: await series(p.size, p.a, p.b, runs, [], undefined), target: p.target }));
+  const balance = await each(SIZES, (size) => series(size, 'normal', 'normal', runs * 2, [], undefined));
+  const passive = await each(
+    SIZES.flatMap((size) => LEVELS.map((level) => ({ size, level }))),
+    (x) => series(x.size, x.level, 'passive', runs, [], undefined),
+  );
   // Part 5: with vs without builds (REQ-N4.14) and with all types vs shipyards only (Leitfrage 1).
-  const upgrade = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, ['b'], undefined));
-  const shipyards = SIZES.map((size) => series(size, 'normal', 'normal', runs * 2, [], { types: ['shipyard'], sides: ['b'] }));
+  const upgrade = await each(SIZES, (size) => series(size, 'normal', 'normal', runs * 2, ['b'], undefined));
+  const shipyards = await each(SIZES, (size) => series(size, 'normal', 'normal', runs * 2, [], { types: ['shipyard'], sides: ['b'] }));
   const seconds = Math.round((Date.now() - t0) / 1000);
   const all = [...pairs.map((p) => p.s), ...balance, ...upgrade, ...shipyards, ...passive];
 
@@ -128,7 +150,7 @@ function ladder(): void {
   const md = [
     '# KI-Leiter',
     '',
-    `Datum: ${date} · Startseed ${seed} · ${runs} Partien je Paarung und Größe, ${runs * 2} für Mittel – Mittel (Standard, ohne Ausbau, nur Werften) · Limit ${MAX_MINUTES} Minuten Spielzeit · Rechenzeit ${seconds} s`,
+    `Datum: ${date} · Startseed ${seed} · ${runs} Partien je Paarung und Größe, ${runs * 2} für Schwer – Mittel und die Mittel-Paarungen · Limit ${MAX_MINUTES} Minuten Spielzeit · Rechenzeit ${seconds} s mit ${workers} Workern auf ${cpus().length} Kernen`,
     '',
     settingsLine,
     '',
@@ -186,12 +208,12 @@ function ladder(): void {
 }
 
 /** Tall probe (REQ-N5.19): Mittel-Tall against Mittel per size, plus two more limits on Groß. */
-function tallProbe(): void {
+async function tallProbe(): Promise<void> {
   const t0 = Date.now();
   const runs = Number(opt('runs', '200'));
   const rows = [
-    ...SIZES.map((size) => series(size, 'normal', 'normal', runs, [], undefined, { sides: ['a'], planets: TALL_PLANETS[size] })),
-    ...[5, 9].map((planets) => series('l', 'normal', 'normal', runs, [], undefined, { sides: ['a'], planets })),
+    ...(await each(SIZES, (size) => series(size, 'normal', 'normal', runs, [], undefined, { sides: ['a'], planets: TALL_PLANETS[size] }))),
+    ...(await each([5, 9], (planets) => series('l', 'normal', 'normal', runs, [], undefined, { sides: ['a'], planets }))),
   ];
   const seconds = Math.round((Date.now() - t0) / 1000);
   const md = [
@@ -220,11 +242,11 @@ function tallProbe(): void {
 }
 
 if (flag('ladder')) {
-  ladder();
+  await ladder();
 } else if (flag('tall-probe')) {
-  tallProbe();
+  await tallProbe();
 } else if (flag('t2')) {
-  const rows = SIZES.map((size) => series(size, 'normal', 'normal', 20));
+  const rows = await each(SIZES, (size) => series(size, 'normal', 'normal', 20));
   console.log(seriesTable(rows));
   console.log(terrainTable(rows));
   console.log(upgradeTable(rows));
@@ -237,7 +259,7 @@ if (flag('ladder')) {
 } else {
   const size = opt('size', 'm') as MapSize;
   const [a, b] = opt('ai', 'normal,normal').split(',') as [Controller, Controller];
-  const s = series(size, a, b, Number(opt('runs', '100')));
+  const s = await series(size, a, b, Number(opt('runs', '100')));
   const name = opt('name', '');
   write(`${date}-${size}-${a}-${b}${name ? `-${name}` : ''}`, seriesReport(s, date, settingsLine), { settings: settingsLine, ...s });
 }
