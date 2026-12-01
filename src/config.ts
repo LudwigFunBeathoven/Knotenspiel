@@ -24,7 +24,7 @@ export const defaultConfig: GameConfig = {
   types: {
     shipyard: { maxLevel: 2, production: 0.5, cap: 0.5 },
     // E68: +10 % production, +20 % cap per level. Tower F1 (0.75 / 2) and relay R1 (Aufmarsch) as proposed (REQ-N6.01, N6.02).
-    fortress: { maxLevel: 2, production: 0.1, cap: 0.2, strength: [1.25, 1.5], towerRange: [100, 140], towerRate: [0.75, 2] },
+    fortress: { maxLevel: 2, production: 0.1, cap: 0.2, strength: [1.25, 1.5], towerRange: [100, 140], towerRate: [1, 3] },
     relay: { maxLevel: 2, production: 0.1, cap: 0.2, factor: 1.5, attackFactor: 1.5 },
     capital: { maxLevel: 3, production: 0.5, cap: 1 },
     preset: { share: 0.2, mix: { fortress: 0.4, relay: 0.4, shipyard: 0.2 }, garrisonPerSize: 10 },
@@ -94,7 +94,7 @@ export const defaultConfig: GameConfig = {
     relayMinRoutes: 3,
     fortressHitValue: 1,
     relayShipValue: 0.1,
-    changeFactor: 1.5,
+    changeFactor: 2.5,
     capitalHoldWeight: 0.5,
     towerDetour: 0.2,
     maxKeepOfCap: 0.75,

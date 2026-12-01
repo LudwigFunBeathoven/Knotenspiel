@@ -94,7 +94,7 @@ describe('type choice per level (REQ-N5.13)', () => {
     expect(changeFor(typeCtx(state, 'easy', { since: [['c', 0]] }), planet(state, 'c'))).toBeNull();
   });
 
-  it('Hard values types from the traffic of the last minute; changes only for 50 % more value (REQ-N6.06)', () => {
+  it('Hard values types from the traffic of the last minute; changes only for ai.changeFactor times the value (REQ-N6.06)', () => {
     const state = star();
     const quiet = typeCtx(state, 'hard');
     expect(chooseType(quiet, planet(state, 'h'))).toBe('shipyard');
@@ -104,11 +104,12 @@ describe('type choice per level (REQ-N5.13)', () => {
     const busy = { ...quiet, traffic: traffic(200, 0) };
     expect(chooseType(busy, planet(state, 'h'))).toBe('relay');
     expect(chooseType(busy, planet(state, 'c'))).not.toBe('fortress');
-    const contested = { ...quiet, traffic: traffic(0, 60) };
+    const contested = { ...typeCtx(state, 'hard', { strike: 2000 }), traffic: traffic(0, 60) };
     expect(chooseType(contested, planet(state, 'h'))).toBe('fortress');
     Object.assign(planet(state, 'h'), { type: 'shipyard', level: 1 });
     expect(changeFor(contested, planet(state, 'h'))).toEqual({ kind: 'change', target: 'fortress' });
-    expect(typeValue(contested, planet(state, 'h'), 'fortress', 1) / typeValue(contested, planet(state, 'h'), 'shipyard', 1)).toBeGreaterThanOrEqual(1.5);
+    expect(typeValue(contested, planet(state, 'h'), 'fortress', 1) / typeValue(contested, planet(state, 'h'), 'shipyard', 1)).toBeGreaterThanOrEqual(cfg.ai.changeFactor);
+    expect(changeFor({ ...quiet, traffic: traffic(0, 60) }, planet(state, 'h'))).toBeNull();
     expect(changeFor(quiet, planet(state, 'h'))).toBeNull();
   });
 

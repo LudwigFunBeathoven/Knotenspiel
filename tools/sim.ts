@@ -114,8 +114,10 @@ const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
 /** REQ-N3.10: the median Mittel – Mittel must not fall below the route experiment at space factor 0.4. */
 const DURATION_FLOOR: Record<MapSize, number> = { s: 1.3, m: 1.8, l: 2.7 };
 
-/** REQ-N5.18: "Entscheidung bei" Mittel – Mittel on Groß must not fall below the part 4 ladder. */
-const DECISION_FLOOR_L = 0.27;
+/** REQ-N6.09: "Entscheidung bei" Mittel – Mittel on Groß. */
+const DECISION_FLOOR_L = 0.33;
+/** REQ-N6.09: Schwer with its own type choice at most this far below Schwer with shipyards only. */
+const HARD_TYPES_GAP = 0.03;
 
 /** Runs the series one after another; each spreads over the workers. */
 async function each<T, R>(items: readonly T[], f: (x: T) => Promise<R>): Promise<R[]> {
@@ -128,7 +130,9 @@ async function ladder(): Promise<void> {
   const t0 = Date.now();
   const runs = Number(opt('runs', '100'));
   const pairSpecs = SIZES.flatMap((size) => LADDER_TARGETS.map(([a, b, target]) => ({ size, a, b, target })));
-  const pairs = await each(pairSpecs, async (p) => ({ s: await series(p.size, p.a, p.b, runs, [], undefined), target: p.target }));
+  // Schwer – Mittel with 200 games (REQ-N6.09).
+  const pairs = await each(pairSpecs, async (p) => ({ s: await series(p.size, p.a, p.b, p.a === 'hard' && p.b === 'normal' ? runs * 2 : runs, [], undefined), target: p.target }));
+  const hardShipyards = await each(SIZES, (size) => series(size, 'hard', 'normal', runs * 2, [], { types: ['shipyard'], sides: ['a'] }));
   const balance = await each(SIZES, (size) => series(size, 'normal', 'normal', runs * 2, [], undefined));
   const passive = await each(
     SIZES.flatMap((size) => LEVELS.map((level) => ({ size, level }))),
@@ -138,15 +142,15 @@ async function ladder(): Promise<void> {
   const upgrade = await each(SIZES, (size) => series(size, 'normal', 'normal', runs * 2, ['b'], undefined));
   const shipyards = await each(SIZES, (size) => series(size, 'normal', 'normal', runs * 2, [], { types: ['shipyard'], sides: ['b'] }));
   const seconds = Math.round((Date.now() - t0) / 1000);
-  const all = [...pairs.map((p) => p.s), ...balance, ...upgrade, ...shipyards, ...passive];
+  const all = [...pairs.map((p) => p.s), ...hardShipyards, ...balance, ...upgrade, ...shipyards, ...passive];
 
   const check = (ok: boolean) => (ok ? 'erfüllt' : 'verfehlt');
   const pc = (x: number) => `${Math.round(x * 100)} %`;
   const mixRow = (s: SeriesSummary, side: 0 | 1, who: string) => {
     const m = s.upgrade.builtShare[side];
-    const low = Math.min(m.shipyard, m.fortress, m.relay);
-    return `| ${SIZE[s.setup.size]} | ${who}: Werft / Festung / Relais | ${pc(m.shipyard)} / ${pc(m.fortress)} / ${pc(m.relay)} | je mind. 10 % | ${check(low >= 0.1)} |`;
+    return `| ${SIZE[s.setup.size]} | ${who}: Werft / Festung / Relais | ${pc(m.shipyard)} / ${pc(m.fortress)} / ${pc(m.relay)} | Beobachtung | – |`;
   };
+  const hardVs = (size: MapSize) => pairs.find(({ s }) => s.setup.size === size && s.setup.a === 'hard' && s.setup.b === 'normal')!.s;
   const md = [
     '# KI-Leiter',
     '',
@@ -159,6 +163,10 @@ async function ladder(): Promise<void> {
     '| Größe | Paarung | Sieg A | Ziel | Ergebnis |',
     '| --- | --- | ---: | ---: | --- |',
     ...pairs.map(({ s, target }) => `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – ${LEVEL[s.setup.b]} | ${pc(s.winRateA)} | ${pc(target)} | ${check(s.winRateA >= target)} |`),
+    ...hardShipyards.map((w) => {
+      const t = hardVs(w.setup.size);
+      return `| ${SIZE[w.setup.size]} | Schwer – Mittel ${pc(t.winRateA)} gegen Schwer nur Werften – Mittel ${pc(w.winRateA)} | ${Math.round((t.winRateA - w.winRateA) * 100)} Punkte | höchstens 3 Punkte darunter | ${check(t.winRateA >= w.winRateA - HARD_TYPES_GAP - 1e-9)} |`;
+    }),
     ...balance.map((s) => {
       const floor = DURATION_FLOOR[s.setup.size];
       return `| ${SIZE[s.setup.size]} | Mittel – Mittel: Median ${s.medianMinutes.toFixed(1).replace('.', ',')} min | – | mind. ${String(floor).replace('.', ',')} min | ${check(s.medianMinutes >= floor)} |`;
@@ -174,13 +182,15 @@ async function ladder(): Promise<void> {
         : `| ${SIZE[s.setup.size]} | Mittel – Mittel nur Werften | ${pc(s.winRateA)} | 55 % | ${check(s.winRateA >= 0.55)} |`,
     ),
     '',
-    '## Zielwerte Typen (REQ-N5.13, N5.14)',
+    '## Zielwerte Typen (REQ-N6.09)',
     '',
     '| Größe | Prüfung | Wert | Ziel | Ergebnis |',
     '| --- | --- | ---: | ---: | --- |',
     ...passive.map((s) => {
       const level = s.upgrade.capitalMaxMedian[0];
-      return `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv: höchste Stufe des Hauptplaneten (Median) | ${level ?? '–'} | mind. 2 | ${check((level ?? 0) >= 2)} |`;
+      // E75: Leicht on Klein at least level 1.
+      const floor = s.setup.a === 'easy' && s.setup.size === 's' ? 1 : 2;
+      return `| ${SIZE[s.setup.size]} | ${LEVEL[s.setup.a]} – Passiv: höchste Stufe des Hauptplaneten (Median) | ${level ?? '–'} | mind. ${floor} | ${check((level ?? 0) >= floor)} |`;
     }),
     ...balance.filter((s) => s.setup.size !== 's').flatMap((s) => [mixRow(s, 0, 'Mittel – Mittel, Seite A'), mixRow(s, 1, 'Mittel – Mittel, Seite B')]),
     ...pairs.filter(({ s }) => s.setup.a === 'hard' && s.setup.b === 'normal' && s.setup.size !== 's').map(({ s }) => mixRow(s, 0, 'Schwer – Mittel, Schwer')),
@@ -208,7 +218,7 @@ async function ladder(): Promise<void> {
     'Führungswechsel und Entscheidungszeitpunkt messen den Schneeball (Gesamtschiffe, über 10 s geglättet). Sie sind Beobachtungswerte ohne Zielwert.',
     '',
   ].join('\n');
-  write(`${date}-leiter`, md, { date, seed, runs, seconds, pairs: pairs.map((p) => p.s), balance, upgrade, shipyards, passive });
+  write(`${date}-leiter`, md, { date, seed, runs, seconds, pairs: pairs.map((p) => p.s), hardShipyards, balance, upgrade, shipyards, passive });
 }
 
 /** Tall probe (REQ-N5.19): Mittel-Tall against Mittel per size, plus two more limits on Groß. */
