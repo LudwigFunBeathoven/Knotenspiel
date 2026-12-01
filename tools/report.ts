@@ -40,11 +40,11 @@ export function upgradeTable(rows: readonly SeriesSummary[]): string {
   const ab = ([a, b]: [number, number], f: (x: number) => string) => `${f(a)} / ${f(b)}`;
   const sec = (x: number | null) => (x === null ? '–' : `${Math.round(x)} s`);
   const head =
-    '| Größe | Paarung | In Ausbau A / B | Bauten/min begonnen A / B | fertig A / B | abgebrochen A / B | Mittlere Stufe A / B | Hauptstadt A / B | Zeitpunkt (Median) A / B | auf Startplanet A / B | Größe A / B | an Gegnergrenze A / B | verloren A / B | Stufen verloren / übernommen pro min | Sieg erste Hauptstadt |\n' +
-    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+    '| Größe | Paarung | In Ausbau A / B | Bauten/min begonnen A / B | fertig A / B | abgebrochen A / B | Mittlere Stufe A / B | Stufen je Partie (Median) A / B | Hauptstadt A / B | Zeitpunkt (Median) A / B | auf Startplanet A / B | Größe A / B | an Gegnergrenze A / B | verloren A / B | Stufen verloren / übernommen pro min | Sieg erste Hauptstadt |\n' +
+    '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
   const lines = rows.map((s) => {
     const u = s.upgrade;
-    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${ab(u.spentShare, pct)} | ${ab(u.startedPerMinute, min)} | ${ab(u.completedPerMinute, min)} | ${ab(u.abortedPerMinute, min)} | ${ab(u.meanLevel, (x) => x.toFixed(2).replace('.', ','))} | ${ab(u.capitalShare, pct)} | ${sec(u.capitalMedianAt[0])} / ${sec(u.capitalMedianAt[1])} | ${ab(u.capitalOnStartShare, pct)} | ${ab(u.capitalMeanSize, (x) => x.toFixed(1).replace('.', ','))} | ${ab(u.capitalAtBorderShare, pct)} | ${ab(u.capitalLostShare, pct)} | ${min(u.levelsLostPerMinute)} / ${min(u.levelsTakenPerMinute)} | ${u.firstCapitalWinRate === null ? '–' : pct(u.firstCapitalWinRate)} |`;
+    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${ab(u.spentShare, pct)} | ${ab(u.startedPerMinute, min)} | ${ab(u.completedPerMinute, min)} | ${ab(u.abortedPerMinute, min)} | ${ab(u.meanLevel, (x) => x.toFixed(2).replace('.', ','))} | ${ab(u.levelsBuiltMedian, String)} | ${ab(u.capitalShare, pct)} | ${sec(u.capitalMedianAt[0])} / ${sec(u.capitalMedianAt[1])} | ${ab(u.capitalOnStartShare, pct)} | ${ab(u.capitalMeanSize, (x) => x.toFixed(1).replace('.', ','))} | ${ab(u.capitalAtBorderShare, pct)} | ${ab(u.capitalLostShare, pct)} | ${min(u.levelsLostPerMinute)} / ${min(u.levelsTakenPerMinute)} | ${u.firstCapitalWinRate === null ? '–' : pct(u.firstCapitalWinRate)} |`;
   });
   return [head, ...lines].join('\n');
 }

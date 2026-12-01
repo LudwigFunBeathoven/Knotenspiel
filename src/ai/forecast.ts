@@ -2,7 +2,7 @@ import type { GameConfig } from '../config';
 import { siegeTick, type SiegeLike } from '../sim/battle';
 import { progressPerTick } from '../sim/fleet';
 import { producesFor, productionTick } from '../sim/production';
-import { capOf, rateOf } from '../sim/upgrade';
+import { buildTick, capOf, rateOf } from '../sim/upgrade';
 import { legSpeed } from '../sim/routes';
 import { findBattle, findPlanet } from '../sim/state';
 import type { Fleet, GameState, Owner, Planet } from '../sim/types';
@@ -90,8 +90,17 @@ function quietPlanet(config: GameConfig, planet: Planet, ticks: number): PlanetF
 
 function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, arrivals: Arrival[], ticks: number): PlanetForecast {
   const running = findBattle(state, planet.id);
-  if (!running && arrivals.length === 0) return quietPlanet(config, planet, ticks);
-  const local = { owner: planet.owner, size: planet.size, ships: planet.ships, productionProgress: planet.productionProgress };
+  if (!running && arrivals.length === 0 && !planet.build) return quietPlanet(config, planet, ticks);
+  // Local copy including upgrades and a running build (REQ-N4.12).
+  const local = {
+    owner: planet.owner,
+    size: planet.size,
+    ships: planet.ships,
+    productionProgress: planet.productionProgress,
+    level: planet.level,
+    capital: planet.capital,
+    build: planet.build ? { ...planet.build } : null,
+  };
   let siege: SiegeLike | null = running
     ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round }
     : null;
@@ -119,6 +128,7 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
       const r = siegeTick(local, siege, config);
       if (r.outcome === 'defended' || (r.outcome === 'captured' && siege.attackers.length === 0)) siege = null;
     }
+    buildTick(local, config);
     if (config.battle.siegeProduction || !siege) productionTick(local, config);
     if (fallsAt === null && local.owner !== start) {
       fallsAt = t;

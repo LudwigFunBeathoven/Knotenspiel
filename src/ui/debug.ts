@@ -34,6 +34,7 @@ export class DebugPanel {
       `Seed ${seed ?? '–'}`,
       `Tick ${match.state.tick}`,
       'Gelber Ring: Engpasswert · Dreieck: Front · Pfeil: Umverteilung',
+      'Ausbau/Hauptstadt: Planet (Kosten/Wert)',
     ];
     for (const ai of match.controllers) lines.push('', ...this.describe(match, ai));
     this.el.textContent = lines.join('\n');
@@ -41,7 +42,13 @@ export class DebugPanel {
 
   private describe(match: Match, ai: AiController): string[] {
     const name = (id: string | null) => (id ? findPlanet(match.state, id)?.name ?? id : '–');
-    const { targetId, planned, expected, threatIds, frontIds, transfers } = ai.intent;
+    const { targetId, planned, expected, threatIds, frontIds, transfers, upgrade } = ai.intent;
+    const list = (items: { id: string; cost: number; score: number }[]) =>
+      items.length ? items.map((c) => `${name(c.id)} (${c.cost}/${c.score})`).join(', ') : '–';
+    const kind = (k: string) => (k === 'capital' ? 'Hauptstadt' : 'Stufe');
+    const next = upgrade.ordered.length
+      ? upgrade.ordered.map((o) => `${kind(o.kind)} ${name(o.id)}`).join(', ')
+      : upgrade.waiting ? `spart für Hauptstadt ${name(upgrade.waiting)}` : upgrade.levels[0] ? `Stufe ${name(upgrade.levels[0].id)} (wartet)` : '–';
     return [
       `KI ${ai.faction} (${LEVEL[ai.level]})`,
       `  Ziel      ${name(targetId)}`,
@@ -50,6 +57,9 @@ export class DebugPanel {
       `  Bedroht   ${threatIds.length ? threatIds.map(name).join(', ') : '–'}`,
       `  Front     ${frontIds.length} Planeten`,
       `  Umverteilt ${transfers.length ? transfers.map((t) => `${name(t.from)}→${name(t.to)} ${t.ships}`).join(', ') : '–'}`,
+      `  Ausbau    ${ai.upgrades ? list(upgrade.levels) : 'aus'}`,
+      `  Hauptst.  ${ai.upgrades ? list(upgrade.capital) : 'aus'}`,
+      `  Nächster  ${ai.upgrades ? next : '–'}`,
     ];
   }
 }

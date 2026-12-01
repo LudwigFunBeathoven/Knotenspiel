@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.4` · letztes Inkrement: **N4.2** · T2 grün (176 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.4` · letztes Inkrement: **N4.3** · T2 grün (192 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
 
@@ -10,7 +10,7 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 | --- | --- | --- |
 | N4.1 | fertig | Ausbaustufen, Kosten mit Aufschlag, Bauzeit, Verlust bei Eroberung, Hauptstadt, Kennzahlen; Bot-Runner-Optionen |
 | N4.2 | fertig | Schaltflächen am Planeten, Anzeige von Stufe, Hauptstadt und Bau, Bauzeit per URL |
-| N4.3 | offen | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
+| N4.3 | fertig | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
 | N4.4 | offen | Leiter (T3), Messläufe, Spieltestbogen |
 | N4.5 | offen | Hinweis auf der Übungskarte |
 
@@ -27,7 +27,11 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 | N4.07 Bedienung | umgesetzt (`src/input/upgrade-buttons.ts`) | `upgrade-buttons.test.ts` |
 | N4.08 Anzeige | umgesetzt (`src/render/upgrades.ts`) | – |
 | N4.09 Bauzeit per URL | umgesetzt (`?build=2…5`, Endbildschirm nennt die Bauzeit) | `params.test.ts` |
-| N4.10 – N4.17 | offen | – |
+| N4.10 KI-Ausbau | umgesetzt (`src/ai/upgrade-plan.ts`) | `upgrade-plan.test.ts`; Kennzahlen im Bot-Bericht |
+| N4.11 KI-Hauptstadt | umgesetzt | `upgrade-plan.test.ts` |
+| N4.12 Ziele und Zeitleiste | umgesetzt (Zeitleiste mit Bau, Zielwert, Reserve, Belagerungsbedarf) | `forecast.test.ts`, `upgrade-plan.test.ts` |
+| N4.13 Debug | umgesetzt (Kandidaten, Hauptstadt, nächster Bau) | – |
+| N4.14 – N4.17 | offen | – |
 
 ## Umsetzungsdetails N4.1
 
@@ -44,6 +48,19 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Teil 1–3 und die Cluste
 - Schaltflächen: Beim Überfahren eines eigenen Planeten erscheinen oben rechts „St. n“ mit Kosten und oben links ein Stern mit den Hauptstadtkosten (solange die Fraktion keine Hauptstadt hat). Abstand = Trefferradius des Planeten + Radius der Schaltfläche; Radius = `input.minHitRadiusPx`. Sie bleiben sichtbar, solange der Zeiger auf ihnen liegt, und verschwinden während des Ladens. Ausgegraut, wenn der Befehl ungültig wäre (Bestand, Bau, Gefecht); ein Klick darauf gibt keinen Befehl. Während des Baus zeigen sie den Fortschritt.
 - Anzeige für alle Fraktionen: goldene Punkte über dem Planeten je Stufe, Stern für die Hauptstadt, goldener Fortschrittsring während des Baus; Bauende mit goldener Welle, Abbruch mit grauem Aufblitzen. Der Füllstandsring folgt der Obergrenze mit Multiplikator.
 - `?build=<s>` setzt die Bauzeit zwischen 2 und 5 s; der Endbildschirm nennt sie.
+
+## Umsetzungsdetails N4.3
+
+- `src/ai/upgrade-plan.ts`: Planer je Entscheidung in zwei Phasen. „Früh“ (nach der Verteidigung, vor Umverteilung und Angriffen): Hauptstadt und Stufen im Hinterland, bei Leicht auf allen Planeten. „Spät“ (nach den Angriffen): nur Schwer, auf Engpässen an der Front ohne Bedrohung. Angriffe ziehen bei Mittel und Schwer nur von Frontplaneten; das Hinterland zahlt den Ausbau also aus Schiffen, die sonst an die Front verlegt würden.
+- Bezahlbar ist ein Bau, wenn der Bestand abzüglich Reservierungen der Entscheidung die Kosten deckt, mit Zeitleiste höchstens bis zum Überschuss. Leicht verlangt zusätzlich einen vollen Planeten (≥ 90 % der Obergrenze). Jeder Bau ist ein Befehl im Budget; Bauaufträge stehen in der Befehlsliste hinter den Sendungen.
+- Reihenfolge: Leicht Zufall, Mittel größter Planet, Schwer Produktionsgewinn × Restspielzeit (angenommen 480 s, mindestens 90 s) abzüglich Kosten je Schiff; Schwer baut nur, was sich bis Spielende auszahlt. Der Aufschlag eigener Aufträge derselben Entscheidung ist eingerechnet.
+- Hauptstadt: Leicht ab 60 s größter Planet; Mittel ab 20 s größter Hinterlandplanet (Gleichstand: kleinerer Engpasswert). Beide sparen auf dem gewählten Planeten (Sendungen lassen die Kosten dort liegen) und bauen dort keine Stufe. Schwer ab 0 s: Wert = Produktionsgewinn × Restspielzeit × (1 − Risiko) − Kosten; Risiko 50 % an der Gegnergrenze, 25 % an der Front. Schwer nimmt einen bezahlbaren Kandidaten mit mindestens 80 % des besten Werts; sonst wartet es auf den besten, wenn Bestand und Produktion ihn in 20 s bezahlen, oder auf einen Planeten, den die Zeitleiste in 20 s in eigener Hand sieht. Ein Ansparen mit Sendesperre hat Schwer im Probelauf geschwächt (Schwer – Mittel 33–53 %) und entfällt bei Schwer.
+- Ziele (Mittel, Schwer): Wert = Produktion nach der Eroberung (eine Stufe weniger) × (1 + 0,25 × Stufe), Hauptstadt × 1,5. Schwer hält auf eigenen ausgebauten Planeten an der Gegnergrenze 10 % je Stufe und 20 % für die Hauptstadt zusätzlich zurück; im Hinterland nicht (Probelauf: Reserve überall kostete Schwer 15–30 Prozentpunkte gegen Mittel).
+- Belagerungsbedarf (`siegeNeed`, Mittel und Schwer): Ein produzierender Verteidiger wächst während der Belagerung. Ohne diese Schätzung griffen die KIs ausgebaute Planeten mit zu kleinen Wellen an; Schwer – Leicht endete auf Klein und Mittel in 8–9 von 40 Partien im Patt.
+- Zeitleiste: laufende Bauten mit Bauende und neuem Multiplikator (gemeinsame Funktion `buildTick`).
+- Debug: je KI Ausbaukandidaten und Hauptstadtkandidaten mit Kosten und Wert, nächster Bau oder Sparziel.
+- Verteidigung nach `src/ai/defend.ts` ausgelagert (Dateigröße des Controllers).
+- Kennzahl „Stufen je Partie (Median)“ ergänzt.
 
 ## Hinweise
 

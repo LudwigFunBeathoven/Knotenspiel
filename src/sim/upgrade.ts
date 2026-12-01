@@ -35,10 +35,10 @@ export function heldLevels(state: GameState, owner: Owner): number {
   return n;
 }
 
-/** Cost of the next level on `planet` for its owner (REQ-N4.02). */
-export function levelCost(state: GameState, config: GameConfig, planet: Planet): number {
+/** Cost of the next level on `planet` for its owner (REQ-N4.02); `pending` = levels ordered but not yet applied. */
+export function levelCost(state: GameState, config: GameConfig, planet: Planet, pending = 0): number {
   const base = config.upgrade.cost[planet.level] * planet.size;
-  return Math.ceil(base * (1 + config.upgrade.escalation * heldLevels(state, planet.owner)) - 1e-9);
+  return Math.ceil(base * (1 + config.upgrade.escalation * (heldLevels(state, planet.owner) + pending)) - 1e-9);
 }
 
 /** Cost of the capital on `planet` (no surcharge; higher after a lost capital with rule 'rebuild'). */
@@ -94,25 +94,38 @@ export function orderUpgrade(
   return { ok: true, cost };
 }
 
+/** What a build step needs; shared by the simulation and the AI forecast. */
+export interface BuildLike {
+  level: number;
+  capital: boolean;
+  build: Planet['build'];
+}
+
 /**
- * One tick of building (REQ-N4.03): a build that reached zero last tick takes effect now; running
- * builds count down and report their end when they reach zero. Mutates the state.
+ * One tick of building for one planet: a build that reached zero last tick takes effect now
+ * ('applied'); a running build counts down and reports 'ended' when it reaches zero.
  */
+export function buildTick(p: BuildLike, config: GameConfig): 'applied' | 'ended' | null {
+  const build = p.build;
+  if (!build) return null;
+  if (build.ticksLeft <= 0) {
+    if (build.kind === 'level') p.level = Math.min(config.upgrade.maxLevel, p.level + 1);
+    else p.capital = true;
+    p.build = null;
+    return 'applied';
+  }
+  build.ticksLeft -= 1;
+  return build.ticksLeft === 0 ? 'ended' : null;
+}
+
+/** One tick of building on all planets (REQ-N4.03). Mutates the state. */
 export function advanceBuilds(state: GameState, config: GameConfig): void {
   for (const planet of state.planets) {
-    const build = planet.build;
-    if (!build) continue;
-    if (build.ticksLeft <= 0) {
-      if (build.kind === 'level') planet.level = Math.min(config.upgrade.maxLevel, planet.level + 1);
-      else {
-        planet.capital = true;
-        if (planet.owner !== 'neutral') state.capitalChoice[planet.owner] = 'done';
-      }
-      planet.build = null;
-      continue;
-    }
-    build.ticksLeft -= 1;
-    if (build.ticksLeft === 0) state.events.push({ type: 'build-end', planetId: planet.id, owner: planet.owner, kind: build.kind });
+    const kind = planet.build?.kind;
+    if (!kind) continue;
+    const result = buildTick(planet, config);
+    if (result === 'applied' && kind === 'capital' && planet.owner !== 'neutral') state.capitalChoice[planet.owner] = 'done';
+    if (result === 'ended') state.events.push({ type: 'build-end', planetId: planet.id, owner: planet.owner, kind });
   }
 }
 

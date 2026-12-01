@@ -8,6 +8,8 @@ export interface UpgradeStats {
   spent: Record<Faction, number>;
   started: Record<Faction, number>;
   completed: Record<Faction, number>;
+  /** Finished levels (not the capital). */
+  levelsBuilt: Record<Faction, number>;
   aborted: Record<Faction, number>;
   /** Sum and count of per-second samples of the mean upgrade level of own planets. */
   levelSum: Record<Faction, number>;
@@ -31,6 +33,7 @@ export function createUpgradeStats(state: GameState): UpgradeStats {
     spent: zero(),
     started: zero(),
     completed: zero(),
+    levelsBuilt: zero(),
     aborted: zero(),
     levelSum: zero(),
     levelSamples: zero(),
@@ -51,6 +54,7 @@ export function recordUpgradeEvents(us: UpgradeStats, state: GameState, tickRate
       us.started[e.owner] += 1;
     } else if (e.type === 'build-end' && e.owner !== 'neutral') {
       us.completed[e.owner] += 1;
+      if (e.kind === 'level') us.levelsBuilt[e.owner] += 1;
       if (e.kind === 'capital' && !us.capital[e.owner]) {
         const planet = findPlanet(state, e.planetId)!;
         us.capital[e.owner] = {
@@ -89,6 +93,7 @@ export interface UpgradeFigures {
   completedPerMinute: [number, number];
   abortedPerMinute: [number, number];
   meanLevel: [number, number];
+  levelsBuilt: [number, number];
   /** Game seconds of the capital, null without one. */
   capitalAt: [number | null, number | null];
   capitalOnStart: [boolean | null, boolean | null];
@@ -111,6 +116,7 @@ export function upgradeFigures(us: UpgradeStats, state: GameState, a: Faction, b
     completedPerMinute: pair((x) => us.completed[x] / minutes),
     abortedPerMinute: pair((x) => us.aborted[x] / minutes),
     meanLevel: pair((x) => ratio(us.levelSum[x], us.levelSamples[x])),
+    levelsBuilt: pair((x) => us.levelsBuilt[x]),
     capitalAt: pair((x) => us.capital[x]?.at ?? null),
     capitalOnStart: pair((x) => us.capital[x]?.onStart ?? null),
     capitalSize: pair((x) => us.capital[x]?.size ?? null),
@@ -129,6 +135,8 @@ export interface UpgradeSummary {
   completedPerMinute: [number, number];
   abortedPerMinute: [number, number];
   meanLevel: [number, number];
+  /** Median of finished levels per game (REQ-N4.10). */
+  levelsBuiltMedian: [number, number];
   /** Share of games with a capital, median time, share on the start planet, mean size, share at the hostile border, share lost. */
   capitalShare: [number, number];
   capitalMedianAt: [number | null, number | null];
@@ -162,6 +170,10 @@ export function summarizeUpgrade(games: readonly { upgrade: UpgradeFigures; winn
     completedPerMinute: side((g, i) => g.completedPerMinute[i]),
     abortedPerMinute: side((g, i) => g.abortedPerMinute[i]),
     meanLevel: side((g, i) => g.meanLevel[i]),
+    levelsBuiltMedian: [0, 1].map((i) => {
+      const t = games.map((g) => g.upgrade.levelsBuilt[i]).sort((x, y) => x - y);
+      return t.length ? t[Math.floor((t.length - 1) / 2)] : 0;
+    }) as [number, number],
     capitalShare: [withCapital(0).length / n, withCapital(1).length / n],
     capitalMedianAt: [median(0), median(1)],
     capitalOnStartShare: [shareOf(0, (g) => g.capitalOnStart[0] === true), shareOf(1, (g) => g.capitalOnStart[1] === true)],

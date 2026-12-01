@@ -61,6 +61,21 @@ export interface AiLevelSpec {
   avoidSpace: boolean;
   /** Seconds of planet forecast (REQ-N3.06); 0 = no forecast. */
   forecastHorizon: number;
+  /** Upgrades (REQ-N4.10): when, where, how many at once, in which order. */
+  upgradeTrigger: 'full' | 'full-or-surplus' | 'surplus';
+  upgradeWhere: 'all' | 'hinterland' | 'hinterland-and-safe-chokepoints';
+  /** Builds running at once; 0 = no limit. */
+  upgradeConcurrent: number;
+  upgradeOrder: 'random' | 'largest' | 'gain';
+  /** Capital (REQ-N4.11): earliest game second, choice, and whether to wait for a better candidate. */
+  capitalEarliest: number;
+  capitalChoice: 'largest' | 'largest-hinterland' | 'score';
+  capitalWait: boolean;
+  /** Extra share of ships kept on own upgraded planets per level, and on the capital (REQ-N4.12, Hard). */
+  upgradeReserve: number;
+  capitalReserve: number;
+  /** Value hostile upgraded planets and capitals higher (REQ-N4.12). */
+  targetUpgrades: boolean;
   /** Probability of picking the second-best target. */
   errorRate: number;
   /**
@@ -175,6 +190,20 @@ export interface GameConfig {
     gatherTime: number;
     /** Stalemate breaker: with at least this share of own planets full, hostile planets may be attacked without superiority. */
     stalemateFullShare: number;
+    /** Planet counts as full for the upgrade trigger 'full' at this share of its cap. */
+    upgradeFullShare: number;
+    /** Expected game length in seconds for payback estimates; at least `minRemaining` is assumed left. */
+    expectedGame: number;
+    minRemaining: number;
+    /** Capital risk: value is reduced by this share at the hostile border. */
+    capitalBorderRisk: number;
+    /** Hard waits up to this many seconds for a better capital candidate. */
+    capitalWaitTime: number;
+    /** Hard takes an affordable capital candidate with at least this share of the best score; better ones are worth waiting for. */
+    capitalTolerance: number;
+    /** Target value: × (1 + perLevel × level) for upgraded hostile planets, × capital for a hostile capital (REQ-N4.12). */
+    targetLevelBonus: number;
+    targetCapitalBonus: number;
     /** A source never keeps more than this share of its cap, so full planets keep spending. */
     maxKeepOfCap: number;
     /**
@@ -245,16 +274,22 @@ export const defaultConfig: GameConfig = {
         startDelay: 8, interval: 3, jitter: 0.2, ordersPerDecision: 1, ordersPerMinute: 15, reserve: 0.4, threatKeep: 0, holdFactor: 0,
         margin: 0.5, estimate: 'current', defense: 'none', opportunism: false, coordination: 'single', errorRate: 0.2, superiority: 1.6,
         terrain: 'none', redistribute: 'none', avoidSpace: false, forecastHorizon: 0,
+        upgradeTrigger: 'full', upgradeWhere: 'all', upgradeConcurrent: 1, upgradeOrder: 'random',
+        capitalEarliest: 60, capitalChoice: 'largest', capitalWait: false, upgradeReserve: 0, capitalReserve: 0, targetUpgrades: false,
       },
       normal: {
         startDelay: 3, interval: 1.5, jitter: 0.2, ordersPerDecision: 2, ordersPerMinute: 30, reserve: 0.4, threatKeep: 0.6, holdFactor: 0,
         margin: 0.75, estimate: 'production', defense: 'reinforce', opportunism: false, coordination: 'multi', errorRate: 0.05, superiority: 1.25,
         terrain: 'front', redistribute: 'nearest', avoidSpace: true, forecastHorizon: 10,
+        upgradeTrigger: 'full-or-surplus', upgradeWhere: 'hinterland', upgradeConcurrent: 2, upgradeOrder: 'largest',
+        capitalEarliest: 20, capitalChoice: 'largest-hinterland', capitalWait: false, upgradeReserve: 0, capitalReserve: 0, targetUpgrades: true,
       },
       hard: {
         startDelay: 0, interval: 0.75, jitter: 0.2, ordersPerDecision: 3, ordersPerMinute: 45, reserve: 0.25, threatKeep: 0.6, holdFactor: 0.25,
         margin: 0.1, estimate: 'inflight', defense: 'evacuate', opportunism: true, coordination: 'gather', errorRate: 0, superiority: 1.1,
         terrain: 'full', redistribute: 'need', avoidSpace: true, forecastHorizon: 20,
+        upgradeTrigger: 'surplus', upgradeWhere: 'hinterland-and-safe-chokepoints', upgradeConcurrent: 0, upgradeOrder: 'gain',
+        capitalEarliest: 0, capitalChoice: 'score', capitalWait: true, upgradeReserve: 0.1, capitalReserve: 0.2, targetUpgrades: true,
       },
     },
     arrivalWindow: 1.5,
@@ -271,6 +306,14 @@ export const defaultConfig: GameConfig = {
     chokeReserve: 0.3,
     gatherTime: 10,
     stalemateFullShare: 0.5,
+    upgradeFullShare: 0.9,
+    expectedGame: 480,
+    minRemaining: 90,
+    capitalBorderRisk: 0.5,
+    capitalWaitTime: 20,
+    capitalTolerance: 0.8,
+    targetLevelBonus: 0.25,
+    targetCapitalBonus: 1.5,
     maxKeepOfCap: 0.75,
     minWaveShare: 0.35,
     waveFullShare: 0.9,
