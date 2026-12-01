@@ -86,6 +86,11 @@ Anforderungen: `docs/anforderungen-n5.md` (Fassung 1, mit E61/E62). Ergebnis: `d
 - Ergebnis der Probe: 0 % Siege für „tall“ auf allen Größen und Grenzen (`docs/sim/n5-tall/README.md`).
 - Übungskarte: Neutral B ist eine vorgegebene Festung (Stufe 1, Garnison 15 + 30). Hinweis: „Klicke kurz auf einen eigenen Planeten, um ihm einen Typ zu geben oder ihn auszubauen.“ Die Regeltests nehmen die Übungskarte weiter ohne diese Festung (`tests/helpers.ts`).
 
+## Vorgemerkt für die nächste Anforderungsrunde (PO)
+
+- E63: Festung und Relais über die Sonderwirkung stärken (z. B. höhere Feuerrate der Festung auf Stufe 2); Stufen steigern die Obergrenze, nicht die Produktion.
+- Bauzeit steigt mit jeder Stufe eines Ausbaus (Wunsch des PO vom 01.12.2026). Heute gilt je Bau die feste Bauzeit von 3 s (Typwechsel und Verlegung 6 s). Offen: Form der Steigerung (z. B. 3 / 4,5 / 6 s oder Faktor je Stufe) und ob sie auch für den Hauptplaneten gilt; Zusammenspiel mit der Bauzeit aus dem Spieltest (E29).
+
 ## Hinweise
 
 - Kein Deployment; der Workflow testet und baut nur.

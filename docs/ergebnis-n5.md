@@ -117,7 +117,7 @@ Je 200 Partien Mittel – Mittel je Größe; Tabellen und Befunde in `docs/sim/n
 | E65 | Hauptplanet-Stufen | 5 / 10 / 20 × Größe übernommen (A1) |
 | E66 | Festungen der KI | Nur an Engpässen der Gegnergrenze (A2) |
 
-Offen bleibt die Bauzeit (Spieltest).
+Offen bleibt die Bauzeit (Spieltest). Vorgemerkt für die nächste Runde: Die Bauzeit soll mit jeder Stufe eines Ausbaus steigen (Wunsch des PO).
 
 ## Vorschlag für das Änderungsprotokoll im Konzept
 
