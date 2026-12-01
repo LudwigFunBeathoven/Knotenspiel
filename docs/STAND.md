@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.4` · letztes Inkrement: **N4.5** · T3 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.4` · letztes Inkrement: **N4.6** (Quickfix Baumenü) · T2 grün (193 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Ergebnis: `docs/ergebnis-n4.md`. Spieltest: `docs/spieltest-n4.md` (offen). PO-Entscheidungen zum Ergebnis: E39–E42 (Hauptstadt 10 × Größe, Verlust einer Stufe, Aufschlag 20 %, Klein hinnehmen). Teil 1–3 und die Clusterkarten sind in `main` (Pull Requests #1–#3). Ausgangsstand für Teil 4: Leiter `docs/sim/versuch-cluster/`.
 
@@ -13,6 +13,7 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Ergebnis: `docs/ergebnis-
 | N4.3 | fertig | KI-Ausbau, KI-Hauptstadt, Ziele und Zeitleiste mit Ausbau, Debug |
 | N4.4 | fertig | Leiter (T3), Messläufe, Spieltestbogen, Abstimmung |
 | N4.5 | fertig | Hinweis auf der Übungskarte |
+| N4.6 | fertig | Quickfix des PO: Baumenü per Klick statt beim Überfahren |
 
 ## Anforderungen Teil 4
 
@@ -73,6 +74,12 @@ Anforderungen: `docs/anforderungen-n4.md` (Fassung 2). Ergebnis: `docs/ergebnis-
 - Messläufe je 200 Partien (`docs/sim/n4-*/README.md`): Groß „Entscheidung bei“ 27 % (Ausgangsstand 26 %), Führungswechsel 4,9 (4,1).
 - Bot-Runner: `--name <Zusatz>` für den Dateinamen; Leiter mit Ausbau-Zielwerten und Beobachtung Schwer – Schwer ohne Ausbau.
 - Testlauf im Takt-Test endet jetzt mit dem Spielende (Endlosschleife, als Mittel den Skriptspieler schneller schlug).
+
+## Umsetzungsdetails N4.6 (Quickfix)
+
+- Rückmeldung des PO: Das Bauen über die Schaltflächen beim Überfahren funktionierte nicht zuverlässig. Wahrscheinliche Ursache: Zwischen Planetenrand und Schaltfläche lag eine Lücke von etwa 5 Pixeln; auf dem Weg dorthin verlor der Zeiger den Planeten, und die Schaltflächen verschwanden.
+- Neu (Vorschlag des PO): Ein kurzer Klick (unter `input.clickMs` = 300 ms, ohne den Planeten zu verlassen) auf einen eigenen Planeten öffnet das Baumenü mit denselben Schaltflächen. Es bleibt offen, bis man daneben klickt, rechts klickt, denselben Planeten erneut anklickt oder den Planeten verliert. Halten und Ziehen bleibt die Sendegeste; beim Laden verschwindet das Menü.
+- Hinweis auf der Übungskarte entsprechend: „Klicke kurz auf einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.“
 
 ## Hinweise
 

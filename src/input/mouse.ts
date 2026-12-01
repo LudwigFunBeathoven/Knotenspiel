@@ -4,7 +4,7 @@ import type { Command, GameState, Planet } from '../sim/types';
 import { chargeCurve, SendGesture, type GestureView } from './gesture';
 import { planetAt } from './hit-test';
 import { Selection, type Box } from './selection';
-import { buttonAt, commandFor, nextHover, upgradeButtons, type UpgradeButton } from './upgrade-buttons';
+import { buttonAt, commandFor, isClick, menuAfterClick, upgradeButtons, type UpgradeButton } from './upgrade-buttons';
 
 export interface DragState extends GestureView {
   /** All planets that send (the pressed one, or the whole selection containing it). */
@@ -24,6 +24,8 @@ const CLICK_PX = 6;
  * - left button on an own planet charges; drag to another planet and release to send;
  * - pressing a selected planet charges the whole selection with one share;
  * - dragging on free space draws a selection box; a click on free space clears the selection;
+ * - a short click on an own planet opens its build menu (REQ-N4.07, quickfix); a click on a menu
+ *   button orders the build; a click elsewhere or a right click closes the menu;
  * - right click cancels a send and clears the selection.
  */
 export class MouseInput {
@@ -34,8 +36,8 @@ export class MouseInput {
   private targetId: string | null = null;
   private sources: string[] = [];
   private box: (Box & { sx: number; sy: number; ex: number; ey: number }) | null = null;
-  /** Own planet whose upgrade buttons are shown (REQ-N4.07). */
-  private hoverId: string | null = null;
+  /** Own planet whose build menu is open (REQ-N4.07). */
+  private menuId: string | null = null;
   enabled = true;
 
   constructor(
@@ -55,6 +57,7 @@ export class MouseInput {
       e.preventDefault();
       this.cancel();
       this.selection.clear();
+      this.menuId = null;
     });
   }
 
@@ -69,10 +72,10 @@ export class MouseInput {
     return this.box;
   }
 
-  /** Upgrade buttons of the hovered planet, for drawing and clicking (none while charging). */
+  /** Buttons of the open build menu, for drawing and clicking (none while charging). */
   getButtons(): UpgradeButton[] {
-    if (this.hoverId === null || this.gesture.isActive()) return [];
-    const planet = this.getState().planets.find((p) => p.id === this.hoverId);
+    if (this.menuId === null || this.gesture.isActive()) return [];
+    const planet = this.getState().planets.find((p) => p.id === this.menuId);
     if (!planet) return [];
     const scale = this.getView().scale;
     const { minHitRadiusPx, hitTolerance } = this.config.input;
@@ -83,6 +86,8 @@ export class MouseInput {
   /** Keeps the selection in line with the state (lost planets drop out). */
   sync(): void {
     this.selection.prune(this.getState(), 'player');
+    // The menu closes when its planet is lost.
+    if (this.menuId !== null && this.getState().planets.find((p) => p.id === this.menuId)?.owner !== 'player') this.menuId = null;
   }
 
   cancel(): void {
@@ -113,20 +118,22 @@ export class MouseInput {
     if (e.button === 2) {
       this.cancel();
       this.selection.clear();
+      this.menuId = null;
       return;
     }
     if (!this.enabled || e.button !== 0 || this.pointerId !== null) return;
     if (this.getState().status !== 'playing') return;
     const planet = this.planetUnder(e);
-    // Upgrade buttons take precedence where they are shown; a greyed-out button does nothing.
+    // Menu buttons take precedence where they are shown; a greyed-out button does nothing.
     const button = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y);
     if (button) {
       const command = commandFor(button, 'player');
       if (command) this.onCommand(command);
       return;
     }
+    // A press anywhere else closes the menu, except on its own planet (a click there toggles it on release).
+    if (planet?.id !== this.menuId) this.menuId = null;
     if (planet?.owner === 'player') {
-      this.hoverId = null;
       if (!this.selection.has(planet.id)) this.selection.clear();
       this.gesture.press(planet.id, true, performance.now());
       this.sources = this.selection.sourcesFor(planet.id);
@@ -140,13 +147,7 @@ export class MouseInput {
   }
 
   private onMove(e: PointerEvent): void {
-    if (this.pointerId === null) {
-      // Hover only: show the upgrade buttons of an own planet (REQ-N4.07).
-      const planet = this.planetUnder(e);
-      const onButton = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y) !== null;
-      this.hoverId = this.enabled ? nextHover(this.hoverId, planet?.owner === 'player' ? planet : null, onButton, false) : null;
-      return;
-    }
+    if (this.pointerId === null) return;
     if (e.pointerId !== this.pointerId) return;
     if (e.button === 2) {
       this.cancel();
@@ -175,9 +176,16 @@ export class MouseInput {
       this.cancel();
       return;
     }
-    const result = this.gesture.release(planet?.id ?? null, performance.now());
+    const now = performance.now();
+    const view = this.gesture.view(now);
+    const result = this.gesture.release(planet?.id ?? null, now);
     const sources = this.sources;
     this.cancel();
+    // A short click on the own planet opens (or closes) its build menu.
+    if (result?.kind === 'cancel' && view && planet?.id === view.sourceId && isClick(view, this.config.input.clickMs)) {
+      this.menuId = menuAfterClick(this.menuId, view.sourceId);
+      return;
+    }
     if (result?.kind !== 'send') return;
     // The target itself never sends, even when it is part of the selection.
     const from = sources.filter((id) => id !== result.targetId);

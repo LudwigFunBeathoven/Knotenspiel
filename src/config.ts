@@ -155,6 +155,8 @@ export interface GameConfig {
     minHitRadiusPx: number;
     /** Extra hit radius around the drawn planet, in world units. */
     hitTolerance: number;
+    /** A press on an own planet released on it within this many milliseconds is a click: it opens the build menu. */
+    clickMs: number;
   };
   fx: {
     /** Visual feedback effects (render only). */
@@ -267,7 +269,7 @@ export const defaultConfig: GameConfig = {
   // Fast in the own network, slow through open space. 0.2 holds the AI ladder (REQ-N3.02, N3.4).
   routes: { ownFactor: 1.6, normalFactor: 1, spaceFactor: 0.2 },
   enemyProduces: true,
-  input: { minHitRadiusPx: 20, hitTolerance: 8 },
+  input: { minHitRadiusPx: 20, hitTolerance: 8, clickMs: 300 },
   fx: { enabled: true },
   ai: {
     levels: {

@@ -1,9 +1,9 @@
 import type { GameConfig } from '../config';
 import { findPlanet } from '../sim/state';
-import type { Build, Command, GameState, Owner, Planet } from '../sim/types';
+import type { Build, Command, GameState, Owner } from '../sim/types';
 import { capitalAvailable, upgradeCostOf, upgradeError } from '../sim/upgrade';
 
-/** A button next to a hovered own planet (REQ-N4.07), in world units. */
+/** A button of the build menu next to an own planet (REQ-N4.07), in world units. */
 export interface UpgradeButton {
   kind: Build['kind'];
   planetId: string;
@@ -75,18 +75,16 @@ export function buttonAt(buttons: readonly UpgradeButton[], x: number, y: number
 }
 
 /**
- * Hover rule: the hovered planet is the own planet under the pointer; it stays hovered while the
- * pointer is on one of its buttons, so the pointer can travel to them. No hover while charging.
+ * Build menu (quickfix after N4.5): a short click on an own planet opens its menu, a second click
+ * on the same planet closes it, a click on another own planet moves it there. Holding or dragging
+ * stays the send gesture.
  */
-export function nextHover(
-  current: string | null,
-  ownPlanetUnder: Planet | null,
-  pointerOnButtonOfCurrent: boolean,
-  charging: boolean,
-): string | null {
-  if (charging) return null;
-  if (ownPlanetUnder) return ownPlanetUnder.id;
-  return current !== null && pointerOnButtonOfCurrent ? current : null;
+export function isClick(view: { chargedMs: number; frozen: boolean }, clickMs: number): boolean {
+  return !view.frozen && view.chargedMs < clickMs;
+}
+
+export function menuAfterClick(current: string | null, clickedOwnPlanet: string): string | null {
+  return current === clickedOwnPlanet ? null : clickedOwnPlanet;
 }
 
 /** The order a click on a button gives; a greyed-out button gives none. */

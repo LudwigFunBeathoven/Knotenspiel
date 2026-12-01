@@ -30,7 +30,7 @@ const practiceMap = parseMap(mapData, config);
 const clock = new GameClock(config.tickRate);
 const PRACTICE_HINTS = [
   'Schiffe fliegen über Routen. Durch fremde Planeten führt kein Weg.',
-  'Fahre über einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.',
+  'Klicke kurz auf einen eigenen Planeten, um ihn auszubauen oder zur Hauptstadt zu machen.',
 ];
 
 function storage(): Storage | null {

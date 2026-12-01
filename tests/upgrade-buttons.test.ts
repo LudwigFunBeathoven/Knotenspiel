@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buttonAt, commandFor, nextHover, upgradeButtons } from '../src/input/upgrade-buttons';
+import { buttonAt, commandFor, isClick, menuAfterClick, upgradeButtons } from '../src/input/upgrade-buttons';
 import { planetAt } from '../src/input/hit-test';
 import { orderUpgrade } from '../src/sim/upgrade';
 import { config, newGame, planet } from './helpers';
@@ -61,16 +61,16 @@ describe('upgrade buttons (REQ-N4.07)', () => {
   });
 });
 
-describe('hover state', () => {
-  const home = newGame().planets[0];
-
-  it('shows buttons over an own planet and keeps them while the pointer is on a button', () => {
-    expect(nextHover(null, home, false, false)).toBe('home');
-    expect(nextHover('home', null, true, false)).toBe('home');
-    expect(nextHover('home', null, false, false)).toBeNull();
+describe('build menu by click (quickfix)', () => {
+  it('a short press without leaving the planet is a click; holding or dragging is not', () => {
+    expect(isClick({ chargedMs: 120, frozen: false }, 300)).toBe(true);
+    expect(isClick({ chargedMs: 450, frozen: false }, 300)).toBe(false);
+    expect(isClick({ chargedMs: 120, frozen: true }, 300)).toBe(false);
   });
 
-  it('shows no buttons while charging', () => {
-    expect(nextHover('home', home, true, true)).toBeNull();
+  it('a click opens the menu, a second click on the same planet closes it, another planet moves it', () => {
+    expect(menuAfterClick(null, 'home')).toBe('home');
+    expect(menuAfterClick('home', 'home')).toBeNull();
+    expect(menuAfterClick('home', 'neutral-a')).toBe('neutral-a');
   });
 });

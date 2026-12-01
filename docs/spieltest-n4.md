@@ -41,7 +41,7 @@ Die drei Leitfragen aus `docs/anforderungen-n4.md`, Abschnitt 1, aus Sicht des S
 
 | REQ | Frage | Beobachtung |
 | --- | --- | --- |
-| N4.07 | Gelingen Ausbau und Hauptstadt ohne Tastatur? Sind Fehlklicks zwischen Senden und Ausbau selten? | |
+| N4.07 | Gelingen Ausbau und Hauptstadt per Klick auf den Planeten (Baumenü) ohne Tastatur? Öffnet sich das Menü versehentlich beim Senden, oder startet ein Klick versehentlich eine Sendung? | |
 | N4.08 | Sind Stufe (goldene Punkte), Hauptstadt (Stern) und laufender Bau (goldener Ring) bei eigenen und gegnerischen Planeten auf einen Blick erkennbar? | |
 | N4.13 | Lässt sich die Hauptstadtwahl von Schwer mit `?debug=1` erklären (Zeile „Hauptst.“: Planet, Kosten, Wert)? | |
 | N4.17 | Sind Ausbau und Hauptstadt nach dem Hinweis auf der Übungskarte ohne weitere Erklärung auffindbar? | |
