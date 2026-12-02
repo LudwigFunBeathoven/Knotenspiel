@@ -1,0 +1,16 @@
+{
+  "name": "Heimatwelt",
+  "world": { "width": 1600, "height": 900 },
+  "planets": [
+    { "id": "home", "name": "Heimat", "x": 840, "y": 450, "size": 2, "owner": "player", "ships": 30 },
+    { "id": "haven", "name": "Hafen", "x": 230, "y": 450, "size": 3, "owner": "neutral", "ships": 20 },
+    { "id": "vega", "name": "Vega", "x": 520, "y": 230, "size": 1, "owner": "neutral", "ships": 6 },
+    { "id": "mira", "name": "Mira", "x": 520, "y": 680, "size": 1, "owner": "neutral", "ships": 6 },
+    { "id": "spica", "name": "Spica", "x": 1110, "y": 230, "size": 1, "owner": "neutral", "ships": 8 },
+    { "id": "enemy", "name": "Gegner", "x": 1380, "y": 460, "size": 2, "owner": "enemy", "ships": 75 }
+  ],
+  "routes": [
+    ["haven", "vega"], ["haven", "mira"], ["vega", "home"], ["mira", "home"],
+    ["home", "spica"], ["spica", "enemy"], ["home", "enemy"]
+  ]
+}

@@ -8,6 +8,7 @@ Dieses Dokument ist die maßgebliche Fassung des Konzepts. Es wird fortlaufend g
 
 | Datum | Änderung |
 | --- | --- |
+| 02.12.2026 | **v0.7.0:** Tutorial mit vier Missionen ersetzt die Übungskarte: Flotten und Eroberung, Hauptplanet und Verlegung, Planetentypen, eine angeleitete Partie mit Berater. Festung und Relais +15 % Produktion und +30 % Obergrenze je Stufe; der Turm der Stufe 2 verteilt sein Feuer auf bis zu drei Ziele. Mit Typen spielt die KI so stark wie mit Werften allein (`docs/ergebnis-n7.md`) |
 | 02.12.2026 | **v0.6.0:** Festung und Relais heben die Obergrenze um 20 % je Stufe; der Turm feuert 1 / 3 Schiffe pro Sekunde, das Relais beschleunigt auch Angriffe aus seiner Reichweite. Jede Stufe dauert länger (Stufe × 3 s). Schwer bewertet Typen nach dem Verkehr der letzten Minute. Invariantenprüfung, Dauertest und Zufallsbefehle; zwei Regelfehler und drei Reihenfolgeeffekte behoben. In KI-Partien bleibt die Werft gleichwertig mit allen Typen; „tall“ gewinnt nicht. Erste Veröffentlichung auf `main` mit Versionsnummer (`docs/ergebnis-n6.md`) |
 | 01.12.2026 | **v0.5:** Der generische Ausbau wird durch Planetentypen ersetzt: Werft (Produktion und Obergrenze +50 % je Stufe), Festung (Kampfkraft ×1,25 / ×1,5, Turm), Relais (eigene Routen ×1,5) und Hauptplanet auf dem Startplaneten (drei Stufen, einmal verlegbar, Neuwahl nach Verlust). Etwa 20 % der Planeten tragen vorgegebene Typen. Aufschlag 5 % je Planet. Die Partien auf Groß bleiben länger offen (Entscheidung bei 36 % statt 27 %). In KI-Partien bleibt die Werft der stärkste Typ, „tall“ gewinnt nicht (`docs/ergebnis-n5.md`) |
 | 29.11.2026 | Prototyp Teil 1 auf die Kernschleife reduziert (Fassung 2): vier Planeten, Produktion bis zur Obergrenze je Planet, Senden und Erobern, passiver Gegner. Fassung 1 archiviert als Ausblick für die Teile 2–5 (`knotenspiel/ausblick-fassung1.md`); Feature-Status angepasst |
@@ -60,6 +61,7 @@ Gegen den Schneeball lässt sich aus Subterfuge ohne neues System übernehmen: s
 | Genre-Recherche | Abgeschlossen am 29.11.2026 | Anhänge A–E; illustrierte Fassung als Claude-Dokument |
 | Prototyp Teile 1–5 | Umgesetzt: Kernschleife, KI in drei Stufen, Routen und Cluster, Ausbau, Planetentypen und Hauptplanet | `docs/ergebnis-n1.md` bis `-n5.md` |
 | Teil 6 / v0.6.0 | Umgesetzt und veröffentlicht: Typen gestärkt, Bauzeit je Stufe, Schwer neu, Invarianten und Dauertest | `docs/ergebnis-n6.md` |
+| Teil 7 / v0.7.0 | Tutorial mit vier Missionen, Festung mit Mehrfachziel, Wirtschaft W3 | `docs/ergebnis-n7.md` |
 | Spieltest mit Menschen | Bogen für v0.6 liegt vor; Durchführung nach der Veröffentlichung (E83) | `docs/spieltest-n6.md` |
 | Nächste Runde | Systematische Feature-Runde: Wirtschaft von Festung und Relais (E85), Hebel gegen weite Reiche und für „tall“ (E73), Reaktor (E71) | – |
 

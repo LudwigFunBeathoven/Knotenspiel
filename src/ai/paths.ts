@@ -1,6 +1,7 @@
 import type { GameConfig } from '../config';
 import { fleetRemainingSeconds, legSpeed, planFrom, type Plan } from '../sim/routes';
 import type { Fleet, GameState, Owner, Planet } from '../sim/types';
+import { fleetPosition, towerOf } from '../sim/tower';
 
 /** Plans per (tick, owner, source); a decision asks many targets from few sources. */
 let cache: { state: GameState; tick: number; plans: Map<string, Map<string, Plan>> } | null = null;
@@ -56,8 +57,9 @@ function insideLength(a: { x: number; y: number }, b: { x: number; y: number }, 
 
 /**
  * Ships a fleet of `owner` is expected to lose to hostile fortress towers on the way from `from` along
- * `plan` (REQ-N5.15): seconds within each tower's range × its rate. The target itself is left out
- * (its tower counts in the siege need). Also returns the fortresses passed.
+ * `plan` (REQ-N5.15): seconds within each tower's range × its rate. A tower with several targets
+ * (REQ-N7.02) splits its rate among this fleet and the other hostile groups already in its range. The
+ * target itself is left out (its tower counts in the siege need). Also returns the fortresses passed.
  */
 export function towerLoss(
   state: GameState,
@@ -69,7 +71,6 @@ export function towerLoss(
 ): { ships: number; towers: string[] } {
   const forts = state.planets.filter((p) => p.type === 'fortress' && p.owner !== owner && p.id !== targetId);
   if (forts.length === 0) return { ships: 0, towers: [] };
-  const f = config.types.fortress;
   let ships = 0;
   const towers = new Set<string>();
   let at: Planet = from;
@@ -78,13 +79,22 @@ export function towerLoss(
     if (!to) break;
     const speed = legSpeed(state, config, owner, at, to, plan.space);
     for (const fort of forts) {
-      const i = Math.min(Math.max(1, fort.level), f.towerRange.length) - 1;
-      const inside = insideLength(at, to, fort, f.towerRange[i]);
-      if (inside <= 0 || f.towerRate[i] <= 0) continue;
-      ships += (inside / speed) * f.towerRate[i];
+      const tower = towerOf(fort, config)!;
+      const inside = insideLength(at, to, fort, tower.range);
+      if (inside <= 0 || tower.rate <= 0) continue;
+      ships += ((inside / speed) * tower.rate) / (tower.targets > 1 ? Math.min(tower.targets, 1 + groupsInRange(state, fort, tower.range)) : 1);
       towers.add(fort.id);
     }
     at = to;
   }
   return { ships, towers: [...towers] };
+}
+
+/** Hostile groups (fleets of others than the fortress's owner) now within a tower's range. */
+function groupsInRange(state: GameState, fort: Planet, range: number): number {
+  return state.fleets.filter((fl) => {
+    if (fl.owner === fort.owner) return false;
+    const pos = fleetPosition(state, fl);
+    return pos !== null && Math.hypot(pos.x - fort.x, pos.y - fort.y) <= range;
+  }).length;
 }

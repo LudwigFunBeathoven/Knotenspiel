@@ -132,6 +132,8 @@ export interface TypesConfig {
     /** Tower range in world units and shots per second, per level. */
     towerRange: number[];
     towerRate: number[];
+    /** Groups a tower shoots at in turn, per level (REQ-N7.02); the rate splits evenly among them. */
+    towerTargets: number[];
   };
   relay: TypeEconomy & {
     /** Speed factor on boosted own routes (R0 1.5, R2 2.0). */

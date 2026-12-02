@@ -1,5 +1,7 @@
 # Spieltest Teil 6: Mensch gegen Mittel und Schwer
 
+> **Nicht durchgeführt, ersetzt** durch `docs/spieltest-n7.md` (Teil 7). Der Bogen bleibt als Vorlage erhalten.
+
 Spieler: Nick · Stand: Prototyp v0.6 (Branch `proto-0.6`) · Geschwindigkeit: 1×
 
 Ersetzt `docs/spieltest-n5.md`. Die Bögen zu Teil 3 und 4 sind als „nicht durchgeführt, ersetzt“ markiert.

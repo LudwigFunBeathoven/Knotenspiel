@@ -3,16 +3,17 @@ import { AI_LABELS, parseSeed, randomSeed, SIZE_LABELS, type Settings, type Size
 import { VERSION } from './version';
 import { button, injectStyle } from './style';
 
-/** Start screen: map size, difficulty and seed (REQ-N2.04). */
+/** Start screen: the tutorial (REQ-N7.04), and map size, difficulty and seed of a free game (REQ-N2.04). */
 export class StartScreen {
   private readonly overlay: HTMLDivElement;
   private readonly sizeButtons = new Map<SizeChoice, HTMLButtonElement>();
   private readonly aiButtons = new Map<AiLevel, HTMLButtonElement>();
   private readonly seedInput: HTMLInputElement;
-  private readonly note: HTMLDivElement;
+  private readonly tutorial: HTMLButtonElement;
+  private readonly tutorialNote: HTMLDivElement;
   private settings: Settings;
 
-  constructor(root: HTMLElement, initial: Settings, onStart: (settings: Settings) => void) {
+  constructor(root: HTMLElement, initial: Settings, onStart: (settings: Settings) => void, onTutorial: () => void) {
     injectStyle();
     this.settings = { ...initial };
     this.overlay = document.createElement('div');
@@ -33,8 +34,6 @@ export class StartScreen {
       this.settings.ai = v;
       this.refresh();
     });
-    this.note = document.createElement('div');
-    this.note.className = 'kn-note';
 
     this.seedInput = document.createElement('input');
     this.seedInput.id = 'kn-seed';
@@ -57,11 +56,16 @@ export class StartScreen {
     actions.className = 'kn-actions';
     actions.append(start);
 
+    this.tutorial = button('Tutorial', onTutorial);
+    this.tutorialNote = document.createElement('div');
+    this.tutorialNote.className = 'kn-note';
+
     panel.append(
       title,
       sub,
+      this.field('Lernen', this.tutorial, this.tutorialNote),
       this.field('Karte', sizeSeg),
-      this.field('Schwierigkeit', aiSeg, this.note),
+      this.field('Schwierigkeit', aiSeg),
       this.field('Seed', seedRow),
       actions,
     );
@@ -70,7 +74,10 @@ export class StartScreen {
     this.refresh();
   }
 
-  show(settings: Settings): void {
+  /** `firstVisit` highlights the tutorial (REQ-N7.04); nothing forces it. */
+  show(settings: Settings, firstVisit = false): void {
+    this.tutorial.className = firstVisit ? 'kn-button primary' : 'kn-button';
+    this.tutorialNote.textContent = firstVisit ? 'Neu hier? Vier kurze Missionen erklären das Spiel.' : 'Vier Missionen: Flotten, Hauptplanet, Typen, eine ganze Partie.';
     this.settings = { ...settings };
     this.seedInput.value = settings.seed === null ? '' : String(settings.seed);
     this.refresh();
@@ -111,12 +118,6 @@ export class StartScreen {
 
   private refresh(): void {
     for (const [v, b] of this.sizeButtons) b.setAttribute('aria-pressed', String(v === this.settings.size));
-    const practice = this.settings.size === 'uebung';
-    for (const [v, b] of this.aiButtons) {
-      b.setAttribute('aria-pressed', String(v === this.settings.ai));
-      b.disabled = practice;
-    }
-    this.seedInput.disabled = practice;
-    this.note.textContent = practice ? 'Übungskarte: Der Gegner bleibt passiv; Schwierigkeit und Seed wirken nicht.' : '';
+    for (const [v, b] of this.aiButtons) b.setAttribute('aria-pressed', String(v === this.settings.ai));
   }
 }

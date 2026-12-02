@@ -17,12 +17,12 @@ export function fleetPosition(state: GameState, fleet: Fleet): { x: number; y: n
   return { x: from.x + (to.x - from.x) * fleet.progress, y: from.y + (to.y - from.y) * fleet.progress };
 }
 
-/** Range and shots per second of a fortress tower (REQ-N5.05). */
-export function towerOf(p: Pick<Planet, 'type' | 'level'>, config: GameConfig): { range: number; rate: number } | null {
+/** Range, shots per second and number of simultaneous targets of a fortress tower (REQ-N5.05, N7.02). */
+export function towerOf(p: Pick<Planet, 'type' | 'level'>, config: GameConfig): { range: number; rate: number; targets: number } | null {
   if (p.type !== 'fortress') return null;
   const f = config.types.fortress;
   const i = Math.min(Math.max(1, p.level), f.towerRange.length) - 1;
-  return { range: f.towerRange[i], rate: f.towerRate[i] };
+  return { range: f.towerRange[i], rate: f.towerRate[i], targets: Math.max(1, f.towerTargets[Math.min(i, f.towerTargets.length - 1)]) };
 }
 
 /**
@@ -57,24 +57,34 @@ function targets(state: GameState, fort: Planet, range: number): Target[] {
  * map) picks in canonical order, rotated with tick and shot count: no faction is hit first because
  * of its place in the fleet list (REQ-N6.13).
  */
-function pick(list: Target[], shot: number): Target | null {
-  let best: Target[] = [];
-  for (const t of list) {
-    const b = best[0];
-    if (!b || t.ships < b.ships || (t.ships === b.ships && t.distance < b.distance - EPSILON)) best = [t];
-    else if (t.ships === b.ships && Math.abs(t.distance - b.distance) <= EPSILON) best.push(t);
-  }
-  if (best.length < 2) return best[0] ?? null;
-  // Canonical order (owner, then group), so the choice does not depend on the fleet list.
-  const ownerOf = (t: Target) => (t.kind === 'fleet' ? t.fleet.owner : t.side.owner);
-  const idOf = (t: Target) => (t.kind === 'fleet' ? t.fleet.id : -1);
-  best.sort((x, y) => (ownerOf(x) < ownerOf(y) ? -1 : ownerOf(x) > ownerOf(y) ? 1 : idOf(x) - idOf(y)));
-  return best[shot % best.length];
+const ownerOf = (t: Target) => (t.kind === 'fleet' ? t.fleet.owner : t.side.owner);
+const idOf = (t: Target) => (t.kind === 'fleet' ? t.fleet.id : -1);
+/** Canonical order (owner, then group), so no choice depends on the fleet list. */
+const canonical = (x: Target, y: Target) => (ownerOf(x) < ownerOf(y) ? -1 : ownerOf(x) > ownerOf(y) ? 1 : idOf(x) - idOf(y));
+const rank = (x: Target, y: Target) => x.ships - y.ships || (Math.abs(x.distance - y.distance) <= EPSILON ? 0 : x.distance - y.distance);
+
+/**
+ * The target of the next shot (REQ-N7.02): the `count` smallest hostile groups in range, nearest first
+ * on equal ships, take the shots in turn, so the fire splits evenly among them. Groups tied at the
+ * edge of the chosen set fill the free places in canonical order, rotated with tick and shot count;
+ * with one target this is the smallest group (REQ-N6.13).
+ */
+function pick(list: Target[], count: number, rotation: number, shot: number): Target | null {
+  if (list.length === 0) return null;
+  const sorted = [...list].sort(rank);
+  const k = Math.min(count, sorted.length);
+  const edge = sorted[k - 1];
+  const sure = sorted.filter((t) => rank(t, edge) < 0);
+  const tied = sorted.filter((t) => rank(t, edge) === 0).sort(canonical);
+  const chosen = [...sure];
+  for (let n = 0; chosen.length < k; n++) chosen.push(tied[(rotation + n) % tied.length]);
+  chosen.sort(canonical);
+  return chosen[shot % chosen.length];
 }
 
 /**
  * One tick of all fortress towers (REQ-N5.05): each accumulates rate / tickRate shots and destroys one
- * ship of its target per shot. Without a target a tower keeps at most one shot ready. Runs after fleet
+ * ship of its target per shot; on level 2 the shots rotate among up to `towerTargets` groups. Without a target a tower keeps at most one shot ready. Runs after fleet
  * movement and before the battles; emptied flying fleets disappear, emptied fleets in route battles and
  * emptied besieging sides are cleared by the battles. Mutates the state.
  */
@@ -85,7 +95,7 @@ export function fireTowers(state: GameState, config: GameConfig): void {
     if (!tower || tower.rate <= 0) continue;
     fort.towerProgress += tower.rate / config.tickRate;
     while (fort.towerProgress >= 1 - EPSILON) {
-      const target = pick(targets(state, fort, tower.range), state.tick + fort.towerShots);
+      const target = pick(targets(state, fort, tower.range), tower.targets, state.tick + fort.towerShots, fort.towerShots);
       if (!target) {
         fort.towerProgress = Math.min(fort.towerProgress, 1);
         break;

@@ -1,71 +1,50 @@
 # Stand Knotenspiel
 
-Branch `proto-0.6` · letztes Inkrement: **N6.5** · Veröffentlichung v0.6.0 läuft · T3 nach der letzten Wertänderung (N6.4, 246 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.7` (von `main`, v0.6.0) · letztes Inkrement: **N7.7** · Spieltest durch den PO ohne Befund (E99) · T2 grün (265 Tests); T3: Leiter aus N7.2 (`docs/sim/2026-12-02-leiter.md`), seitdem keine Wert- oder Regeländerung, Prüfsumme ohne Tutorial unverändert
 
-Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind in `main` (Pull Requests #1–#5). Ausgangsstand: Leiter `docs/sim/n5/`. Ergebnis Teil 5: `docs/ergebnis-n5.md`.
+Anforderungen: `docs/anforderungen-n7.md` (Fassung 1). Vorher: `docs/ergebnis-n6.md`.
 
-## Inkremente Teil 6
+## Inkremente Teil 7
 
 | Inkrement | Stand | Inhalt |
 | --- | --- | --- |
-| N6.1 | fertig | Festung und Relais neu (E68, Varianten), Bauzeit je Stufe, vorgegebene Typen auf Klein, paralleler Bot-Runner |
-| N6.2 | fertig | KI-Typbewertung Schwer, Anzeige, Kennzahlen |
-| N6.3 | fertig | Leiter, Messläufe, Variantenwahl, Tall-Beobachtung (T3) |
-| N6.4 | fertig | Invarianten, Dauertest, Startplatz Klein, Code-Hygiene, Spieltestbogen (T3, **Halt**) |
-| N6.5 | fertig | Dokumentation, Entscheidungen E83–E87 (Spieltest nach der Veröffentlichung, Grundbauzeit 3 s); keine Wertänderung, daher keine neue Leiter |
-| N6.6 | läuft | Übernahme nach `main`, Tag v0.6.0 (Freigabe E87 erteilt) |
+| N7.1 | fertig | Wirtschaftsvarianten W0–W3 als Konfiguration, Festung Stufe 2 mit bis zu drei Zielen, Bot-Optionen |
+| N7.2 | fertig | Messläufe, Variantenwahl W3, Leiter (T3), Tall-Probe |
+| N7.3 | fertig | Tutorial-Rahmen, Startbildschirm, Schrittführung, Mission 1 |
+| N7.4 | fertig | Missionsskript, Missionen 2 und 3 |
+| N7.5 | fertig | Mission 4 mit Berater, Missionsende, Freischaltung (N7.3–N7.5 in einem Commit, weil Rahmen, Skript und Berater dieselben Bausteine teilen) |
+| N7.6 | fertig | Missionstests, Messung, Spieltestbogen, Dauertest, Rauchtest; **Halt für den Spieltest** |
+| N7.7 | fertig | Keine Korrekturen nötig; Dokumentation (README, Konzept, CLAUDE.md, `docs/ergebnis-n7.md`), Entscheidungen E99–E102 |
+| N7.8 | offen | Übernahme nach `main`, Tag v0.7.0 (nach Freigabe) |
 
-## Anforderungen Teil 6
+## Anforderungen Teil 7
 
-| REQ | Stand | Prüfung |
+| REQ | Stand | Tests |
 | --- | --- | --- |
-| N6.01 Festung neu | umgesetzt: Obergrenze +20 % je Stufe; Turmrate als Konfiguration, gewählt F2 (1 / 3), keine Variante erreicht das Ziel auf Groß | `n6-types.test.ts` |
-| N6.02 Relais neu | umgesetzt: Obergrenze +20 %; `relay.factor` und `relay.attackFactor` (R0 1,5/1; R1 1,5/1,5; R2 2/1), gewählt R1 (Gleichstand, Vorschlag) | `n6-types.test.ts`, `relay.test.ts` |
-| N6.03 Bauzeit je Stufe | umgesetzt (`upgrade.buildTimeScaling`, Standard `linear`) | `n6-types.test.ts` |
-| N6.04 Klein | umgesetzt (Typ je Platz nach Mischung gezogen) | `n6-types.test.ts`, `gen.test.ts` |
-| N6.05 Paralleler Bot-Runner | umgesetzt (`tools/parallel.ts`, `--workers`, neue Optionen) | `n6-types.test.ts` |
-| N6.06 Typbewertung Schwer | umgesetzt: Wert aus Verkehr der letzten 60 s (`src/ai/traffic.ts`); Festung: Ertrag + vermiedene Verluste + erwartete Turmtreffer; Relais: Ertrag + eingesparte Schiffssekunden; Gewichte `ai.fortressHitValue`, `ai.relayShipValue` (Abstimmung N6.3) | `type-choice.test.ts`, `traffic.test.ts` |
-| N6.07 Anzeige Bauzeit | umgesetzt: Schaltfläche „Kosten · Sekunden“, während des Baus „noch n s“; Restsekunden am Planeten; Relais-Wirkungstext nennt Angriffsrouten | `upgrade-buttons.test.ts`, `effect-text.test.ts` |
-| N6.08 Kennzahlen | umgesetzt: Spielzeit mit Bau, Flugstrecke auf Angriffsrouten, Turmtreffer je Festung und Minute (Tabelle „Bauzeit, Angriffsrouten, Turm“) | `upgrade-stats.test.ts` |
-| N6.09 Leiter | umgesetzt; Stand N6.4: verfehlt nur Werften auf Groß 46 % (Ziel 55) und ohne Ausbau auf Klein 55 % (Ziel 60); Schwer – Mittel 76 / 60 / 64 % | `docs/sim/2026-12-01-leiter.md` |
-| N6.10 Messläufe | umgesetzt: `n6-festung`, `n6-relais`, `n6-bauzeit`, dazu `n6-hard` | READMEs mit Befund |
-| N6.11 Tall-Probe | umgesetzt: Tall 0 % wie in Teil 5 | `docs/sim/n6-tall/` |
-| N6.12 Invarianten, Dauertest | umgesetzt: `--check`, `tools/endurance.ts`, Zufallsbefehle, Prüfsumme, Rauchtest; 2 Fehler gefunden und behoben | `invariants.test.ts`, `clock.test.ts`, `docs/sim/n6-dauertest/` |
-| N6.13 Startplatz Klein | umgesetzt: 44–52 % in allen Läufen; drei Reihenfolgeeffekte behoben, keine Einzelursache belegt | `ties.test.ts`, `docs/sim/n6-startplatz/` |
-| N6.14 Code-Hygiene | umgesetzt: Dateien ≤ 400 Zeilen, keine ungenutzten Konfigurationswerte, Version 0.6.0 auf Start- und Endbildschirm, Build ohne Warnung; `npm audit`: 2 kritische Befunde in `tinypool` (nur Vitest) zurückgestellt, Behebung verlangt Vitest 5 ohne `vite-node` | – |
-| N6.15 Spieltest | Bogen `docs/spieltest-n6.md` angelegt; ältere Bögen markiert; Durchführung nach der Veröffentlichung (E83) | – |
-| N6.16 Korrekturen | entfällt mangels Spieltest (E83); Grundbauzeit 3 s (E84) | – |
-| N6.17 Dokumentation | umgesetzt: README, Konzept, CLAUDE.md, `docs/ergebnis-n6.md` | – |
-| N6.18 Übernahme nach `main` | Pull Request nach grüner CI, Tag `v0.6.0`, Release (E87) | – |
+| N7.01 Wirtschaft | Varianten über `types.fortress/relay.production` und `.cap`; Bot-Runner `--economy w0\|w1\|w2\|w3`; gewählt **W3** (+15 % / +30 %): keine Variante erreicht 55 %, es gilt W3 (Abstand je 4 Punkte) | `n7-types.test.ts` |
+| N7.02 Mehrfachziel | `types.fortress.towerTargets: [1, 3]`; Schüsse wechseln reihum zwischen den bis zu drei kleinsten Gruppen, Summe gleich der Feuerrate; Zeitleiste und erwarteter Turmverlust der KI teilen die Rate; Wirkungstext; `--tower-targets` | `n7-types.test.ts` |
+| N7.11 Prüfsumme | Partien mit den Werten von v0.6.0 enden mit derselben Prüfsumme wie auf `main` | `n7-types.test.ts` |
+| N7.03 Leiter und Messläufe | `n7-wirtschaft`, `n7-turm`, `n7-tall`, Leiter: verfehlt „nur Werften“ 51 / 51 % (Ziel 55), Schwer – Mittel auf Mittel 54 % (Ziel 60), „ohne Ausbau“ Klein 55 % (Beobachtung); Mehrfachziel ohne messbare Wirkung in KI-Partien | READMEs |
+| N7.04 Rahmen | Startbildschirm mit „Tutorial“ (beim ersten Besuch hervorgehoben), Missionsauswahl mit Status, „Alle freischalten“, Fortschritt in `localStorage` (`src/tutorial/progress.ts`), `?mission=1..4`, „Mission verlassen“ und „Neu starten“; Übungskarte entfällt im Spiel (`map-01.json` bleibt Testkarte) | `tutorial.test.ts`, `settings.test.ts` |
+| N7.05 Schrittführung | Schrittmaschine auf Fakten aus Ereignissen, Befehlen und Eingaben (`src/tutorial/`), Ring um das Ziel, Hand für Senden, Rechteck, Baumenü (einmal je Sitzung), Sperren über `applyLocks` in der Eingabe, Ziel unten links | `tutorial.test.ts`, `missions.test.ts` |
+| N7.06–N7.08 Missionen 1–3 | Karten `src/data/missions/m1–m3.json`, Definitionen `index.ts`, Missionsskript `src/game/mission-script.ts` (Wellen nach Bedingung mit Vorlauf oder spätestens nach Zeit, nur `send()`); Typwechsel-Hinweis einmalig | Musterlösungen in `missions.test.ts` |
+| N7.09 Mission 4 | Seed 27 (Mittel): vorgegebene Festung und Relais zwei Routen vom Start, vier Engpässe; Mittel schlägt Leicht 100 von 100; Berater mit sieben Auslösern | `tutorial.test.ts` |
+| N7.10 Missionsende | Endbildschirm mit Missionsname, Dauer, Gelerntem; „Nächste Mission“ / „Freie Partie“ (Mittel, Leicht) / „Neu starten“ / „Zur Auswahl“ | – |
+| N7.11 Technik | Tutorial ändert den Zustand nie; Zusatzbesitz der Missionskarten über `owners` nach dem Laden (`state.version` erhöht); Prüfsumme ohne Tutorial unverändert | `n7-types.test.ts` |
+| N7.13 Messung | mit `?debug=1` Protokoll je Schritt (Sekunden, Sendungen, Klicks), Neustarts, Abbrüche; am Endbildschirm kopierbar | – |
+| N7.12 Tests | Musterlösungen 1–3 (alle Schritte in Reihenfolge), vertauschte Reihenfolge, Sperren, Berater (Auslöser, Abstand, Höchstzahl), Mission 4 (Mittel schlägt Leicht 100 von 100), Dauertest bestanden (`docs/sim/n7-dauertest/`), Rauchtest ohne Konsolenfehler (`docs/screens/v0.7/`) | `missions.test.ts`, `tutorial.test.ts` |
+| N7.14 Spieltest | Bogen `docs/spieltest-n7.md`; `spieltest-n6.md` als ersetzt markiert; vom PO durchgeführt, ohne Befund (E99) | – |
+| übrige | offen (N7.7, N7.8) | – |
 
-## Umsetzungsdetails N6.1
+## Auslegungen Phase B
 
-- Konfiguration aufgeteilt: Typen in `src/config-types.ts`, Werte in `src/config.ts` (Vorgriff auf REQ-N6.14, weil neue Felder dazukamen).
-- Relais R1: Angriffsrouten sind Routen im Wirkbereich von einem eigenen zu einem fremden oder neutralen Planeten; nur Flotten des Relaisbesitzers in dieser Richtung fliegen `attackFactor`-mal schneller. Bestimmt mit dem Relaisnetz je `state.version`; `legSpeed`, `planFrom` und damit Zeitleiste und Wegplanung der KI rechnen es ein. Flugstrecke auf Angriffsrouten wird gezählt (`state.flown.staging`).
-- Bauzeit: Typwahl Stufe 1 (1 × Grundbauzeit), Stufe n n ×, Typwechsel und Verlegung/Neuwahl 2 ×.
-- Klein: Ohne Cluster und Mittelplanet wird der Typ je Platz mit dem Generator-Zufall nach der Mischung gezogen; 200 Karten: Werft 86, Festung 156, Relais 158 Plätze.
-- Bot-Runner: Serien laufen in `--workers` Teilprozessen (Standard Kerne − 1); jede Partie behält ihren Seed, Berichte sind identisch zum seriellen Lauf. Optionen `--tower-rate`, `--relay-variant own|staging|fast`, `--build-scaling`, `--types-only shipyard a|b|ab`.
-- `tests/helpers.ts` pinnt die Werte von Teil 5 (Obergrenze +10 %, Turm 0,5/1, R0, Bauzeit `flat`); die neuen Regeln prüft `tests/n6-types.test.ts`.
-
-## Umsetzungsdetails N6.2
-
-- Schwer führt ein Verkehrsprotokoll (einmal je Sekunde): eigene Schiffe je Route zwischen eigenen Planeten, eigene Schiffe auf Angriffsrouten (gerichtet), Sekunden mit feindlicher Flotte in Turmreichweite eigener Planeten (Belagerer zählen). Es liest nur den öffentlichen Zustand.
-- Erste T2-Werte (Mittel – Mittel, 20 Partien): Spielzeit mit Bau 8–15 %, Angriffsrouten 1–3 % der Flugstrecke, 8–15 Turmtreffer je Festung und Minute.
-- Festungs-Messlauf (`docs/sim/n6-festung`) liegt vor; Auswertung in N6.3.
-
-## Umsetzungsdetails N6.3
-
-- Festung F2 (Turm 1 / 3 Schiffe/s), Relais R1, Bauzeit `linear`, `ai.changeFactor` 2,5 (Schwer wechselte vorher gut einmal je Minute den Typ).
-- Leiter prüft neu: Schwer – Mittel mit 200 Partien, Schwer nur Werften als Vergleich (höchstens 3 Punkte Abstand), Entscheidung bei ≥ 33 %, Startplatz 1 auf allen Größen, Leicht auf Klein Hauptplanet ≥ 1, Typmix als Beobachtung.
-- Befund: Mit Typen spielt Mittel so stark wie ohne; der Vorschlag für E68 steht in `docs/sim/n6-festung/README.md`.
-
-## Umsetzungsdetails N6.4
-
-- Invarianten nach jedem Tick (`InvariantChecker`): Bestände, Obergrenze nur durch Zuzug überschritten, Typ und Stufe, ein Bau je Planet, ein Hauptplanet je Fraktion, Flotten auf Routen, Relaisnetz passend zu `state.version`.
-- Gleichstandsregeln (REQ-N6.13): Turm und Belagerung wählen in kanonischer Reihenfolge nach Besitzer, rotiert mit Tick; gleich starke Angreifer vernichten sich bei der Eroberung.
-- Behobene Fehler: abgebrochener Bau auf dem alten Hauptplaneten nach Verlegung; doppelte Bauaufträge im Tall-Profil.
-- Neu: `--no-presets`, `--check`; README; Bildschirmfotos `docs/screens/v0.6/` (dorthin auch `n52-*.png`).
+- Randpfeil (REQ-N7.05, Grundsatz 3) entfällt: Die Ansicht zeigt immer die ganze Karte, ein Ziel liegt nie außerhalb.
+- „Klick zentriert die Ansicht“ (REQ-N7.09): Es gibt keine Kamera; ein Klick auf den Hinweis hebt den Planeten 3 s mit dem Ring hervor.
+- Mission 1: Der Gegner produziert nicht über den vorhandenen Schalter `enemyProduces`.
+- Wellen haben einen Vorlauf nach ihrer Bedingung (Mission 2: 25 s nach Stufe 2, spätestens 120 s), sonst fällt der Hauptplanet direkt nach dem Ausbau.
+- Mission 2: Der Gegner hat Größe 2 mit 75 Startschiffen über der Obergrenze: die erste Welle ist stark, danach baut er langsam nach.
 
 ## Hinweise
 
-- Kein Deployment; der Workflow testet und baut nur.
+- Spieltest v0.6 (E83, Soll vor Phase B) liegt nicht vor.
+- Kein Deployment aus `proto-0.7`; GitHub Pages veröffentlicht nur `main`.

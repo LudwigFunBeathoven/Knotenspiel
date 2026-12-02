@@ -1,6 +1,8 @@
 import type { AiLevel, MapSize } from '../config';
+import { MISSION_IDS, type MissionId } from '../tutorial/types';
 
-export type SizeChoice = 'uebung' | MapSize;
+/** Map sizes of a free game; the practice map gave way to the tutorial (E94). */
+export type SizeChoice = MapSize;
 
 /** Choices on the start screen. `seed` null means a random seed per game. */
 export interface Settings {
@@ -11,7 +13,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { size: 's', ai: 'normal', seed: null };
 
-const SIZES: readonly SizeChoice[] = ['uebung', 's', 'm', 'l'];
+const SIZES: readonly SizeChoice[] = ['s', 'm', 'l'];
 const LEVELS: readonly AiLevel[] = ['easy', 'normal', 'hard'];
 const STORAGE_KEY = 'kn-settings';
 const MAX_SEED = 0xffffffff;
@@ -70,5 +72,11 @@ export function randomSeed(): number {
   return Math.floor(Math.random() * MAX_SEED);
 }
 
-export const SIZE_LABELS: Record<SizeChoice, string> = { uebung: 'Übungskarte', s: 'Klein', m: 'Mittel', l: 'Groß' };
+export const SIZE_LABELS: Record<SizeChoice, string> = { s: 'Klein', m: 'Mittel', l: 'Groß' };
+
+/** `?mission=1..4` starts a tutorial mission directly (REQ-N7.04). */
+export function missionFromUrl(search: string): MissionId | null {
+  const n = Number(new URLSearchParams(search).get('mission'));
+  return MISSION_IDS.includes(n as MissionId) ? (n as MissionId) : null;
+}
 export const AI_LABELS: Record<AiLevel, string> = { easy: 'Leicht', normal: 'Mittel', hard: 'Schwer' };
