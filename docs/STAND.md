@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.7` (von `main`, v0.6.0) · letztes Inkrement: **N7.7** · Spieltest durch den PO ohne Befund (E99) · T2 grün (265 Tests); T3: Leiter aus N7.2 (`docs/sim/2026-12-02-leiter.md`), seitdem keine Wert- oder Regeländerung, Prüfsumme ohne Tutorial unverändert
+Branch `proto-0.7` (von `main`, v0.6.0) · letztes Inkrement: **N7.8** · v0.7.0 auf `main` · Spieltest durch den PO ohne Befund (E99) · T2 grün (265 Tests); T3: Leiter aus N7.2 (`docs/sim/2026-12-02-leiter.md`), seitdem keine Wert- oder Regeländerung, Prüfsumme ohne Tutorial unverändert
 
 Anforderungen: `docs/anforderungen-n7.md` (Fassung 1). Vorher: `docs/ergebnis-n6.md`.
 
@@ -15,7 +15,7 @@ Anforderungen: `docs/anforderungen-n7.md` (Fassung 1). Vorher: `docs/ergebnis-n6
 | N7.5 | fertig | Mission 4 mit Berater, Missionsende, Freischaltung (N7.3–N7.5 in einem Commit, weil Rahmen, Skript und Berater dieselben Bausteine teilen) |
 | N7.6 | fertig | Missionstests, Messung, Spieltestbogen, Dauertest, Rauchtest; **Halt für den Spieltest** |
 | N7.7 | fertig | Keine Korrekturen nötig; Dokumentation (README, Konzept, CLAUDE.md, `docs/ergebnis-n7.md`), Entscheidungen E99–E102 |
-| N7.8 | offen | Übernahme nach `main`, Tag v0.7.0 (nach Freigabe) |
+| N7.8 | fertig bis auf Tag und Release | Pull Request #8 nach grüner CI gemergt (8d08f23), CI und Pages auf `main` grün; Tag `v0.7.0` und Release durch den PO |
 
 ## Anforderungen Teil 7
 
