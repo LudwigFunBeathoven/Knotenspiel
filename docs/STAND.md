@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.6` · letztes Inkrement: **N6.5** · Veröffentlichung v0.6.0 läuft · T3 nach der letzten Wertänderung (N6.4, 246 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.6` · letztes Inkrement: **N6.5** · v0.6.0 auf `main` · T3 nach der letzten Wertänderung (N6.4, 246 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind in `main` (Pull Requests #1–#5). Ausgangsstand: Leiter `docs/sim/n5/`. Ergebnis Teil 5: `docs/ergebnis-n5.md`.
 
@@ -13,7 +13,7 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | N6.3 | fertig | Leiter, Messläufe, Variantenwahl, Tall-Beobachtung (T3) |
 | N6.4 | fertig | Invarianten, Dauertest, Startplatz Klein, Code-Hygiene, Spieltestbogen (T3, **Halt**) |
 | N6.5 | fertig | Dokumentation, Entscheidungen E83–E87 (Spieltest nach der Veröffentlichung, Grundbauzeit 3 s); keine Wertänderung, daher keine neue Leiter |
-| N6.6 | läuft | Übernahme nach `main`, Tag v0.6.0 (Freigabe E87 erteilt) |
+| N6.6 | fertig bis auf Tag und Release | Pull Request #6 nach grüner CI gemergt (6c70e32), CI auf `main` grün; Tag `v0.6.0` und GitHub-Release durch den PO (Sitzung darf keine Tags pushen) |
 
 ## Anforderungen Teil 6
 
