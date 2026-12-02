@@ -16,4 +16,4 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-# GitHub Pages deployment is intentionally not configured yet; the PO releases it separately.
+# Deployment to GitHub Pages: see pages.yml (main only).

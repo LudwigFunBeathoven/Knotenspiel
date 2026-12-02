@@ -20,6 +20,8 @@ npm run dev
 
 Danach die angezeigte Adresse im Browser öffnen.
 
+Veröffentlicht wird der Build über GitHub Pages: Jeder Push auf `main` baut `dist/` und stellt es bereit (`.github/workflows/pages.yml`). In den Repository-Einstellungen muss unter Pages „Source: GitHub Actions“ gewählt sein.
+
 ## URL-Parameter
 
 | Parameter | Wirkung |
