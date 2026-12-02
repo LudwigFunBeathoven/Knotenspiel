@@ -2,7 +2,7 @@
 
 Echtzeit-Strategiespiel im Browser (Galcon-artig): Planeten produzieren Schiffe, der Spieler sendet Flotten per Maus und erobert Planeten.
 
-Verbindliche Anforderungen: `docs/anforderungen-n7.md` (Teil 7, aktuell). Frühere Teile: `docs/anforderungen-n1-prototyp.md`, `-n2.md` bis `-n6.md`; Ergebnisse `docs/ergebnis-n1.md` bis `-n6.md`, Versuche `docs/versuch-routen.md`, `docs/versuch-cluster.md`. Hintergrund: `docs/konzept.md`. Stand: `docs/STAND.md`.
+Verbindliche Anforderungen: `docs/anforderungen-n7.md` (Teil 7, aktuell). Frühere Teile: `docs/anforderungen-n1-prototyp.md`, `-n2.md` bis `-n6.md`; Ergebnisse `docs/ergebnis-n1.md` bis `-n7.md`, Versuche `docs/versuch-routen.md`, `docs/versuch-cluster.md`. Hintergrund: `docs/konzept.md`. Stand: `docs/STAND.md`.
 
 ## Befehle
 
@@ -21,7 +21,7 @@ Verbindliche Anforderungen: `docs/anforderungen-n7.md` (Teil 7, aktuell). Frühe
 - `src/render` – Canvas-2D-Darstellung. Liest den Zustand, ändert ihn nie.
 - `src/input` – Maus. `gesture.ts` ist die DOM-freie Zustandsmaschine der Sendegeste (Laden, einzige Sendegeste), `mouse.ts` der DOM-Adapter.
 - `src/ui` – DOM-Overlay (Schaltflächen, Siegbildschirm).
-- `src/data` – Übungskarte als JSON. Karten werden beim Laden geprüft (`src/sim/map.ts`).
+- `src/data` – Testkarte (`map-01.json`) und Tutorial-Missionen als JSON. Karten werden beim Laden geprüft (`src/sim/map.ts`).
 - `src/gen` – Kartengenerator (Pipeline: Sektor platzieren → drehen → Werte → Routen → Prüfung); Clusterlayout (Standard für Mittel und Groß, E23) in `clusters.ts`.
 - `src/ai` – Gegner-KI; Flugzeiten nur über `paths.ts`. Lagebild `situation.ts` (Engpasswert je Karte, Front/Hinterland je Entscheidung), Zeitleiste `forecast.ts` (nutzt `siegeTick`/`productionTick` der Simulation), Umverteilung `redistribute.ts`, Netzhilfen `network.ts`.
 - Planetentypen (Teil 5): `src/sim/upgrade.ts` – Typ und Stufe (`rateOf`, `capOf`), Kosten mit Aufschlag je Planet, Befehl `orderUpgrade` (einzige Stelle für Baubefehle: Typwahl, Stufe, Typwechsel, Hauptplanet-Stufe, Verlegung/Neuwahl), Bau je Tick, Verlust bei Eroberung (`captureLoss`, auch in der Zeitleiste). `src/sim/types-effects.ts` – Kampfkraft der Festung (`defenderStrength`, in `siegeTick`), Relaisnetz (`boostedRoutes`, folgt `state.version`). `src/sim/tower.ts` – Turm der Festung. Vorgegebene Typen im Generator: `src/gen/presets.ts`. Werte in `config.upgrade` und `config.types`.

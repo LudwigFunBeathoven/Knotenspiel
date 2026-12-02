@@ -6,6 +6,7 @@ Echtzeit-Strategie im Browser. Planeten produzieren Schiffe; Flotten ziehen übe
 
 - **Senden:** Auf einem eigenen Planeten die Maustaste halten – der Anteil der Flotte wächst mit der Haltedauer – und auf das Ziel ziehen. Ein Rechteck auf freier Fläche wählt mehrere eigene Planeten; ein Ziehen von einem davon sendet aus allen. Rechte Maustaste bricht ab.
 - **Bauen:** Kurzer Klick auf einen eigenen Planeten öffnet das Baumenü (Typ, Stufe, Typwechsel ⇄, Hauptplanet). Jede Schaltfläche nennt Kosten und Bauzeit; der Satz beim Überfahren beschreibt die Wirkung.
+- **Tutorial:** „Tutorial“ auf dem Startbildschirm führt in vier Missionen durch Senden, Hauptplanet, Planetentypen und eine ganze Partie mit Berater. Freie Partien bleiben jederzeit wählbar.
 - **Spiel:** Pause und Geschwindigkeit 1× / 2× oben rechts; Seed auf dem Endbildschirm zum Wiederholen.
 
 ## Start
@@ -31,7 +32,8 @@ Veröffentlicht wird der Build über GitHub Pages: Jeder Push auf `main` baut `d
 | `seed=<Zahl>` | Kartenseed |
 | `build=<2–5>` | Grundbauzeit in Sekunden (Spieltest) |
 | `fx=0\|1` | Effekte aus / an |
-| `debug=1` | Debug-Ansicht (Lagebild der KI) |
+| `debug=1` | Debug-Ansicht (Lagebild der KI); im Tutorial Messprotokoll je Schritt |
+| `mission=1..4` | Startet eine Tutorial-Mission direkt |
 
 ## Befehle
 

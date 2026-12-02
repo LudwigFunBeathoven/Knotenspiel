@@ -265,6 +265,7 @@ Nach N7.6 hält Claude Code an. Bogen `docs/spieltest-n7.md`.
 | E96 | Spieltest | Erstspieler plus PO; Halt nach N7.6 | Vorschlag |
 | E97 | Kürzel | REQ-N7, `N7.<n>`, `proto-0.7` | Vorschlag |
 | E98 | Veröffentlichung | Wie E87, Tag `v0.7.0` | Vorschlag |
+| E99–E102 | Ergebnis Teil 7 | Spieltest durch den PO, W3 mit Maßstab Schwer, Schwer – Mittel 54 % bekannt, Merge mit aktivem Pages; siehe `docs/ergebnis-n7.md` | PO |
 
 Weiter gültig: E83 (Spieltest v0.6 wird nachgeholt, hier als Soll vor Phase B), E84 (Grundbauzeit 3 s), E71–E73 (Reaktor, Fraktionsobergrenze, Hebel gegen weite Reiche nach dieser Runde).
 
