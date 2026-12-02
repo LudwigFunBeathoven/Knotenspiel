@@ -88,8 +88,10 @@ describe('AI behaviour', () => {
       ai.tick(match.state);
       times.push(performance.now() - t0);
     }
-    // 95th percentile: robust against load spikes from parallel test workers.
+    // 95th percentile: robust against load spikes from parallel test workers. The 2 ms budget
+    // (REQ-N3.05) holds on a developer machine; shared CI runners measured 2–7 ms for the same code,
+    // so CI only guards against gross regressions (PO decision, 02.12.2026).
     times.sort((a, b) => a - b);
-    expect(times[Math.floor(times.length * 0.95)]).toBeLessThan(2);
+    expect(times[Math.floor(times.length * 0.95)]).toBeLessThan(process.env.CI ? 10 : 2);
   });
 });
