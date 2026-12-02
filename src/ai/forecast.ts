@@ -108,6 +108,7 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
     ? { attackers: running.attackers.map((a) => ({ owner: a.owner, ships: a.ships })), progress: running.progress, round: running.round, carry: running.carry ?? 0 }
     : null;
   const start = planet.owner;
+  let shots = 0;
   let fallsAt: number | null = null;
   let deficit = 0;
   let minShips = planet.ships;
@@ -133,7 +134,9 @@ function forecastPlanet(state: GameState, config: GameConfig, planet: Planet, ar
       local.towerProgress += tower.rate / config.tickRate;
       while (local.towerProgress >= 1 - EPSILON && siege && siege.attackers.length > 0) {
         local.towerProgress = Math.max(0, local.towerProgress - 1);
-        const side = siege.attackers.reduce((a, b) => (b.ships < a.ships ? b : a));
+        // Shots rotate among the smallest sides up to the tower's target count (REQ-N7.02).
+        const smallest = [...siege.attackers].sort((a, b) => a.ships - b.ships).slice(0, tower.targets);
+        const side = smallest[shots++ % smallest.length];
         side.ships -= 1;
         if (side.ships <= 0) siege.attackers = siege.attackers.filter((a) => a !== side);
       }

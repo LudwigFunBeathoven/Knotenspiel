@@ -35,9 +35,15 @@ const seed = Number(opt('seed', '1'));
 // --own-factor (speed in the own network), --types-only shipyard a|b|ab (sides that build shipyards only).
 // Part 6 (REQ-N6.05): --workers <n>, --tower-rate <s1>,<s2>, --relay-variant own|staging|fast, --build-scaling flat|linear;
 // --no-presets (no preset neutral types, REQ-N6.13), --check (invariants after every tick, REQ-N6.12).
+// Part 7 (REQ-N7.01, N7.02): --economy w0|w1|w2|w3 (fortress and relay), --tower-targets <s1>,<s2>.
 const fortress = defaultConfig.types.fortress;
 const relay = defaultConfig.types.relay;
 const towerRate = opt('tower-rate', '') ? opt('tower-rate', '').split(',').map(Number) : fortress.towerRate;
+const towerTargets = opt('tower-targets', '') ? opt('tower-targets', '').split(',').map(Number) : fortress.towerTargets;
+// Economy of fortress and relay (REQ-N7.01): production / cap per level.
+const ECONOMY = { w0: [0.1, 0.2], w1: [0.1, 0.3], w2: [0.15, 0.2], w3: [0.15, 0.3] } as const;
+const economy = ECONOMY[opt('economy', '') as keyof typeof ECONOMY];
+const econ = economy ? { production: economy[0], cap: economy[1] } : {};
 // Relay variants (REQ-N6.02): R0 own ×1.5, R1 staging = R0 plus attack routes ×1.5, R2 fast = own ×2.
 const RELAY_VARIANTS = { own: { factor: 1.5, attackFactor: 1 }, staging: { factor: 1.5, attackFactor: 1.5 }, fast: { factor: 2, attackFactor: 1 } };
 const relayVariant = RELAY_VARIANTS[opt('relay-variant', '') as keyof typeof RELAY_VARIANTS] ?? { factor: relay.factor, attackFactor: relay.attackFactor };
@@ -60,10 +66,12 @@ const config = {
     ...defaultConfig.types,
     fortress: {
       ...fortress,
+      ...econ,
       towerRate: flag('no-tower') ? towerRate.map(() => 0) : towerRate,
+      towerTargets,
       strength: flag('no-strength') ? fortress.strength.map(() => 1) : fortress.strength,
     },
-    relay: { ...relay, ...relayVariant },
+    relay: { ...relay, ...relayVariant, ...econ },
     preset: flag('no-presets') ? { ...defaultConfig.types.preset, share: 0 } : defaultConfig.types.preset,
   },
 };
@@ -106,7 +114,8 @@ const u = config.upgrade;
 const settingsLine =
   `Raumfaktor ${String(config.routes.spaceFactor).replace('.', ',')} · Produktion unter Belagerung: ${config.battle.siegeProduction ? 'ja' : 'nein'}` +
   ` · Eigenes Netz ×${String(config.routes.ownFactor).replace('.', ',')} · Aufschlag ${String(u.escalationPerPlanet * 100).replace('.', ',')} % je Planet · Bauzeit ${String(u.buildTime).replace('.', ',')} s` +
-  ` · Festung: Turm ${config.types.fortress.towerRate.some((r) => r > 0) ? 'an' : 'aus'}, Kampfkraft ${config.types.fortress.strength.map((x) => String(x).replace('.', ',')).join(' / ')}`;
+  ` · Festung und Relais: Produktion +${Math.round(config.types.fortress.production * 100)} %, Obergrenze +${Math.round(config.types.fortress.cap * 100)} % je Stufe` +
+  ` · Festung: Turm ${config.types.fortress.towerRate.some((r) => r > 0) ? `${config.types.fortress.towerRate.map((r) => String(r).replace('.', ',')).join(' / ')} Schiffe/s, Ziele ${config.types.fortress.towerTargets.join(' / ')}` : 'aus'}, Kampfkraft ${config.types.fortress.strength.map((x) => String(x).replace('.', ',')).join(' / ')}`;
 
 const LADDER_TARGETS: [AiLevel, AiLevel, number][] = [
   ['hard', 'easy', 0.8],

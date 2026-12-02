@@ -16,7 +16,9 @@ export function typeEffect(config: GameConfig, type: BuildableType, level: numbe
       return `Werft St. ${level}: Produktion und Obergrenze +${pct(t.shipyard.production * level)}`;
     case 'fortress': {
       const rate = t.fortress.towerRate[i];
-      return `Festung St. ${level}: Verteidiger kämpfen ×${num(t.fortress.strength[i])}, Turm ${num(rate)} ${rate === 1 ? 'Schiff' : 'Schiffe'}/s im Radius ${t.fortress.towerRange[i]}`;
+      const targets = t.fortress.towerTargets[Math.min(i, t.fortress.towerTargets.length - 1)];
+      const spread = targets > 1 ? ` auf bis zu ${targets} Ziele` : '';
+      return `Festung St. ${level}: Verteidiger kämpfen ×${num(t.fortress.strength[i])}, Turm ${num(rate)} ${rate === 1 ? 'Schiff' : 'Schiffe'}/s${spread} im Radius ${t.fortress.towerRange[i]}`;
     }
     case 'relay': {
       const reach = level >= 2 ? 'bis zwei Knoten weit' : 'am Relais';
