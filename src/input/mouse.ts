@@ -4,7 +4,9 @@ import type { Command, GameState, Planet } from '../sim/types';
 import { chargeCurve, SendGesture, type GestureView } from './gesture';
 import { planetAt } from './hit-test';
 import { Selection, type Box } from './selection';
-import { buttonAt, commandFor, isClick, menuAfterClick, upgradeButtons, type UpgradeButton } from './upgrade-buttons';
+import type { InputEvent } from '../tutorial/facts';
+import type { Locks } from '../tutorial/types';
+import { applyLocks, buttonAt, commandFor, isClick, menuAfterClick, upgradeButtons, type UpgradeButton } from './upgrade-buttons';
 
 export interface DragState extends GestureView {
   /** All planets that send (the pressed one, or the whole selection containing it). */
@@ -43,6 +45,10 @@ export class MouseInput {
   /** Menu button under the pointer, for the effect sentence (REQ-N5.11). */
   private hoverButton: { planetId: string; action: string; target?: string } | null = null;
   enabled = true;
+  /** Functions a tutorial mission has not introduced yet (REQ-N7.05): hidden in the input, not in the simulation. */
+  locks: Locks = {};
+  /** Input events the tutorial listens to (menu opened, box drawn, clicks). */
+  onInputEvent: (e: InputEvent) => void = () => {};
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -78,13 +84,13 @@ export class MouseInput {
 
   /** Buttons of the open build menu, for drawing and clicking (none while charging). */
   getButtons(): UpgradeButton[] {
-    if (this.menuId === null || this.gesture.isActive()) return [];
+    if (this.menuId === null || this.gesture.isActive() || this.locks.menu) return [];
     const planet = this.getState().planets.find((p) => p.id === this.menuId);
     if (!planet) return [];
     const scale = this.getView().scale;
     const { minHitRadiusPx, hitTolerance } = this.config.input;
     const hit = Math.max(this.config.radiusBySize[planet.size] + hitTolerance, minHitRadiusPx / scale);
-    return upgradeButtons(this.getState(), this.config, planet.id, 'player', hit, minHitRadiusPx / scale, this.changeMenu);
+    return applyLocks(upgradeButtons(this.getState(), this.config, planet.id, 'player', hit, minHitRadiusPx / scale, this.changeMenu), this.locks);
   }
 
   /** The menu button under the pointer, if the menu still shows it. */
@@ -134,6 +140,7 @@ export class MouseInput {
     }
     if (!this.enabled || e.button !== 0 || this.pointerId !== null) return;
     if (this.getState().status !== 'playing') return;
+    this.onInputEvent({ type: 'click' });
     const planet = this.planetUnder(e);
     // Menu buttons take precedence where they are shown; a greyed-out button does nothing.
     const button = buttonAt(this.getButtons(), this.pointer.x, this.pointer.y);
@@ -196,7 +203,10 @@ export class MouseInput {
       const box = this.box;
       const click = Math.hypot(box.ex - box.sx, box.ey - box.sy) < CLICK_PX;
       if (click) this.selection.clear();
-      else this.selection.selectBox(this.getState(), 'player', { ...box, x1: this.pointer.x, y1: this.pointer.y });
+      else {
+        this.selection.selectBox(this.getState(), 'player', { ...box, x1: this.pointer.x, y1: this.pointer.y });
+        this.onInputEvent({ type: 'box-drawn', count: this.selection.list().length });
+      }
       this.cancel();
       return;
     }
@@ -207,7 +217,9 @@ export class MouseInput {
     this.cancel();
     // A short click on the own planet opens (or closes) its build menu.
     if (result?.kind === 'cancel' && view && planet?.id === view.sourceId && isClick(view, this.config.input.clickMs)) {
+      if (this.locks.menu) return;
       this.menuId = menuAfterClick(this.menuId, view.sourceId);
+      if (this.menuId !== null) this.onInputEvent({ type: 'menu-opened', planetId: this.menuId });
       return;
     }
     if (result?.kind !== 'send') return;

@@ -14,6 +14,7 @@ import type { UpgradeButton } from '../input/upgrade-buttons';
 import type { FxSystem } from './fx';
 import { theme } from './theme';
 import { computeView, type View } from './view';
+import { drawDemo, drawHighlight, type DemoAnimation } from './tutorial';
 
 /** Keeps the top row (restart, menu) and the bottom row (seed) clear of planets. */
 const VIEW_INSETS = { top: 64, right: 16, bottom: 48, left: 16 };
@@ -35,6 +36,8 @@ export interface FrameInput {
   alpha: number;
   fx: FxSystem;
   nowMs: number;
+  /** Tutorial: planet to highlight and a running hand demonstration (REQ-N7.05). */
+  tutorial?: { target: string | null; demo: DemoAnimation | null };
 }
 
 export class Renderer {
@@ -102,6 +105,9 @@ export class Renderer {
     if (box) this.drawBox(box);
     drawUpgradeButtons(ctx, buttons, view.scale);
     if (tooltip) drawTooltip(ctx, tooltip.button, tooltip.text, view.scale, this.world.width);
+    const target = frame.tutorial?.target ? findPlanet(state, frame.tutorial.target) : undefined;
+    if (target) drawHighlight(ctx, target.x, target.y, this.config.radiusBySize[target.size], view.scale, nowMs);
+    if (frame.tutorial?.demo) drawDemo(ctx, frame.tutorial.demo, view.scale, nowMs);
     if (debugAis.length > 0) drawAiMarkers(ctx, state, this.config, debugAis, view.scale);
     ctx.restore();
   }

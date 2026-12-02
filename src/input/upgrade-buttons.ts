@@ -1,6 +1,7 @@
 import type { GameConfig } from '../config';
 import { findPlanet } from '../sim/state';
 import type { BuildableType, BuildKind, Command, GameState, Owner, Planet } from '../sim/types';
+import type { Locks } from '../tutorial/types';
 import { BUILDABLE, buildSeconds, isBuildable, maxLevelOf, relocationOpen, upgradeCostOf, upgradeError } from '../sim/upgrade';
 
 /** What a menu button does: a build, or opening the type-change submenu. */
@@ -89,6 +90,16 @@ function menuSpecs(state: GameState, config: GameConfig, planet: Planet, changeM
   }
   if (planet.type !== 'capital' && relocationOpen(state, planet.owner)) specs.push({ action: 'relocate', nextLevel: 0 });
   return specs;
+}
+
+/**
+ * Menu buttons a tutorial mission allows (REQ-N7.05, principle 5): none while the menu is locked,
+ * else only the listed actions. Locks act on input and display, never on the simulation.
+ */
+export function applyLocks(buttons: UpgradeButton[], locks: Locks): UpgradeButton[] {
+  if (locks.menu) return [];
+  const allowed = locks.actions;
+  return allowed ? buttons.filter((b) => allowed.includes(b.action)) : buttons;
 }
 
 export function buttonAt(buttons: readonly UpgradeButton[], x: number, y: number): UpgradeButton | null {

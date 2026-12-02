@@ -17,7 +17,7 @@ export function formatDuration(seconds: number): string {
 export interface GameInfo {
   sizeLabel: string;
   aiLabel: string | null;
-  /** Null on the practice map. */
+  /** Null in tutorial missions. */
   seed: number | null;
 }
 
@@ -50,6 +50,9 @@ export class Hud {
   private readonly stats: HTMLTableElement;
   private readonly chart: HTMLCanvasElement;
   private info: GameInfo = { sizeLabel: '', aiLabel: null, seed: null };
+  private readonly menuButton: HTMLButtonElement;
+  /** In a tutorial mission the mission screens replace the end screen (REQ-N7.10). */
+  private mission = false;
 
   constructor(
     root: HTMLElement,
@@ -70,12 +73,8 @@ export class Hud {
       this.speedButtons.push(b);
       speed.append(b);
     }
-    this.controls.append(
-      speed,
-      button('Pause', actions.onPause),
-      button('Neu starten', actions.onRestart),
-      button('Menü', actions.onMenu),
-    );
+    this.menuButton = button('Menü', actions.onMenu);
+    this.controls.append(speed, button('Pause', actions.onPause), button('Neu starten', actions.onRestart), this.menuButton);
 
     this.hint = document.createElement('div');
     this.hint.className = 'kn-hint';
@@ -135,6 +134,13 @@ export class Hud {
     this.overlay.hidden = true;
   }
 
+  /** Mission mode (REQ-N7.04): "Mission verlassen" instead of "Menü", no end screen of a free game. */
+  setMission(on: boolean): void {
+    this.mission = on;
+    document.body.classList.toggle('kn-in-mission', on);
+    this.menuButton.textContent = on ? 'Mission verlassen' : 'Menü';
+  }
+
   setSpeed(value: 1 | 2): void {
     this.speedButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === value)));
   }
@@ -168,7 +174,7 @@ export class Hud {
   update(match: Match): void {
     const { state } = match;
     const ended = state.status !== 'playing' && state.endTick !== null;
-    if (!ended) {
+    if (!ended || this.mission) {
       this.overlay.hidden = true;
       return;
     }

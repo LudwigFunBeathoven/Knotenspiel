@@ -1,0 +1,18 @@
+{
+  "name": "Erster Kontakt",
+  "world": { "width": 1600, "height": 900 },
+  "planets": [
+    { "id": "home", "name": "Heimat", "x": 220, "y": 450, "size": 2, "owner": "player", "ships": 24 },
+    { "id": "vega", "name": "Vega", "x": 500, "y": 290, "size": 2, "owner": "neutral", "ships": 17 },
+    { "id": "mira", "name": "Mira", "x": 470, "y": 640, "size": 1, "owner": "neutral", "ships": 5 },
+    { "id": "rigel", "name": "Rigel", "x": 800, "y": 190, "size": 2, "owner": "neutral", "ships": 8 },
+    { "id": "deneb", "name": "Deneb", "x": 790, "y": 560, "size": 2, "owner": "neutral", "ships": 10 },
+    { "id": "spica", "name": "Spica", "x": 1070, "y": 360, "size": 1, "owner": "neutral", "ships": 6 },
+    { "id": "lyra", "name": "Lyra", "x": 1080, "y": 700, "size": 1, "owner": "neutral", "ships": 4 },
+    { "id": "enemy", "name": "Gegner", "x": 1370, "y": 470, "size": 2, "owner": "enemy", "ships": 30 }
+  ],
+  "routes": [
+    ["home", "vega"], ["home", "mira"], ["vega", "rigel"], ["vega", "deneb"], ["mira", "deneb"],
+    ["rigel", "spica"], ["deneb", "spica"], ["deneb", "lyra"], ["spica", "enemy"], ["lyra", "enemy"]
+  ]
+}

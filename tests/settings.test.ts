@@ -15,7 +15,8 @@ describe('settingsFromUrl', () => {
       settings: { size: 'l', ai: 'hard', seed: 42 },
       direct: true,
     });
-    expect(settingsFromUrl('?size=uebung', DEFAULT_SETTINGS).direct).toBe(true);
+    // The practice map gave way to the tutorial (E94); ?size=uebung no longer starts a game.
+    expect(settingsFromUrl('?size=uebung', DEFAULT_SETTINGS).direct).toBe(false);
   });
 
   it('falls back to the base for invalid values', () => {

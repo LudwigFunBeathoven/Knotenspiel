@@ -55,6 +55,21 @@ const CSS = `
   font: 15px system-ui, sans-serif; color: #e8eefc; background: rgba(18, 24, 38, 0.92); border: 1px solid #3a4560;
   border-radius: 8px; padding: 10px 16px; text-align: center; }
 .kn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.kn-goal { cursor: default; color: #e8eefc; max-width: min(320px, calc(100vw - 32px)); }
+/* In a mission the top row is wider ("Mission verlassen"): the strength bar moves left, the goal to the bottom left. */
+.kn-in-mission .kn-strength { left: 16px; transform: none; width: min(420px, calc(100vw - 540px)); }
+.kn-advice { cursor: pointer; border-color: #f5c542; }
+.kn-missions { display: flex; flex-direction: column; gap: 8px; }
+.kn-mission { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px;
+  border: 1px solid #222b3d; border-radius: 8px; }
+.kn-mission strong { display: block; font-size: 16px; }
+.kn-mission span { display: block; color: #9aa3b5; font-size: 14px; }
+.kn-mission em { display: block; font-style: normal; font-size: 12px; color: #9aa3b5; margin-top: 2px; }
+.kn-mission em[data-status="geschafft"] { color: #3b82f6; }
+.kn-button:disabled { opacity: 0.45; cursor: default; }
+.kn-log { width: 100%; height: 120px; box-sizing: border-box; font: 12px ui-monospace, monospace; color: #cfd6e6;
+  background: #0b0e17; border: 1px solid #3a4560; border-radius: 6px; margin-top: 8px; }
+@media (max-width: 900px) { .kn-goal { bottom: 72px; } }
 `;
 
 let injected = false;
