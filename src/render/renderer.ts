@@ -125,7 +125,7 @@ export class Renderer {
     ctx.stroke();
 
     if (p.owner !== 'neutral') this.drawCapRing(p, r0, color);
-    drawPlanetUpgrade(ctx, p, r0, this.view.scale);
+    drawPlanetUpgrade(ctx, p, r0, this.view.scale, this.config.tickRate);
 
     ctx.fillStyle = theme.text;
     ctx.textAlign = 'center';

@@ -3,6 +3,8 @@ import { defaultConfig } from '../src/config';
 import { GameClock } from '../src/game/clock';
 import { createMatch, stepMatch } from '../src/game/match';
 import { generateMap } from '../src/gen/generate';
+import { playHeadless } from '../src/game/headless';
+import { checksum } from '../src/sim/checksum';
 import type { Command } from '../src/sim/types';
 
 /** Plays 60 game seconds with a scripted player and the AI, driven by a clock at the given speed. */
@@ -24,7 +26,7 @@ function play(speed: 1 | 2): string {
       stepMatch(match, cmd ? [cmd] : []);
     }
   }
-  return JSON.stringify(match.state);
+  return checksum(match.state);
 }
 
 describe('GameClock (REQ-N3.13)', () => {
@@ -49,5 +51,12 @@ describe('GameClock (REQ-N3.13)', () => {
 
   it('gives the same game for the same commands at 1× and 2×', () => {
     expect(play(2)).toBe(play(1));
+  });
+
+  it('gives the same end state over two runs, by checksum (REQ-N6.12)', () => {
+    const end = () => checksum(playHeadless({ size: 'm', seed: 33, controllers: { player: 'hard', enemy: 'normal' }, maxMinutes: 20 }, defaultConfig).match.state);
+    const first = end();
+    expect(first).toMatch(/^[0-9a-f]{8}$/);
+    expect(end()).toBe(first);
   });
 });

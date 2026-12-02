@@ -99,3 +99,18 @@ describe('build menu by click (quickfix)', () => {
     expect(menuAfterClick('home', 'neutral-a')).toBe('neutral-a');
   });
 });
+
+describe('build time in the menu (REQ-N6.07)', () => {
+  it('each button names its build time per type and level; a running build the seconds left', () => {
+    const lin = config({ upgrade: { ...config().upgrade, buildTimeScaling: 'linear' } });
+    const state = newGame();
+    Object.assign(planet(state, 'home'), { ships: 200, level: 1 });
+    expect(upgradeButtons(state, lin, 'home', 'player', 48, 20).map((b) => b.seconds)).toEqual([6]);
+    Object.assign(planet(state, 'neutral-b'), { owner: 'player', ships: 200, type: 'fortress', level: 1 });
+    expect(upgradeButtons(state, lin, 'neutral-b', 'player', 48, 20).map((b) => [b.action, b.seconds])).toEqual([['level', 6], ['open-change', 0], ['relocate', 6]]);
+    expect(upgradeButtons(state, lin, 'neutral-b', 'player', 48, 20, true).map((b) => b.seconds)).toEqual([6, 6]);
+    orderUpgrade(state, lin, 'player', 'home', 'capital-level');
+    for (let i = 0; i < 40; i++) planet(state, 'home').build!.ticksLeft -= 1;
+    expect(upgradeButtons(state, lin, 'home', 'player', 48, 20)[0]).toMatchObject({ seconds: 4 });
+  });
+});

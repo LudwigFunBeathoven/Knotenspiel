@@ -10,7 +10,7 @@ import { drawTypeIcon } from './type-icons';
  * planet's rim (upper left, clear of the ship count), one dot per level above the planet, a gold
  * progress ring while building.
  */
-export function drawPlanetUpgrade(ctx: CanvasRenderingContext2D, p: Planet, r: number, scale: number): void {
+export function drawPlanetUpgrade(ctx: CanvasRenderingContext2D, p: Planet, r: number, scale: number, tickRate: number): void {
   const px = 1 / scale;
   if (p.type !== 'none') {
     const badge = Math.max(9 * px, r * 0.3);
@@ -36,6 +36,11 @@ export function drawPlanetUpgrade(ctx: CanvasRenderingContext2D, p: Planet, r: n
   }
   if (p.build) {
     const t = 1 - p.build.ticksLeft / p.build.totalTicks;
+    // Seconds left next to the ring, so long builds on high levels stay readable (REQ-N6.07).
+    ctx.font = `bold ${Math.round(11 * px)}px ${theme.font}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${Math.ceil(p.build.ticksLeft / tickRate)} s`, p.x + r * Math.SQRT1_2 + 4 * px, p.y - r * Math.SQRT1_2);
     ctx.strokeStyle = theme.upgrade;
     ctx.lineWidth = 3 * px;
     ctx.beginPath();
@@ -73,7 +78,9 @@ export function drawUpgradeButtons(ctx: CanvasRenderingContext2D, buttons: reado
     if (b.action !== 'open-change') {
       ctx.fillStyle = theme.text;
       ctx.font = `${Math.round(b.r * 0.5)}px ${theme.font}`;
-      ctx.fillText(b.progress !== null ? `${Math.round(b.progress * 100)} %` : String(b.cost), b.x, b.y + b.r * 0.42);
+      // Cost and build time; while building the seconds left (REQ-N6.07).
+      ctx.font = `${Math.round(b.r * 0.42)}px ${theme.font}`;
+      ctx.fillText(b.progress !== null ? `noch ${b.seconds} s` : `${b.cost} · ${b.seconds} s`, b.x, b.y + b.r * 0.42);
     }
     if (b.progress !== null) {
       ctx.strokeStyle = theme.upgrade;

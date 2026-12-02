@@ -2,6 +2,7 @@ import type { GameConfig } from '../config';
 import type { Match } from '../game/match';
 import type { Faction } from '../sim/types';
 import { drawHistory } from './end-chart';
+import { VERSION } from './version';
 import { button, copyText, injectStyle } from './style';
 
 const FACTION_LABELS: Record<Faction, string> = { player: 'Du', enemy: 'Gegner' };
@@ -180,6 +181,7 @@ export class Hud {
       ...(this.info.aiLabel ? [this.info.aiLabel] : []),
       ...(this.info.seed !== null ? [`Seed ${this.info.seed}`] : []),
       `Bauzeit ${String(this.config.upgrade.buildTime).replace('.', ',')} s`,
+      VERSION,
     ];
     this.details.textContent = parts.join(' · ');
     this.renderStats(match);

@@ -1,5 +1,6 @@
 import { AiController } from '../ai/controller';
 import { hostileBorder, terrain } from '../ai/situation';
+import { InvariantChecker } from '../sim/invariants';
 import { createUpgradeStats, recordUpgradeEvents, sampleLevels, type UpgradeStats } from './upgrade-stats';
 import type { AiLevel, GameConfig } from '../config';
 import { deriveSeed } from '../sim/rng';
@@ -32,6 +33,8 @@ export interface Match {
   terrainStats: TerrainStats;
   /** Upgrade figures (REQ-N4.06). */
   upgradeStats: UpgradeStats;
+  /** Invariant check after every tick (REQ-N6.12, `--check`), or null. */
+  checker: InvariantChecker | null;
 }
 
 export interface MatchOptions {
@@ -41,6 +44,8 @@ export interface MatchOptions {
   typesOnly?: Partial<Record<Faction, readonly BuildableType[]>>;
   /** Tall profile per faction: the most own planets it conquers (REQ-N5.19). */
   maxPlanets?: Partial<Record<Faction, number>>;
+  /** Check the invariants after every tick (REQ-N6.12). */
+  check?: boolean;
 }
 
 /** Counters for the terrain figures of REQ-N3.11. */
@@ -99,6 +104,7 @@ export function createMatch(
     captures: 0,
     terrainStats,
     upgradeStats: createUpgradeStats(state),
+    checker: options.check ? new InvariantChecker(config) : null,
   };
   record(match);
   return match;
@@ -125,14 +131,15 @@ function record(match: Match): void {
   }
 }
 
-/** Advances the match by one tick with the given outside commands plus the AI's own. */
-export function stepMatch(match: Match, outside: readonly Command[] = []): void {
+/** Advances the match by one tick with the given outside commands plus the AI's own; returns the rejected outside commands. */
+export function stepMatch(match: Match, outside: readonly Command[] = []): Command[] {
   const { state, config } = match;
-  if (state.status !== 'playing') return;
+  if (state.status !== 'playing') return [];
   const aiCommands = match.controllers.flatMap((c) => c.tick(state));
   const rejected = step(state, config, [...outside, ...aiCommands]);
   match.rejectedAi += rejected.filter((c) => aiCommands.includes(c)).length;
   for (const c of match.controllers) c.observe(state.events, state.tick);
+  match.checker?.check(state);
   recordUpgradeEvents(match.upgradeStats, state, config.tickRate);
   const ts = match.terrainStats;
   const chokepoints = terrain(state).chokepoints;
@@ -152,4 +159,5 @@ export function stepMatch(match: Match, outside: readonly Command[] = []): void 
     }
   }
   record(match);
+  return rejected.filter((c) => outside.includes(c));
 }

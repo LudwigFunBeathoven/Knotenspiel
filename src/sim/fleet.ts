@@ -3,7 +3,7 @@ import { joinBattle } from './battle';
 import { legSpeed } from './routes';
 import { joinRouteBattle, openRouteBattle, placeAt, posOn, routeOf } from './route-battle';
 import { findPlanet } from './state';
-import { relayFactor } from './types-effects';
+import { relayFactor, stagingFactor } from './types-effects';
 import type { Fleet, GameState } from './types';
 
 // Guards against float drift when summing per-tick progress such as 1/120.
@@ -28,7 +28,12 @@ function recordFlight(state: GameState, config: GameConfig, fleet: Fleet, progre
   const distance = progress * Math.hypot(to.x - from.x, to.y - from.y);
   const flown = state.flown[fleet.owner];
   flown.all += distance;
-  if (!fleet.space && from.owner === fleet.owner && to.owner === fleet.owner && relayFactor(state, config, from.id, to.id) > 1) flown.boosted += distance;
+  if (fleet.space || from.owner !== fleet.owner) return;
+  if (to.owner === fleet.owner) {
+    if (relayFactor(state, config, from.id, to.id) > 1) flown.boosted += distance;
+  } else if (stagingFactor(state, config, fleet.owner, from.id, to.id) > 1) {
+    flown.staging += distance;
+  }
 }
 
 /** True if `pos` lies on the way from `before` to `after` (inclusive at the far end). */

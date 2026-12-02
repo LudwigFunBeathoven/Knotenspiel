@@ -1,6 +1,6 @@
 # Spieltest Teil 4: Mensch gegen Mittel mit Ausbau
 
-> **Ersetzt durch `docs/spieltest-n5.md`** (Teil 5, E59). Der Bogen bleibt als Vorlage erhalten.
+> **Nicht durchgeführt, ersetzt** durch `docs/spieltest-n5.md` (E59) und danach `docs/spieltest-n6.md` (REQ-N6.15). Der Bogen bleibt als Vorlage erhalten.
 
 Spieler: Nick · Stand: Prototyp v0.4 (Branch `proto-0.4`) · Geschwindigkeit: 1× · Schwierigkeit: Mittel
 

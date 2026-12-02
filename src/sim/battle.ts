@@ -19,7 +19,9 @@ export function battleRate(total: number, config: GameConfig): number {
 export function joinBattle(state: GameState, planet: Planet, fleet: Fleet, angle: number): void {
   let battle = findBattle(state, planet.id);
   if (!battle) {
-    battle = { planetId: planet.id, attackers: [], progress: 0, round: 0 };
+    // The exchange rotation starts at the tick, not at the first side in the list: mirrored fleets
+    // arriving in the same tick join in fleet-list order (REQ-N6.13).
+    battle = { planetId: planet.id, attackers: [], progress: 0, round: state.tick };
     state.battles.push(battle);
   }
   const side = battle.attackers.find((a) => a.owner === fleet.owner);
@@ -64,7 +66,7 @@ export interface SiegeTick {
  * One tick of a planet battle, without side effects beyond the two objects. Each exchange removes one
  * defender ship and one attacker ship, at a fortress `strength` attacker ships (REQ-N5.04; fractions
  * carry over to the next exchange). With several attacking factions the exchanges rotate among them.
- * When the garrison reaches zero, the strongest attacker (earliest on ties) takes the planet with its
+ * When the garrison reaches zero, the strongest attacker takes the planet with its
  * remaining ships; other attackers keep fighting the new owner.
  */
 export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameConfig): SiegeTick {
@@ -76,7 +78,9 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
   let losses = 0;
   while (siege.progress >= 1 - EPSILON && planet.ships > 0 && siege.attackers.length > 0) {
     siege.progress = Math.max(0, siege.progress - 1);
-    const side = siege.attackers[siege.round % siege.attackers.length];
+    // Canonical order by owner, so the turn does not follow the order of arrival (REQ-N6.13).
+    const turn = siege.attackers.length > 1 ? [...siege.attackers].sort((x, y) => (x.owner < y.owner ? -1 : x.owner > y.owner ? 1 : 0)) : siege.attackers;
+    const side = turn[siege.round % turn.length];
     siege.round += 1;
     const owed = strength + (siege.carry ?? 0);
     const loss = Math.floor(owed + EPSILON);
@@ -88,10 +92,20 @@ export function siegeTick(planet: DefenderLike, siege: SiegeLike, config: GameCo
     attackerLosses.set(side.owner, (attackerLosses.get(side.owner) ?? 0) + taken);
     siege.attackers = siege.attackers.filter((a) => a.ships > 0);
   }
+  if (planet.ships === 0) {
+    // Equal strongest attackers destroy each other, as on routes; the next strongest may take the
+    // planet. No tie follows the order of arrival (REQ-N6.13).
+    for (;;) {
+      const most = Math.max(0, ...siege.attackers.map((a) => a.ships));
+      const tied = siege.attackers.filter((a) => a.ships === most);
+      if (tied.length < 2) break;
+      for (const a of tied) attackerLosses.set(a.owner, (attackerLosses.get(a.owner) ?? 0) + a.ships);
+      siege.attackers = siege.attackers.filter((a) => !tied.includes(a));
+    }
+  }
   if (siege.attackers.length === 0) return { losses, attackerLosses, defender, outcome: 'defended' };
   if (planet.ships === 0) {
-    let winner = siege.attackers[0];
-    for (const a of siege.attackers) if (a.ships > winner.ships) winner = a;
+    const winner = siege.attackers.reduce((w, a) => (a.ships > w.ships ? a : w));
     planet.owner = winner.owner;
     planet.ships = winner.ships;
     planet.productionProgress = 0;

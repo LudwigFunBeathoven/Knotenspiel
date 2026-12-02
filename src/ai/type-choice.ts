@@ -1,7 +1,8 @@
 import type { AiLevelSpec, GameConfig } from '../config';
 import type { Rng } from '../sim/rng';
 import { topology } from '../sim/routes';
-import { relayFactorAt } from '../sim/types-effects';
+import { relayFactorAt, stagingFactorAt } from '../sim/types-effects';
+import type { TrafficLog } from './traffic';
 import type { BuildableType, BuildKind, Faction, GameState, Planet } from '../sim/types';
 import { BUILDABLE, isBuildable, maxLevelOf, rateOf } from '../sim/upgrade';
 import { terrain } from './situation';
@@ -23,6 +24,8 @@ export interface TypeContext {
   allowed: readonly BuildableType[] | null;
   /** Tick since which a planet lies in the hinterland without interruption (Medium's change rule). */
   hinterlandSince: ReadonlyMap<string, number>;
+  /** Traffic of the last minute (Hard's valuation); null for the other levels. */
+  traffic: TrafficLog | null;
 }
 
 export interface BuildChoice {
@@ -55,13 +58,14 @@ function relayNearby(state: GameState, i: number, owner: Faction): boolean {
 }
 
 /**
- * Seconds saved per use of the own routes a relay on `p` at `level` would boost and that are not
- * boosted yet (REQ-N5.06): each route's flight time × (1 − 1 / factor).
+ * Own ship-seconds per second that a relay on `p` at `level` would speed up (REQ-N6.02, N6.06), from
+ * the traffic of the last window: own routes in reach not boosted yet (× (1 − 1 / factor)) and, with
+ * R1, attack routes in reach (× (1 − 1 / attackFactor)).
  */
-export function relaySavedSeconds(ctx: TypeContext, p: Planet, level: number): { seconds: number; flow: number } {
-  const { state, config, faction } = ctx;
-  const { adjacency, length } = topology(state);
-  const n = state.planets.length;
+export function relayGain(ctx: TypeContext, p: Planet, level: number): number {
+  const { state, config, faction, traffic } = ctx;
+  if (!traffic || traffic.seconds() === 0) return 0;
+  const { adjacency } = topology(state);
   const r = state.planets.indexOf(p);
   const hops = new Map<number, number>([[r, 0]]);
   let frontier = [r];
@@ -76,45 +80,42 @@ export function relaySavedSeconds(ctx: TypeContext, p: Planet, level: number): {
     }
     frontier = next;
   }
-  const speed = config.fleetSpeed * config.routes.ownFactor;
-  const gain = 1 - 1 / config.types.relay.factor;
+  const { factor, attackFactor } = config.types.relay;
+  const own = (k: number) => k === r || state.planets[k].owner === faction;
   let saved = 0;
-  // Production that flows over the boosted routes: the own planets in the relay's reach.
-  let flow = 0;
-  for (const [k] of hops) if (state.planets[k].owner === faction) flow += rateOf(state.planets[k], config);
   for (const [u] of hops) {
     for (const v of adjacency[u]) {
-      if (v < u || !hops.has(v) || (level < 2 && u !== r && v !== r)) continue;
-      const own = (k: number) => k === r || state.planets[k].owner === faction;
-      if (!own(u) || !own(v) || relayFactorAt(state, config, u, v) > 1) continue;
-      saved += (length[u * n + v] / speed) * gain;
+      if (!hops.has(v) || (level < 2 && u !== r && v !== r)) continue;
+      if (own(u) && own(v)) {
+        if (v > u && relayFactorAt(state, config, u, v) <= 1) saved += traffic.flow(u, v) * (1 - 1 / factor);
+      } else if (own(u) && attackFactor > 1 && stagingFactorAt(state, config, faction, u, v) <= 1) {
+        saved += traffic.flow(u, v, true) * (1 - 1 / attackFactor);
+      }
     }
   }
-  return { seconds: saved, flow };
+  return saved / traffic.seconds();
 }
 
 /**
- * Hard's value of a type on a level, in ships over the remaining game (REQ-N5.13): the production
- * gain for every type; for a fortress also the threat it holds back (strike potential × chokepoint
- * × strength and tower, once per minute); for a relay also the flight time it saves for the
- * production of the own planets in its reach (once per minute).
+ * Hard's value of a type on a level, in ships over the remaining game (REQ-N6.06), from the picture
+ * and the traffic of the last minute instead of fixed weights:
+ * - every type: its production gain;
+ * - fortress: the losses it avoids (strike potential × (strength − 1)) plus the expected tower hits
+ *   (rate × share of seconds with a hostile fleet in range × remaining time);
+ * - relay: own ship-seconds it would save per second × remaining time × `ai.relayShipValue`.
  */
 export function typeValue(ctx: TypeContext, p: Planet, type: BuildableType, level: number): number {
-  const { state, config } = ctx;
+  const { state, config, traffic } = ctx;
   const remaining = remainingSeconds(state, config);
-  const minutes = remaining / 60;
   const econ = (rateOf({ size: p.size, type, level }, config) - rateOf({ size: p.size }, config)) * remaining;
   if (type === 'shipyard') return econ;
   if (type === 'fortress') {
     const f = config.types.fortress;
     const i = Math.min(level, f.strength.length) - 1;
-    const { choke } = terrain(state);
-    const top = Math.max(...choke, 1e-9);
-    const position = 0.5 + choke[state.planets.indexOf(p)] / top;
-    return econ + ctx.strike(p) * position * (f.strength[i] - 1 + f.towerRate[i]) * minutes * config.ai.fortressWeight;
+    const exposed = traffic && traffic.seconds() > 0 ? traffic.hostileSeconds(p.id, f.towerRange[i]) / traffic.seconds() : 0;
+    return econ + ctx.strike(p) * (f.strength[i] - 1) + f.towerRate[i] * exposed * remaining * config.ai.fortressHitValue;
   }
-  const relay = relaySavedSeconds(ctx, p, level);
-  return econ + relay.seconds * relay.flow * minutes * config.ai.relayWeight;
+  return econ + relayGain(ctx, p, level) * remaining * config.ai.relayShipValue;
 }
 
 /** Values of all allowed types on level 1 (Hard; also shown in the debug view). */

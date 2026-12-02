@@ -2,6 +2,7 @@ import type { GameConfig } from '../config';
 import { terrain } from '../ai/situation';
 import { MapError } from '../sim/map';
 import { createGame } from '../sim/state';
+import type { Rng } from '../sim/rng';
 import type { BuildableType, MapDef, PlanetDef } from '../sim/types';
 
 /** A planet and its point-symmetric twin; the centre planet is its own twin. */
@@ -31,6 +32,19 @@ export function mixCounts(slots: number, mix: GameConfig['types']['preset']['mix
   return { fortress: counts[0], relay: counts[1], shipyard: counts[2] };
 }
 
+/** Counts per type with each slot drawn by the mix (Klein). */
+function drawCounts(slots: number, mix: GameConfig['types']['preset']['mix'], rng: Rng): Record<BuildableType, number> {
+  const counts: Record<BuildableType, number> = { fortress: 0, relay: 0, shipyard: 0 };
+  const order: BuildableType[] = ['fortress', 'relay', 'shipyard'];
+  const total = order.reduce((s, t) => s + mix[t], 0);
+  for (let k = 0; k < slots; k++) {
+    let r = rng.next() * total;
+    const t = order.find((type) => (r -= mix[type]) < 0) ?? 'shipyard';
+    counts[t] += 1;
+  }
+  return counts;
+}
+
 /**
  * Stage 3b of the generator (REQ-N5.09): about `preset.share` of the planets apart from the start
  * planets get a type on level 1, symmetric per side, with a higher garrison. Fortresses go to the
@@ -38,7 +52,7 @@ export function mixCounts(slots: number, mix: GameConfig['types']['preset']['mix
  * highest route degree), shipyards to neutral clusters. Start planets and their neighbours get none.
  * When the count is odd the centre planet takes one slot as a fortress. Mutates the map's planets.
  */
-export function assignPresets(map: MapDef, clusterOf: readonly string[], config: GameConfig): void {
+export function assignPresets(map: MapDef, clusterOf: readonly string[], config: GameConfig, rng: Rng): void {
   const p = config.types.preset;
   const planets = map.planets;
   const n = planets.length;
@@ -75,7 +89,10 @@ export function assignPresets(map: MapDef, clusterOf: readonly string[], config:
   const centre = units.find((u) => u.members.length === 1);
   const useCentre = centre !== undefined && total % 2 === 1;
   const pairs = Math.max(useCentre ? 0 : 1, Math.floor(total / 2));
-  const counts = mixCounts(pairs + (useCentre ? 1 : 0), p.mix);
+  // Klein (no clusters, no centre): the type of each slot is drawn by the mix, symmetric for both
+  // sides (REQ-N6.04); larger maps round the mix.
+  const small = centre === undefined && clusterOf.every((c) => c === '');
+  const counts = small ? drawCounts(pairs, p.mix, rng) : mixCounts(pairs + (useCentre ? 1 : 0), p.mix);
   const chosen = new Map<Unit, BuildableType>();
   if (useCentre) {
     const t: BuildableType = counts.fortress > 0 ? 'fortress' : counts.relay > 0 ? 'relay' : 'shipyard';

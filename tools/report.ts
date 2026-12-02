@@ -59,6 +59,20 @@ export function upgradeTable(rows: readonly SeriesSummary[]): string {
   return [head, ...lines].join('\n');
 }
 
+/** Build time, attack routes and tower (REQ-N6.08); values for A / B. */
+export function buildTable(rows: readonly SeriesSummary[]): string {
+  const ab = ([a, b]: [number, number]) => `${pct(a)} / ${pct(b)}`;
+  const opt = (x: number | null) => (x === null ? '–' : x.toFixed(1).replace('.', ','));
+  const head =
+    '| Größe | Paarung | Spielzeit mit Bau A / B | Flugstrecke auf Angriffsrouten A / B | Turmtreffer je Festung und Minute (Median) A / B |\n' +
+    '| --- | --- | ---: | ---: | ---: |';
+  const lines = rows.map((s) => {
+    const u = s.upgrade;
+    return `| ${SIZE[s.setup.size]} | ${pairing(s)} | ${ab(u.buildBusyShare)} | ${ab(u.stagingShare)} | ${opt(u.hitsPerFortressMinute[0])} / ${opt(u.hitsPerFortressMinute[1])} |`;
+  });
+  return [head, ...lines].join('\n');
+}
+
 /** Capital and preset types (REQ-N5.10); values for A / B. */
 export function capitalTable(rows: readonly SeriesSummary[]): string {
   const ab = ([a, b]: [number, number], f: (x: number) => string) => `${f(a)} / ${f(b)}`;
@@ -87,6 +101,8 @@ export function seriesReport(s: SeriesSummary, date: string, settings = ''): str
     terrainTable([s]),
     '',
     upgradeTable([s]),
+    '',
+    buildTable([s]),
     '',
     capitalTable([s]),
     '',

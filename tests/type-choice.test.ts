@@ -3,6 +3,7 @@ import { siegeNeed, targetNeed } from '../src/ai/estimate';
 import { forecast } from '../src/ai/forecast';
 import { towerLoss } from '../src/ai/paths';
 import { changeFor, chooseType, typeValue, type TypeContext } from '../src/ai/type-choice';
+import type { TrafficLog } from '../src/ai/traffic';
 import { emptyUpgradeView, planUpgrades, type UpgradeContext } from '../src/ai/upgrade-plan';
 import type { AiLevel } from '../src/config';
 import { joinBattle } from '../src/sim/battle';
@@ -47,7 +48,7 @@ function typeCtx(state: GameState, level: AiLevel, sets: { front?: string[]; str
   return {
     state, config: cfg, spec: cfg.ai.levels[level], faction: 'player', rng: createRng(3), front, border: new Set(sets.front ?? []),
     hinterland: new Set(own.filter((p) => !front.has(p.id)).map((p) => p.id)),
-    strike: () => sets.strike ?? 0, allowed: sets.allowed ?? null, hinterlandSince: new Map(sets.since ?? []),
+    strike: () => sets.strike ?? 0, allowed: sets.allowed ?? null, hinterlandSince: new Map(sets.since ?? []), traffic: null,
   };
 }
 
@@ -93,18 +94,23 @@ describe('type choice per level (REQ-N5.13)', () => {
     expect(changeFor(typeCtx(state, 'easy', { since: [['c', 0]] }), planet(state, 'c'))).toBeNull();
   });
 
-  it('Hard: shipyard on a quiet planet, relay on the junction, fortress on a threatened chokepoint; changes only for 50 % more value', () => {
+  it('Hard values types from the traffic of the last minute; changes only for ai.changeFactor times the value (REQ-N6.06)', () => {
     const state = star();
-    expect(chooseType(typeCtx(state, 'hard'), planet(state, 'c'))).toBe('shipyard');
-    expect(chooseType(typeCtx(state, 'hard'), planet(state, 'h'))).toBe('relay');
-    const threatened = typeCtx(state, 'hard', { strike: 60, front: ['h'] });
-    expect(chooseType(threatened, planet(state, 'h'))).toBe('fortress');
+    const quiet = typeCtx(state, 'hard');
+    expect(chooseType(quiet, planet(state, 'h'))).toBe('shipyard');
+    // 60 s observed: own fleets of 200 ships a second on the hub's routes, or a hostile fleet always near the hub.
+    const traffic = (flow: number, hostile: number) =>
+      ({ seconds: () => 60, flow: () => flow * 60, hostileSeconds: (id: string) => (id === 'h' ? hostile : 0) }) as unknown as TrafficLog;
+    const busy = { ...quiet, traffic: traffic(200, 0) };
+    expect(chooseType(busy, planet(state, 'h'))).toBe('relay');
+    expect(chooseType(busy, planet(state, 'c'))).not.toBe('fortress');
+    const contested = { ...typeCtx(state, 'hard', { strike: 2000 }), traffic: traffic(0, 60) };
+    expect(chooseType(contested, planet(state, 'h'))).toBe('fortress');
     Object.assign(planet(state, 'h'), { type: 'shipyard', level: 1 });
-    expect(changeFor(threatened, planet(state, 'h'))).toEqual({ kind: 'change', target: 'fortress' });
-    const ratio = typeValue(threatened, planet(state, 'h'), 'fortress', 1) / typeValue(threatened, planet(state, 'h'), 'shipyard', 1);
-    expect(ratio).toBeGreaterThanOrEqual(1.5);
-    Object.assign(planet(state, 'c'), { type: 'shipyard', level: 1 });
-    expect(changeFor(typeCtx(state, 'hard'), planet(state, 'c'))).toBeNull();
+    expect(changeFor(contested, planet(state, 'h'))).toEqual({ kind: 'change', target: 'fortress' });
+    expect(typeValue(contested, planet(state, 'h'), 'fortress', 1) / typeValue(contested, planet(state, 'h'), 'shipyard', 1)).toBeGreaterThanOrEqual(cfg.ai.changeFactor);
+    expect(changeFor({ ...quiet, traffic: traffic(0, 60) }, planet(state, 'h'))).toBeNull();
+    expect(changeFor(quiet, planet(state, 'h'))).toBeNull();
   });
 
   it('a side limited to shipyards builds only shipyards', () => {

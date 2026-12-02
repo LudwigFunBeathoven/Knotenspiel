@@ -76,8 +76,9 @@ function attempt(size: MapSize, seed: number, config: GameConfig): MapDef {
   const clusterOf = rotated.map((p) => (p.cluster === undefined ? '' : p.cluster < 0 ? 'centre' : `${p.cluster}/${p.image}`));
   const routes = spec.clusters ? buildClusterRoutes(planets, clusterOf) : buildRoutes(planets);
   const map: MapDef = { name: `${size}-${seed}`, world, planets, routes };
-  // Stage 3b: preset types at chokepoints, cluster links and neutral clusters (REQ-N5.09).
-  assignPresets(map, clusterOf, config);
+  // Stage 3b: preset types at chokepoints, cluster links and neutral clusters (REQ-N5.09); share 0
+  // turns them off (bot runner `--no-presets`, REQ-N6.13).
+  if (config.types.preset.share > 0) assignPresets(map, clusterOf, config, rng);
   validateMap(map, config);
   const violations = checkRules(map, spec, config);
   if (violations.length > 0) throw new MapError(violations.join('; '));

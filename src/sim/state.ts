@@ -15,6 +15,7 @@ export function createGame(map: MapDef): GameState {
       level: p.owner === 'neutral' ? (p.level ?? 0) : 0,
       build: null,
       towerProgress: 0,
+      towerShots: 0,
     })),
     fleets: [],
     battles: [],
@@ -29,7 +30,7 @@ export function createGame(map: MapDef): GameState {
     lost: { player: 0, enemy: 0 },
     wasted: { player: 0, enemy: 0 },
     relocation: { player: 'open', enemy: 'open' },
-    flown: { player: { all: 0, boosted: 0 }, enemy: { all: 0, boosted: 0 } },
+    flown: { player: { all: 0, boosted: 0, staging: 0 }, enemy: { all: 0, boosted: 0, staging: 0 } },
     version: 0,
     events: [],
   };

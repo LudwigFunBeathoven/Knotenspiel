@@ -52,13 +52,24 @@ function targets(state: GameState, fort: Planet, range: number): Target[] {
   return result;
 }
 
-/** The smallest hostile group in range, the nearest on ties; list order (fleet id, battle order) after that. */
-function pick(list: Target[]): Target | null {
-  let best: Target | null = null;
+/**
+ * The smallest hostile group in range, the nearest on ties. A full tie (mirrored fleets on a mirrored
+ * map) picks in canonical order, rotated with tick and shot count: no faction is hit first because
+ * of its place in the fleet list (REQ-N6.13).
+ */
+function pick(list: Target[], shot: number): Target | null {
+  let best: Target[] = [];
   for (const t of list) {
-    if (!best || t.ships < best.ships || (t.ships === best.ships && t.distance < best.distance - EPSILON)) best = t;
+    const b = best[0];
+    if (!b || t.ships < b.ships || (t.ships === b.ships && t.distance < b.distance - EPSILON)) best = [t];
+    else if (t.ships === b.ships && Math.abs(t.distance - b.distance) <= EPSILON) best.push(t);
   }
-  return best;
+  if (best.length < 2) return best[0] ?? null;
+  // Canonical order (owner, then group), so the choice does not depend on the fleet list.
+  const ownerOf = (t: Target) => (t.kind === 'fleet' ? t.fleet.owner : t.side.owner);
+  const idOf = (t: Target) => (t.kind === 'fleet' ? t.fleet.id : -1);
+  best.sort((x, y) => (ownerOf(x) < ownerOf(y) ? -1 : ownerOf(x) > ownerOf(y) ? 1 : idOf(x) - idOf(y)));
+  return best[shot % best.length];
 }
 
 /**
@@ -74,12 +85,13 @@ export function fireTowers(state: GameState, config: GameConfig): void {
     if (!tower || tower.rate <= 0) continue;
     fort.towerProgress += tower.rate / config.tickRate;
     while (fort.towerProgress >= 1 - EPSILON) {
-      const target = pick(targets(state, fort, tower.range));
+      const target = pick(targets(state, fort, tower.range), state.tick + fort.towerShots);
       if (!target) {
         fort.towerProgress = Math.min(fort.towerProgress, 1);
         break;
       }
       fort.towerProgress = Math.max(0, fort.towerProgress - 1);
+      fort.towerShots += 1;
       const victim = target.kind === 'fleet' ? target.fleet.owner : target.side.owner;
       if (target.kind === 'fleet') {
         target.fleet.ships -= 1;

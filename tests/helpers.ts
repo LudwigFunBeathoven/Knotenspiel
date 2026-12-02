@@ -28,11 +28,11 @@ export function config(overrides: Partial<GameConfig> = {}): GameConfig {
     routes: { ownFactor: 1, normalFactor: 1, spaceFactor: 1 },
     charge: { min: 0.1, time: 1, marks: [0.25, 0.5, 0.75], detent: 0 },
     battle: { baseRate: 2, perShip: 0.1, siegeProduction: true },
-    upgrade: { cost: [10, 20], capitalCost: [10, 20, 30], relocateCost: 20, reelectCost: 40, escalationPerPlanet: 0.05, buildTime: 3, slowFactor: 2 },
+    upgrade: { cost: [10, 20], capitalCost: [10, 20, 30], relocateCost: 20, reelectCost: 40, escalationPerPlanet: 0.05, buildTime: 3, slowFactor: 2, buildTimeScaling: 'flat' },
     types: {
       shipyard: { maxLevel: 2, production: 0.5, cap: 0.5 },
       fortress: { maxLevel: 2, production: 0.1, cap: 0.1, strength: [1.25, 1.5], towerRange: [100, 140], towerRate: [0.5, 1] },
-      relay: { maxLevel: 2, production: 0.1, cap: 0.1, factor: 1.5 },
+      relay: { maxLevel: 2, production: 0.1, cap: 0.1, factor: 1.5, attackFactor: 1 },
       capital: { maxLevel: 3, production: 0.5, cap: 1 },
       preset: { share: 0.2, mix: { fortress: 0.4, relay: 0.4, shipyard: 0.2 }, garrisonPerSize: 10 },
     },

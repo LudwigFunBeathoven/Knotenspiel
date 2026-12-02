@@ -1,0 +1,158 @@
+{
+  "settings": "Raumfaktor 0,2 · Produktion unter Belagerung: ja · Eigenes Netz ×1,5 · Aufschlag 5 % je Planet · Bauzeit 3 s · Festung: Turm an, Kampfkraft 1,25 / 1,5",
+  "setup": {
+    "size": "s",
+    "a": "normal",
+    "b": "normal",
+    "runs": 200,
+    "seed": 2,
+    "maxMinutes": 20,
+    "noUpgrade": [],
+    "check": false
+  },
+  "games": 200,
+  "winRateA": 0.485,
+  "winRateB": 0.465,
+  "draws": 10,
+  "winRateSeatPlayer": 0.49,
+  "medianMinutes": 3.88875,
+  "p90Minutes": 10.1965,
+  "overLimitShare": 0.05,
+  "capturesPerMinute": 3.1287934565428754,
+  "leadChangesMean": 5.49,
+  "decisionPointMedian": 0.4634706162574163,
+  "rejected": 0,
+  "violations": 0,
+  "violationSamples": [],
+  "errors": [],
+  "spaceSendShare": [
+    0.13308000787602403,
+    0.1472925307015332
+  ],
+  "spaceShipShare": [
+    0.15730765394681165,
+    0.17690717706885503
+  ],
+  "frontShare": [
+    0.2727484000697205,
+    0.2864511497099657
+  ],
+  "wastedShare": [
+    0.053768001061761245,
+    0.050471717287126856
+  ],
+  "routeBattlesPerMinute": 0.13329789465506814,
+  "chokeCapturesPerMinute": 0.828573755288225,
+  "upgrade": {
+    "spentShare": [
+      0.13321447132400951,
+      0.12413196085196088
+    ],
+    "startedPerMinute": [
+      1.2830138160275806,
+      1.2062011091122882
+    ],
+    "completedPerMinute": [
+      1.2240840229287469,
+      1.1468224035402492
+    ],
+    "abortedPerMinute": [
+      0.02759161756243865,
+      0.03349553285378219
+    ],
+    "builtShare": [
+      {
+        "shipyard": 0.5828025477707006,
+        "fortress": 0.22611464968152867,
+        "relay": 0.1910828025477707
+      },
+      {
+        "shipyard": 0.604982206405694,
+        "fortress": 0.2313167259786477,
+        "relay": 0.16370106761565836
+      }
+    ],
+    "builtCount": [
+      1.57,
+      1.405
+    ],
+    "capturedShare": [
+      {
+        "shipyard": 0.1909814323607427,
+        "fortress": 0.3660477453580902,
+        "relay": 0.44297082228116713
+      },
+      {
+        "shipyard": 0.16172506738544473,
+        "fortress": 0.3935309973045822,
+        "relay": 0.444743935309973
+      }
+    ],
+    "changesPerMinute": [
+      0,
+      0.003176954963287577
+    ],
+    "towerHitsPerMinute": [
+      6.084013608813514,
+      6.392073603486629
+    ],
+    "hitsPerFortressMinute": [
+      11.797752808988763,
+      9.782608695652174
+    ],
+    "buildBusyShare": [
+      0.10287877218638652,
+      0.0967029444772855
+    ],
+    "stagingShare": [
+      0.03170221941909793,
+      0.038922574020988365
+    ],
+    "fortressLossShare": [
+      0.10607150529003649,
+      0.10042149805341304
+    ],
+    "boostedShare": [
+      0.15300541650718874,
+      0.12761066855319986
+    ],
+    "capitalAt3Median": [
+      3,
+      3
+    ],
+    "capitalAt8Median": [
+      3,
+      3
+    ],
+    "capitalMaxMedian": [
+      3,
+      3
+    ],
+    "relocatedShare": [
+      0,
+      0
+    ],
+    "capitalLostShare": [
+      0.465,
+      0.485
+    ],
+    "reelectionsMean": [
+      0,
+      0
+    ],
+    "planetsMedian": [
+      4,
+      4
+    ],
+    "planetsMax": [
+      6.54,
+      6.38
+    ],
+    "escalationMedian": [
+      1.1,
+      1.1
+    ],
+    "presetCapturedShare": 0.93,
+    "presetCaptureMedian": 94.25
+  }
+}

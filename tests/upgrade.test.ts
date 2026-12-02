@@ -220,6 +220,22 @@ describe('capital (REQ-N5.07)', () => {
     expect(orderUpgrade(state, cfg, 'player', 'neutral-a', 'relocate')).toEqual({ ok: false, error: 'no-relocation' });
   });
 
+  it('a capital build still running when the relocation ends is aborted (N6.4, found by random commands)', () => {
+    const state = newGame();
+    const home = planet(state, 'home');
+    const b = planet(state, 'neutral-b');
+    Object.assign(home, { level: 1, ships: 200 });
+    Object.assign(b, { owner: 'player', ships: 100 });
+    step(state, cfg, [upgradeCmd('neutral-b', 'relocate')]);
+    finishBuilds(state, 4);
+    // The capital level 2 takes 6 s (flat: 3 s) and outlasts the relocation.
+    step(state, cfg, [upgradeCmd('home', 'capital-level')]);
+    expect(home.build?.kind).toBe('capital-level');
+    finishBuilds(state, 8);
+    expect(b).toMatchObject({ type: 'capital', level: 0 });
+    expect(home).toMatchObject({ type: 'none', level: 0, build: null });
+  });
+
   it('re-election after every loss, at double cost; it does not use up the relocation', () => {
     const state = newGame();
     Object.assign(planet(state, 'neutral-a'), { owner: 'player', ships: 100 });

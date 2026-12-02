@@ -27,6 +27,9 @@ export interface UpgradeStats {
   /** Planets held, sampled per second; surcharge factor at each build start. */
   planets: Record<Faction, number[]>;
   escalations: Record<Faction, number[]>;
+  /** Seconds with at least one own build running; fortress-seconds held (REQ-N6.08). */
+  buildBusy: Record<Faction, number>;
+  fortressSeconds: Record<Faction, number>;
   /** Preset neutral types (REQ-N5.09): planet id → seconds of the first capture, or null. */
   presets: Record<string, number | null>;
 }
@@ -54,6 +57,8 @@ export function createUpgradeStats(state: GameState): UpgradeStats {
     reelections: zero(),
     planets: { player: [], enemy: [] },
     escalations: { player: [], enemy: [] },
+    buildBusy: zero(),
+    fortressSeconds: zero(),
     presets: Object.fromEntries(state.planets.filter((p) => p.owner === 'neutral' && p.type !== 'none').map((p) => [p.id, null])),
   };
 }
@@ -96,6 +101,8 @@ export function sampleLevels(us: UpgradeStats, state: GameState, tickRate: numbe
   const seconds = state.tick / tickRate;
   for (const f of state.factions) {
     us.planets[f].push(state.planets.filter((p) => p.owner === f).length);
+    if (state.planets.some((p) => p.owner === f && p.build)) us.buildBusy[f] += 1;
+    us.fortressSeconds[f] += state.planets.filter((p) => p.owner === f && p.type === 'fortress').length;
     if (state.status !== 'playing') continue;
     const level = capitalOf(state, f)?.level ?? null;
     if (level !== null) us.capitalMax[f] = Math.max(us.capitalMax[f], level);
@@ -120,6 +127,12 @@ export interface UpgradeFigures {
   captured: [Record<BuildableType, number>, Record<BuildableType, number>];
   changesPerMinute: [number, number];
   towerHitsPerMinute: [number, number];
+  /** Tower hits per fortress and minute held (REQ-N6.08); null without a fortress. */
+  hitsPerFortressMinute: [number | null, number | null];
+  /** Share of game time with at least one own build running (REQ-N6.08). */
+  buildBusyShare: [number, number];
+  /** Share of the flight distance on boosted attack routes (R1, REQ-N6.08). */
+  stagingShare: [number, number];
   /** Share of the side's own losses taken at hostile fortresses (tower hits and sieges there). */
   fortressLossShare: [number, number];
   /** Share of the flight distance on relay-boosted routes. */
@@ -153,6 +166,9 @@ export function upgradeFigures(us: UpgradeStats, state: GameState, a: Faction, b
     captured: pair((x) => ({ ...us.captured[x] })),
     changesPerMinute: pair((x) => us.changes[x] / minutes),
     towerHitsPerMinute: pair((x) => us.towerHits[x] / minutes),
+    hitsPerFortressMinute: pair((x) => (us.fortressSeconds[x] > 0 ? us.towerHits[x] / (us.fortressSeconds[x] / 60) : null)),
+    buildBusyShare: pair((x) => ratio(us.buildBusy[x], us.planets[x].length)),
+    stagingShare: pair((x) => ratio(state.flown[x].staging, state.flown[x].all)),
     fortressLossShare: pair((x) => ratio(us.lostAtFortress[x], state.lost[x])),
     boostedShare: pair((x) => ratio(state.flown[x].boosted, state.flown[x].all)),
     capitalAt3: pair((x) => us.capitalAt3[x]),
@@ -181,6 +197,9 @@ export interface UpgradeSummary {
   capturedShare: [Record<BuildableType, number>, Record<BuildableType, number>];
   changesPerMinute: [number, number];
   towerHitsPerMinute: [number, number];
+  hitsPerFortressMinute: [number | null, number | null];
+  buildBusyShare: [number, number];
+  stagingShare: [number, number];
   fortressLossShare: [number, number];
   boostedShare: [number, number];
   /** Median capital level at minute 3 and 8 over games that reached that minute. */
@@ -225,6 +244,9 @@ export function summarizeUpgrade(games: readonly { upgrade: UpgradeFigures }[]):
     capturedShare: [shares((g) => g.captured, 0).shares, shares((g) => g.captured, 1).shares],
     changesPerMinute: side((g, i) => g.changesPerMinute[i]),
     towerHitsPerMinute: side((g, i) => g.towerHitsPerMinute[i]),
+    hitsPerFortressMinute: sideMedian((g, i) => g.hitsPerFortressMinute[i]),
+    buildBusyShare: side((g, i) => g.buildBusyShare[i]),
+    stagingShare: side((g, i) => g.stagingShare[i]),
     fortressLossShare: side((g, i) => g.fortressLossShare[i]),
     boostedShare: side((g, i) => g.boostedShare[i]),
     capitalAt3Median: sideMedian((g, i) => g.capitalAt3[i]),

@@ -98,6 +98,7 @@ export class AiController {
   /** Commands for the coming tick. */
   tick(state: GameState): Command[] {
     if (state.status !== 'playing') return [];
+    if (this.upgrades) this.builder.sample(state);
     if (state.tick < this.nextDecision) return [];
     const { interval, jitter } = this.spec;
     this.nextDecision = state.tick + Math.max(1, Math.round(interval * (1 + this.rng.range(-jitter, jitter)) * this.config.tickRate));

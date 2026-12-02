@@ -17,6 +17,8 @@ interface RelayCache {
   routes: GameState['routes'];
   /** Boosted routes as "i,j" with planet indices i < j. */
   boosted: Set<string>;
+  /** Attack routes (R1) as "owner|i>j": from an own planet i to a foreign or neutral planet j. */
+  staging: Set<string>;
 }
 
 const relayCache = new WeakMap<GameState, RelayCache>();
@@ -26,14 +28,37 @@ const key = (i: number, j: number) => (i < j ? `${i},${j}` : `${j},${i}`);
 /**
  * Own routes a relay boosts (REQ-N5.06): level 1 the routes ending at the relay, level 2 also every
  * route whose both ends lie within two nodes of it (counted over all routes). Only routes whose both
- * ends belong to the relay's owner; several relays do not stack. Recomputed when `state.version`
- * changes (captures and finished builds), not every tick.
+ * ends belong to the relay's owner; several relays do not stack. Routes in reach from an own to a
+ * foreign planet are the attack routes of R1. Recomputed when `state.version` changes (captures and
+ * finished builds), not every tick.
  */
 export function boostedRoutes(state: GameState): Set<string> {
+  return relayNet(state).boosted;
+}
+
+function relayNet(state: GameState): RelayCache {
   const cached = relayCache.get(state);
-  if (cached && cached.version === state.version && cached.routes === state.routes) return cached.boosted;
+  if (cached && cached.version === state.version && cached.routes === state.routes) return cached;
+  const net = computeRelayNet(state);
+  relayCache.set(state, net);
+  return net;
+}
+
+/**
+ * Invariant (REQ-N6.12): the cached relay network matches one computed from the current owners and
+ * types. False means someone changed owner, type or level without raising `state.version`.
+ */
+export function relayNetConsistent(state: GameState): boolean {
+  const cached = relayNet(state);
+  const fresh = computeRelayNet(state);
+  const same = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((x) => b.has(x));
+  return same(cached.boosted, fresh.boosted) && same(cached.staging, fresh.staging);
+}
+
+function computeRelayNet(state: GameState): RelayCache {
   const { adjacency } = topology(state);
   const boosted = new Set<string>();
+  const staging = new Set<string>();
   state.planets.forEach((relay, r) => {
     if (relay.type !== 'relay' || relay.owner === 'neutral') return;
     const owner = relay.owner;
@@ -55,12 +80,31 @@ export function boostedRoutes(state: GameState): Set<string> {
       for (const v of adjacency[u]) {
         if (reach === 1 && u !== r && v !== r) continue;
         if (!hops.has(v)) continue;
-        if (state.planets[u].owner === owner && state.planets[v].owner === owner) boosted.add(key(u, v));
+        const ownU = state.planets[u].owner === owner;
+        const ownV = state.planets[v].owner === owner;
+        if (ownU && ownV) boosted.add(key(u, v));
+        else if (ownU) staging.add(`${owner}|${u}>${v}`);
       }
     }
   });
-  relayCache.set(state, { version: state.version, routes: state.routes, boosted });
-  return boosted;
+  return { version: state.version, routes: state.routes, boosted, staging };
+}
+
+/**
+ * Factor for a fleet of `owner` leaving its own planet i towards a foreign or neutral planet j on a
+ * route in a relay's reach (R1 "Aufmarsch", REQ-N6.02); 1 elsewhere or when `attackFactor` is 1.
+ */
+export function stagingFactorAt(state: GameState, config: GameConfig, owner: string, i: number, j: number): number {
+  const f = config.types.relay.attackFactor;
+  return f !== 1 && relayNet(state).staging.has(`${owner}|${i}>${j}`) ? f : 1;
+}
+
+export function stagingFactor(state: GameState, config: GameConfig, owner: string, fromId: string, toId: string): number {
+  if (config.types.relay.attackFactor === 1) return 1;
+  const { index } = topology(state);
+  const i = index.get(fromId);
+  const j = index.get(toId);
+  return i === undefined || j === undefined ? 1 : stagingFactorAt(state, config, owner, i, j);
 }
 
 /** Speed factor of a relay on the route between two planets (1 if not boosted). */

@@ -4,6 +4,7 @@ import type { BuildableType, Faction, GameState, Planet } from '../sim/types';
 import type { PlanetForecast } from './forecast';
 import { surplus } from './forecast';
 import type { Situation } from './situation';
+import { TrafficLog } from './traffic';
 import { planUpgrades, type UpgradeOrder, type UpgradeView } from './upgrade-plan';
 
 /** The parts of a controller decision the builds need. */
@@ -26,6 +27,8 @@ export interface BuildDecision {
  */
 export class Builder {
   private readonly hinterlandSince = new Map<string, number>();
+  /** Hard watches the traffic for its type valuation (REQ-N6.06). */
+  private readonly traffic: TrafficLog | null;
 
   constructor(
     private readonly faction: Faction,
@@ -35,7 +38,14 @@ export class Builder {
     private readonly allowed: readonly BuildableType[] | null,
     /** Tall profile: at this many own planets the builds go to every own planet (REQ-N5.19). */
     private readonly maxPlanets: number | null = null,
-  ) {}
+  ) {
+    this.traffic = spec.typeChoice === 'value' ? new TrafficLog(faction, config.types.fortress.towerRange) : null;
+  }
+
+  /** Call every tick: samples the traffic once a second. */
+  sample(state: GameState): void {
+    this.traffic?.sample(state, this.config);
+  }
 
   /** Call once per decision before `run`. */
   observe(d: Omit<BuildDecision, 'strikeOf'>): void {
@@ -85,6 +95,7 @@ export class Builder {
       strike: d.strikeOf,
       allowed: this.allowed,
       hinterlandSince: this.hinterlandSince,
+      traffic: this.traffic,
     };
     const { orders, save } = planUpgrades(ctx, phase, view);
     const reserve = (id: string, ships: number) => d.reserved.set(id, (d.reserved.get(id) ?? 0) + ships);
