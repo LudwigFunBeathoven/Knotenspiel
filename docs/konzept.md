@@ -1,6 +1,6 @@
 # Knotenspiel – Konzept (Dauerdokument)
 
-Stand: 29.11.2026 · Product Owner: Nick · Arbeitstitel, Name offen
+Stand: 02.12.2026 · Product Owner: Nick · Arbeitstitel, Name offen
 
 Dieses Dokument ist die maßgebliche Fassung des Konzepts. Es wird fortlaufend gepflegt: Jede Änderung steht im Änderungsprotokoll, Recherchen und Anforderungsdokumente liegen als eigene Dateien unter `knotenspiel/` im Projekt und unter `docs/` im Repository. Die illustrierte Fassung der Recherche vom 29.11.2026 (mit Kernschleife, Feature-Matrix und Steam-Grafik) liegt als [Claude-Dokument](https://claude.ai/artifact/AR4rJgBYv4is7196gonVrW).
 
@@ -8,6 +8,8 @@ Dieses Dokument ist die maßgebliche Fassung des Konzepts. Es wird fortlaufend g
 
 | Datum | Änderung |
 | --- | --- |
+| 02.12.2026 | **v0.6.0:** Festung und Relais heben die Obergrenze um 20 % je Stufe; der Turm feuert 1 / 3 Schiffe pro Sekunde, das Relais beschleunigt auch Angriffe aus seiner Reichweite. Jede Stufe dauert länger (Stufe × 3 s). Schwer bewertet Typen nach dem Verkehr der letzten Minute. Invariantenprüfung, Dauertest und Zufallsbefehle; zwei Regelfehler und drei Reihenfolgeeffekte behoben. In KI-Partien bleibt die Werft gleichwertig mit allen Typen; „tall“ gewinnt nicht. Erste Veröffentlichung auf `main` mit Versionsnummer (`docs/ergebnis-n6.md`) |
+| 01.12.2026 | **v0.5:** Der generische Ausbau wird durch Planetentypen ersetzt: Werft (Produktion und Obergrenze +50 % je Stufe), Festung (Kampfkraft ×1,25 / ×1,5, Turm), Relais (eigene Routen ×1,5) und Hauptplanet auf dem Startplaneten (drei Stufen, einmal verlegbar, Neuwahl nach Verlust). Etwa 20 % der Planeten tragen vorgegebene Typen. Aufschlag 5 % je Planet. Die Partien auf Groß bleiben länger offen (Entscheidung bei 36 % statt 27 %). In KI-Partien bleibt die Werft der stärkste Typ, „tall“ gewinnt nicht (`docs/ergebnis-n5.md`) |
 | 29.11.2026 | Prototyp Teil 1 auf die Kernschleife reduziert (Fassung 2): vier Planeten, Produktion bis zur Obergrenze je Planet, Senden und Erobern, passiver Gegner. Fassung 1 archiviert als Ausblick für die Teile 2–5 (`knotenspiel/ausblick-fassung1.md`); Feature-Status angepasst |
 | 29.11.2026 | Erstfassung: Genre-Recherche (Schritte 1–4), Designentscheidungen, Feature-Katalog mit Status; Anforderungen Prototyp Teil 1 (`knotenspiel/anforderungen-n1-prototyp.md`) |
 
@@ -40,7 +42,7 @@ Maßstab ist der Tiefengewinn je Einheit zusätzlicher Komplexität. Fünf Featu
 | 5 | Feste Routen | 4X | Keine Fronten, keine Engpässe | Sins of a Solar Empire; Subterfuge | Bewegung nur auf Kanten. Begegnungen unterwegs lösen Kampf aus | Kern (aufgewertet), ab Teil 3 |
 | 6 | Nebel und Aufklärung | RTS | Kampf als Arithmetik | Subterfuge-Sonar, Generals.io, Galcon Stealth | Sichtradius je Knoten. Fremde Bestände nur geschätzt; Scheinflotten möglich | Kern, ab Teil 5 |
 | 7 | Drei Einheitenrollen | RTS | Homogene Masse | Spacecom | Kampf, Eroberung, Zerstörung. Der Knotentyp bestimmt die Rolle | Kern, ab Teil 2 |
-| 8 | Nichtlinearer Kampf | RTS | Keine Belohnung für Stellung | Lanchester; Subterfuge-Schilde | Befestigte Knoten kosten den Angreifer mehr als 1:1. Schilde laden langsam nach | Missionsregel, später |
+| 8 | Nichtlinearer Kampf | RTS | Keine Belohnung für Stellung | Lanchester; Subterfuge-Schilde | Befestigte Knoten kosten den Angreifer mehr als 1:1. Schilde laden langsam nach | Teilweise über die Festung (Kampfkraft ×1,25 / ×1,5, Turm), seit v0.5 |
 | 9 | Forschung | 4X | Kein langfristiger Pfad | Neptune's Pride | Freischaltungen zwischen den Missionen statt Forschungsbaum in der Partie | Verlagert |
 | 10 | Spezialisten | Brettspiel, RTS | Symmetrie, Vorhersehbarkeit | Subterfuge, Mushroom Wars 2 | Wenige Figuren, die je eine Regel brechen. Sie können gefangen werden | Missionsregel, später |
 | 11 | Diplomatie mit Kosten | GS | Fehlende Koalitionen | Subterfuge, OpenFront, Neptune's Pride | Bündnis, Tribut, Durchmarschrecht | Gestrichen |
@@ -56,9 +58,10 @@ Gegen den Schneeball lässt sich aus Subterfuge ohne neues System übernehmen: s
 | Schritt | Stand | Dokument |
 | --- | --- | --- |
 | Genre-Recherche | Abgeschlossen am 29.11.2026 | Anhänge A–E; illustrierte Fassung als Claude-Dokument |
-| Prototyp Teil 1 | Anforderung Fassung 2 liegt vor (nur Kernschleife), Umsetzung steht aus | `knotenspiel/anforderungen-n1-prototyp.md` |
-| Teile 2–5 | Ausblick: KI, Routen, Planetentypen, Truppenobergrenze, Versorgung, Missionen, Nebel | `knotenspiel/ausblick-fassung1.md` |
-| Spieltest mit Menschen | Nicht begonnen | – |
+| Prototyp Teile 1–5 | Umgesetzt: Kernschleife, KI in drei Stufen, Routen und Cluster, Ausbau, Planetentypen und Hauptplanet | `docs/ergebnis-n1.md` bis `-n5.md` |
+| Teil 6 / v0.6.0 | Umgesetzt und veröffentlicht: Typen gestärkt, Bauzeit je Stufe, Schwer neu, Invarianten und Dauertest | `docs/ergebnis-n6.md` |
+| Spieltest mit Menschen | Bogen für v0.6 liegt vor; Durchführung nach der Veröffentlichung (E83) | `docs/spieltest-n6.md` |
+| Nächste Runde | Systematische Feature-Runde: Wirtschaft von Festung und Relais (E85), Hebel gegen weite Reiche und für „tall“ (E73), Reaktor (E71) | – |
 
 Arbeitsweise wie bei Klammerfront: Anforderungen im Projekt entwickeln → als md unter `docs/` ins Repository legen → Claude Code setzt um und schreibt Bericht und Stand → Auswertung zurück ins Projekt, Änderung hier im Protokoll vermerken.
 

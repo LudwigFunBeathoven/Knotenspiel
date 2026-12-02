@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.6` · letztes Inkrement: **N6.4** · **Halt für den Spieltest** · T3 gelaufen (246 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
+Branch `proto-0.6` · letztes Inkrement: **N6.5** · Veröffentlichung v0.6.0 läuft · T3 nach der letzten Wertänderung (N6.4, 246 Tests, Build, 20 Bot-Partien Mittel – Mittel je Größe)
 
 Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind in `main` (Pull Requests #1–#5). Ausgangsstand: Leiter `docs/sim/n5/`. Ergebnis Teil 5: `docs/ergebnis-n5.md`.
 
@@ -12,8 +12,8 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | N6.2 | fertig | KI-Typbewertung Schwer, Anzeige, Kennzahlen |
 | N6.3 | fertig | Leiter, Messläufe, Variantenwahl, Tall-Beobachtung (T3) |
 | N6.4 | fertig | Invarianten, Dauertest, Startplatz Klein, Code-Hygiene, Spieltestbogen (T3, **Halt**) |
-| N6.5 | offen | Korrekturen aus dem Spieltest, Dokumentation, Grundbauzeit (T3) |
-| N6.6 | offen | Übernahme nach `main`, Tag v0.6.0 (nach Freigabe) |
+| N6.5 | fertig | Dokumentation, Entscheidungen E83–E87 (Spieltest nach der Veröffentlichung, Grundbauzeit 3 s); keine Wertänderung, daher keine neue Leiter |
+| N6.6 | läuft | Übernahme nach `main`, Tag v0.6.0 (Freigabe E87 erteilt) |
 
 ## Anforderungen Teil 6
 
@@ -33,8 +33,10 @@ Anforderungen: `docs/anforderungen-n6.md` (Fassung 2, mit E82). Teil 1–5 sind 
 | N6.12 Invarianten, Dauertest | umgesetzt: `--check`, `tools/endurance.ts`, Zufallsbefehle, Prüfsumme, Rauchtest; 2 Fehler gefunden und behoben | `invariants.test.ts`, `clock.test.ts`, `docs/sim/n6-dauertest/` |
 | N6.13 Startplatz Klein | umgesetzt: 44–52 % in allen Läufen; drei Reihenfolgeeffekte behoben, keine Einzelursache belegt | `ties.test.ts`, `docs/sim/n6-startplatz/` |
 | N6.14 Code-Hygiene | umgesetzt: Dateien ≤ 400 Zeilen, keine ungenutzten Konfigurationswerte, Version 0.6.0 auf Start- und Endbildschirm, Build ohne Warnung; `npm audit`: 2 kritische Befunde in `tinypool` (nur Vitest) zurückgestellt, Behebung verlangt Vitest 5 ohne `vite-node` | – |
-| N6.15 Spieltest | Bogen `docs/spieltest-n6.md` angelegt; ältere Bögen markiert; **wartet auf den PO** | – |
-| N6.16 – N6.18 | offen (nach dem Spieltest) | – |
+| N6.15 Spieltest | Bogen `docs/spieltest-n6.md` angelegt; ältere Bögen markiert; Durchführung nach der Veröffentlichung (E83) | – |
+| N6.16 Korrekturen | entfällt mangels Spieltest (E83); Grundbauzeit 3 s (E84) | – |
+| N6.17 Dokumentation | umgesetzt: README, Konzept, CLAUDE.md, `docs/ergebnis-n6.md` | – |
+| N6.18 Übernahme nach `main` | Pull Request nach grüner CI, Tag `v0.6.0`, Release (E87) | – |
 
 ## Umsetzungsdetails N6.1
 

@@ -2,7 +2,7 @@
 
 Echtzeit-Strategiespiel im Browser (Galcon-artig): Planeten produzieren Schiffe, der Spieler sendet Flotten per Maus und erobert Planeten.
 
-Verbindliche Anforderungen: `docs/anforderungen-n6.md` (Teil 6, aktuell). Frühere Teile: `docs/anforderungen-n1-prototyp.md`, `-n2.md` bis `-n5.md`; Ergebnisse `docs/ergebnis-n1.md` bis `-n5.md`, Versuche `docs/versuch-routen.md`, `docs/versuch-cluster.md`. Hintergrund: `docs/konzept.md`. Stand: `docs/STAND.md`.
+Verbindliche Anforderungen: `docs/anforderungen-n6.md` (Teil 6, aktuell). Frühere Teile: `docs/anforderungen-n1-prototyp.md`, `-n2.md` bis `-n5.md`; Ergebnisse `docs/ergebnis-n1.md` bis `-n6.md`, Versuche `docs/versuch-routen.md`, `docs/versuch-cluster.md`. Hintergrund: `docs/konzept.md`. Stand: `docs/STAND.md`.
 
 ## Befehle
 

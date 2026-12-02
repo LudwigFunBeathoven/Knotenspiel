@@ -304,6 +304,7 @@ Ergänzt in der Umsetzungssitzung am 01.12.2026:
 | Nr | Frage | Entscheidung |
 | --- | --- | --- |
 | E82 | Pull Request `proto-0.5` | Pull Request #5 nach grüner CI gemergt; `proto-0.6` von `main` (16b44f2) |
+| E83–E87 | Ergebnis Teil 6 | Spieltest nach der Veröffentlichung, Grundbauzeit 3 s, E68 in der nächsten Runde, `npm audit` zurückgestellt, Veröffentlichung nach grüner CI; siehe `docs/ergebnis-n6.md` |
 
 ## 5. Inkrementplan mit Abbruchregel
 
