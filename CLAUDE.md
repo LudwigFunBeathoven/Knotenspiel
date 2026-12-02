@@ -28,6 +28,7 @@ Verbindliche Anforderungen: `docs/anforderungen-n7.md` (Teil 7, aktuell). Frühe
 - Routen: `src/sim/routes.ts` – Routennetz (Gabriel-Graph), Topologie je Karte, Wegplanung, Tempo je Abschnitt (`config.routes`); `src/sim/route-battle.ts` – Gefechte auf Routen (Blockade, Anschluss).
 - `src/game` – Spielverwaltung (Simulation + KI + Statistik) für Browser und Bot-Runner; `clock.ts` Spielgeschwindigkeit. `chaos.ts` Zufallsbefehle für den Robustheitstest.
 - Prüfungen (Teil 6): `src/sim/invariants.ts` (Invarianten nach jedem Tick, `MatchOptions.check`), `src/sim/checksum.ts` (Prüfsumme über den Zustand).
+- Tutorial (Teil 7): `src/tutorial/` ohne Spielregeln – `facts.ts` (Fakten aus Ereignissen, Befehlen, Eingaben), `steps.ts` (Schrittmaschine), `advisor.ts` (Berater Mission 4), `mission.ts` (Lauf einer Mission), `progress.ts` (Freischaltung in `localStorage`). Missionen deklarativ in `src/data/missions/` (Karten-JSON, Schritte als Bedingungen, Wellen, Sperren); Missionsskript `src/game/mission-script.ts` (sendet nur über `send()`). Browser: `src/ui/mission-session.ts`, `src/ui/mission-ui.ts`, Ring und Hand `src/render/tutorial.ts`.
 - `tools/` – Bot-Runner (`vite-node`); `parallel.ts` verteilt eine Serie auf Teilprozesse (`sim-worker.ts`), Ergebnisse unabhängig von der Workerzahl.
 - `src/config.ts` – alle Spielwerte, `src/config-types.ts` ihre Typen. Simulationsfunktionen bekommen die Konfiguration als Parameter.
 - `src/main.ts` – Verdrahtung und Hauptschleife.
@@ -44,7 +45,8 @@ Regeln:
 - Die Simulation meldet je Tick Ereignisse in `state.events` (Start, Ankunft, Gefechte, Bau, Turmtreffer). Effekte (`src/render/fx.ts`) lesen nur diese Ereignisse und ändern den Zustand nie.
 - Flotten ziehen nur durch eigene Planeten (kein Durchflug); feindliche Flotten auf derselben Route kämpfen über Zeit und blockieren die Route.
 - Gleichstände hängen nie von der Listenreihenfolge ab (REQ-N6.13): Turm und Belagerung wählen in kanonischer Reihenfolge nach Besitzer, rotiert mit Tick; gleich starke Angreifer vernichten sich bei der Eroberung.
-- URL-Parameter: `?fx=0|1`, `?debug=1` (`src/ui/params.ts`); `?size=uebung|s|m|l&ai=easy|normal|hard&seed=<Zahl>` (`src/ui/settings.ts`).
+- URL-Parameter: `?fx=0|1`, `?debug=1`, `?build=2..5` (`src/ui/params.ts`); `?size=s|m|l&ai=easy|normal|hard&seed=<Zahl>`, `?mission=1..4` (`src/ui/settings.ts`).
+- Das Tutorial ändert den Zustand nie; Sperren wirken nur in der Eingabe (`applyLocks`). Tutorial-Texte nennen Spielwerte nur über Platzhalter aus der Konfiguration (`fillText`).
 - Tests pinnen Spielwerte in `tests/helpers.ts`; Abstimmungen der Konfiguration brechen keine Regeltests.
 - Keine Datei über etwa 400 Zeilen.
 - Code und Bezeichner auf Englisch, Oberflächentexte und Dokumente auf Deutsch.

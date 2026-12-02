@@ -1,6 +1,6 @@
 # Stand Knotenspiel
 
-Branch `proto-0.7` (von `main`, v0.6.0) · letztes Inkrement: **N7.5** · T2 grün (265 Tests, Build, 20 Bot-Partien je Größe); T3 aus N7.2 (`docs/sim/2026-12-02-leiter.md`), seitdem keine Wertänderung
+Branch `proto-0.7` (von `main`, v0.6.0) · letztes Inkrement: **N7.6** · **Halt für den Spieltest** · T2 grün (265 Tests); T3: Leiter aus N7.2 (`docs/sim/2026-12-02-leiter.md`), seitdem keine Wert- oder Regeländerung, Prüfsumme ohne Tutorial unverändert
 
 Anforderungen: `docs/anforderungen-n7.md` (Fassung 1). Vorher: `docs/ergebnis-n6.md`.
 
@@ -13,7 +13,7 @@ Anforderungen: `docs/anforderungen-n7.md` (Fassung 1). Vorher: `docs/ergebnis-n6
 | N7.3 | fertig | Tutorial-Rahmen, Startbildschirm, Schrittführung, Mission 1 |
 | N7.4 | fertig | Missionsskript, Missionen 2 und 3 |
 | N7.5 | fertig | Mission 4 mit Berater, Missionsende, Freischaltung (N7.3–N7.5 in einem Commit, weil Rahmen, Skript und Berater dieselben Bausteine teilen) |
-| N7.6 | offen | Missionstests, Messung, Spieltestbogen, T3; **Halt für den Spieltest** |
+| N7.6 | fertig | Missionstests, Messung, Spieltestbogen, Dauertest, Rauchtest; **Halt für den Spieltest** |
 | N7.7 | offen | Korrekturen und Dokumentation (T3) |
 | N7.8 | offen | Übernahme nach `main`, Tag v0.7.0 (nach Freigabe) |
 
@@ -32,7 +32,9 @@ Anforderungen: `docs/anforderungen-n7.md` (Fassung 1). Vorher: `docs/ergebnis-n6
 | N7.10 Missionsende | Endbildschirm mit Missionsname, Dauer, Gelerntem; „Nächste Mission“ / „Freie Partie“ (Mittel, Leicht) / „Neu starten“ / „Zur Auswahl“ | – |
 | N7.11 Technik | Tutorial ändert den Zustand nie; Zusatzbesitz der Missionskarten über `owners` nach dem Laden (`state.version` erhöht); Prüfsumme ohne Tutorial unverändert | `n7-types.test.ts` |
 | N7.13 Messung | mit `?debug=1` Protokoll je Schritt (Sekunden, Sendungen, Klicks), Neustarts, Abbrüche; am Endbildschirm kopierbar | – |
-| übrige | offen | – |
+| N7.12 Tests | Musterlösungen 1–3 (alle Schritte in Reihenfolge), vertauschte Reihenfolge, Sperren, Berater (Auslöser, Abstand, Höchstzahl), Mission 4 (Mittel schlägt Leicht 100 von 100), Dauertest bestanden (`docs/sim/n7-dauertest/`), Rauchtest ohne Konsolenfehler (`docs/screens/v0.7/`) | `missions.test.ts`, `tutorial.test.ts` |
+| N7.14 Spieltest | Bogen `docs/spieltest-n7.md`; `spieltest-n6.md` als ersetzt markiert; **wartet auf Erstspieler und PO** | – |
+| übrige | offen (N7.7, N7.8) | – |
 
 ## Auslegungen Phase B
 
